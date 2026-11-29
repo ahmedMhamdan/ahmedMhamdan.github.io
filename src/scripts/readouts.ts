@@ -1,7 +1,8 @@
 // Everything on the radio that reads the signal: the LCD (frequency, station key, TUNED and AFC
 // lamps, 10-bar meter), the knob's rotation and slider value, the antenna's spring and tip, the
 // stage head over the wall, and the LCD's text for screen readers. Also the speaker cone, which
-// pulses with the music (FR-10). DOM is touched only on change.
+// pulses with the music (FR-10), and the volume in the LCD's key cells while it turns. DOM is touched
+// only on change.
 import { BANDS, TUNING, type StationInfo } from '../lib/dial';
 import {
   FRAME_MS,
@@ -16,11 +17,13 @@ import {
   springStep,
   type Spring,
 } from '../lib/tuning';
+import { volumeReadout } from '../lib/sound';
 import { ui } from '../lib/ui';
 import { need, type RadioState } from './state';
 
 const steady = () => 0;
 const CONE_PULSE = 0.07; // the cone grows by up to 7% on a peak (mock)
+const VOLUME_MS = 1200; // the key cells show the volume this long after it last turned
 
 export function createReadouts(radio: HTMLElement, program: HTMLElement, s: RadioState) {
   const digits = need(radio, '.digits .l');
@@ -44,6 +47,7 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
   let lit = -1;
   let keyText = '';
   let keyAt = -Infinity;
+  let showingVolume = false;
   let locked: StationInfo | null | undefined;
   let valueText = '';
   let spring: Spring = { a: 0, v: 0 };
@@ -99,10 +103,17 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
       } else stagehead.textContent = ui.searching;
     }
 
-    // Station key: re-rolled every 70 ms while searching, steady when locked or with reduced motion.
-    if (lockChanged || now - keyAt >= TUNING.keyReadoutMs) {
+    // Station key: re-rolled every 70 ms while searching, steady when locked or with reduced motion. While
+    // the volume turns, and for a moment after, the cells show it instead ("VOLUME 40").
+    const volume = now - s.audio.volumeAt < VOLUME_MS;
+    if (volume || showingVolume || lockChanged || now - keyAt >= TUNING.keyReadoutMs) {
       keyAt = now;
-      const k = keyCells(keyReadout(s.near.key, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random));
+      showingVolume = volume;
+      const k = keyCells(
+        volume
+          ? volumeReadout(s.audio.volume)
+          : keyReadout(s.near.key, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random),
+      );
       if (k !== keyText) {
         alpha.textContent = keyText = k;
         if (dockKey) dockKey.textContent = k;
@@ -132,6 +143,6 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
     if (c !== coneScale && (c === 1 || Math.abs(c - coneScale) > 0.001))
       cone.style.transform = (coneScale = c) === 1 ? '' : `scale(${c.toFixed(3)})`;
 
-    return (searching && s.strength > 0) || swinging;
+    return (searching && s.strength > 0) || swinging || showingVolume;
   };
 }

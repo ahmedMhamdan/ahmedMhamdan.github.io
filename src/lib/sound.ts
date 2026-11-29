@@ -4,7 +4,7 @@ import { TUNING } from './dial.ts';
 import { seg14 } from './tuning.ts';
 
 export const SOUND = {
-  volume: 0.8, // default volume
+  volume: 0.4, // default volume (Ahmed, 2026-11-28), until the visitor sets one
   noiseSeconds: 2, // white noise loop
   noiseHz: 2200, // static: bandpass centre
   noiseQ: 0.5,
@@ -74,6 +74,46 @@ export const volumeAngle = (v: number) => -135 + clamp01(v) * 270;
 
 /** One full sweep of the volume knob (270°) in radians. */
 export const VOLUME_SWEEP = 1.5 * Math.PI;
+
+/** LED dots in the volume ring on the speaker's rim, over the knob's 270°, the gap at the bottom. */
+export const VOLUME_DOTS = 31;
+
+/** Centre of ring dot i on a circle of radius r around (c, c), clockwise from −135° (the bottom left). */
+export function volumeDot(i: number, r: number, c: number) {
+  const a = ((135 + (i * 270) / (VOLUME_DOTS - 1)) * Math.PI) / 180;
+  return { x: c + r * Math.cos(a), y: c + r * Math.sin(a) };
+}
+
+/** How many of n dots light for volume v: none when silent, the first as soon as there is any sound. */
+export const volumeLit = (v: number, n: number = VOLUME_DOTS) => (v <= 0 ? 0 : Math.min(n, 1 + Math.floor(clamp01(v) * (n - 1) + 1e-9)));
+
+/** The LCD's station key while the volume turns: "VOLUME 40" (nine cells, the number to the right). */
+export const volumeReadout = (v: number) => `VOLUME${String(Math.round(clamp01(v) * 100)).padStart(3, ' ')}`;
+
+/**
+ * Fades (Ahmed, 2026-11-28). The first song of a visit comes up from silence over 4 s; a resume after a
+ * pause eases in, a pause eases out. Only the music fades: static and the lock click follow the dial.
+ */
+export const FADE = { introMs: 4000, resumeMs: 500, pauseMs: 200, takeMs: 150 } as const;
+
+/** A fade of the music's level (0..1 of the set volume) from `from` to `to`, starting at `at`, over `sec`. */
+export interface Fade {
+  from: number;
+  to: number;
+  at: number;
+  sec: number;
+  /** The first song's fade-in: the level follows p² of the time, so it creeps in and the end rises fastest. */
+  intro: boolean;
+}
+
+/** The music's level at time t (same clock as `at`). */
+export function fadeLevel(f: Fade, t: number): number {
+  const p = f.sec > 0 ? clamp01((t - f.at) / f.sec) : 1;
+  return f.from + (f.to - f.from) * (f.intro ? p * p : p);
+}
+
+/** What the volume ring shows ms into the first song's fade-in, 0..1 of the set volume: it fills evenly. */
+export const introShown = (ms: number) => clamp01(ms / FADE.introMs);
 
 /**
  * The marquee: 12 fourteen-segment cells of the track title, `step` cells along. Letters, digits, space,

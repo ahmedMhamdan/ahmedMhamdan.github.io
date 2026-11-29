@@ -4,7 +4,7 @@
 // preset keys and seek buttons are plain links. Ghost cells, scale and speaker are aria-hidden.
 import { BANDS, bandIndex, rowPosition } from '../lib/dial';
 import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, W, H, markAt, needlePaths, needleX, tickPath } from '../lib/scale';
-import { SOUND, volumeAngle } from '../lib/sound';
+import { SOUND, VOLUME_DOTS, volumeAngle, volumeDot, volumeLit } from '../lib/sound';
 import { freqCells, keyCells, knobAngle } from '../lib/tuning';
 import {
   firstOfBand,
@@ -49,6 +49,14 @@ for (let r = 12; r <= 96; r += 10) {
     holes.push({ cx: (106 + r * Math.cos(a)).toFixed(1), cy: (106 + r * Math.sin(a)).toFixed(1) });
   }
 }
+
+// Volume ring: LED dots on the speaker's rim, outside the grille, lit up to the default volume (the
+// player script sets the visitor's own). The lit dots sit over the unlit ones, so they can dim and flash.
+const lit = volumeLit(SOUND.volume);
+const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
+  const { x, y } = volumeDot(i, 100.5, 106);
+  return { cx: x.toFixed(1), cy: y.toFixed(1), on: i < lit, tip: i === lit - 1 };
+});
 
 ---
 
@@ -136,18 +144,30 @@ for (let r = 12; r <= 96; r += 10) {
       <div class="plate"><b>{ui.siteName}</b><span>{ui.siteRole}</span></div>
 
       <div class="lower">
-        <div class="spk" aria-hidden="true">
+        {/* The speaker is also the volume: its centre cap is the knob, turned anywhere on the speaker, and
+            the ring of LEDs on the rim shows the level. The player script makes it a slider, only when
+            there is music (src/data/tracks.ts). */}
+        <div class="spk" aria-hidden="true" data-speaker>
           {/* The cone: pulses with the music (src/scripts/readouts.ts). */}
-          <svg class="cone" viewBox="0 0 212 212" focusable="false" data-cone>
+          <svg class="cone" viewBox="0 0 212 212" aria-hidden="true" focusable="false" data-cone>
             <g fill="#050404">
               {holes.map((h) => <circle cx={h.cx} cy={h.cy} r="2.6" />)}
               <circle cx="106" cy="106" r="5" />
             </g>
           </svg>
+          <svg class="vring" viewBox="0 0 212 212" aria-hidden="true" focusable="false">
+            <g class="ghost">{dots.map((d) => <circle cx={d.cx} cy={d.cy} r="2.6" />)}</g>
+            <g class="on" data-ring>
+              {dots.map((d) => <circle cx={d.cx} cy={d.cy} r={d.tip ? '3.3' : '2.6'} visibility={d.on ? 'visible' : 'hidden'} />)}
+            </g>
+          </svg>
+          <div class="cap" aria-hidden="true">
+            <div class="grip" style={`transform:rotate(${volumeAngle(SOUND.volume)}deg)`}></div>
+          </div>
+          <span class="vlabel" aria-hidden="true">{ui.volumeLabel}</span>
         </div>
         <div class="ctrls">
-          {/* The tuner script turns the knob into a slider; the player script does the same for the volume
-              knob, only when there is music (src/data/tracks.ts). */}
+          {/* The tuner script turns the knob into a slider. */}
           <div class="knob" aria-hidden="true" data-knob>
             <div class="ring"></div>
             <div class="grip" style={`transform:rotate(${n2(knobAngle(f))}deg)`}></div>
@@ -157,9 +177,6 @@ for (let r = 12; r <= 96; r += 10) {
             <a class="seek" data-seek="prev" href={stationPath(prev.id)} aria-label={`${ui.previousStation}: ${spokenName(prev)}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h3v16H5zM21 4v16L9 12z"></path></svg>
             </a>
-            <div class="vol" aria-hidden="true" data-volume>
-              <div class="grip" style={`transform:rotate(${volumeAngle(SOUND.volume)}deg)`}></div>
-            </div>
             <a class="seek" data-seek="next" href={stationPath(next.id)} aria-label={`${ui.nextStation}: ${spokenName(next)}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 4h3v16h-3zM3 4v16l12-8z"></path></svg>
             </a>
@@ -580,6 +597,68 @@ for (let r = 12; r <= 96; r += 10) {
     transform-origin: 50% 50%;
     will-change: transform;
   }
+  /* The volume: LED dots on the rim, the centre cap as its knob, the label under the speaker. */
+  .vring {
+    overflow: visible;
+  }
+  .vring .ghost {
+    fill: var(--ghost);
+  }
+  .vring .on {
+    fill: var(--lit);
+  }
+  .cap {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 74px;
+    height: 74px;
+    margin: -37px 0 0 -37px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 34%, #433d39, #1d1a17 66%);
+    box-shadow:
+      0 6px 14px rgba(0, 0, 0, 0.6),
+      0 0 0 5px #0c0a09,
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .cap .grip {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+  .cap .grip::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 7px;
+    width: 4px;
+    height: 15px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--text);
+  }
+  .vlabel {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 9px);
+    transform: translateX(-50%);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.24em;
+    color: var(--quiet);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* The player script makes the speaker the volume slider: turn it anywhere, scroll it, key it. */
+  .spk[role='slider'] {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .spk[role='slider']:active {
+    cursor: grabbing;
+  }
   .ctrls {
     display: grid;
     justify-items: center;
@@ -635,7 +714,7 @@ for (let r = 12; r <= 96; r += 10) {
   .sub {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 40px;
   }
   .seek {
     width: 40px;
@@ -657,38 +736,6 @@ for (let r = 12; r <= 96; r += 10) {
     height: 15px;
     fill: var(--label);
   }
-  .vol {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    position: relative;
-    background: radial-gradient(circle at 40% 34%, #433d39, #1d1a17 66%);
-    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.55);
-  }
-  .vol .grip {
-    position: absolute;
-    inset: 0;
-  }
-  /* The player script makes the volume knob a slider you can turn and key. */
-  .vol[role='slider'] {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-  }
-  .vol[role='slider']:active {
-    cursor: grabbing;
-  }
-  .vol .grip::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 6px;
-    width: 3px;
-    height: 11px;
-    margin-left: -1.5px;
-    border-radius: 2px;
-    background: var(--text);
-  }
 
   /* Tablet (700–959px): the whole radio as on the desktop, scaled to fit the height and at most half the
      width, in a column as wide as the scaled radio plus 24px each side (RadioLayout.astro). It is centred
@@ -703,16 +750,15 @@ for (let r = 12; r <= 96; r += 10) {
       padding-block: calc(176px * var(--fit) + 15px) 15px;
     }
   }
-  /* Touch tablets: the scaled seek buttons, volume knob and preset keys get tap areas of about 44px without
-     changing their look. A seek button reaches outwards, away from the volume knob; the two meet halfway
-     across the 12px gap. 44px / fit is 44 screen pixels at the radio's scale. */
+  /* Touch tablets: the scaled seek buttons and preset keys get tap areas of about 44px without changing
+     their look. A seek button reaches outwards, away from the other, and 6px into the 40px gap between
+     them. 44px / fit is 44 screen pixels at the radio's scale. */
   @media (max-width: 959px) and (any-pointer: coarse) {
     .seek,
     .pk {
       position: relative;
     }
     .seek::before,
-    .vol::before,
     .pk::before {
       content: '';
       position: absolute;
@@ -725,9 +771,6 @@ for (let r = 12; r <= 96; r += 10) {
     }
     .seek[data-seek='next']::before {
       inset-inline: -6px min(-6px, 46px - 44px / var(--fit));
-    }
-    .vol::before {
-      inset: min(-6px, 25px - 22px / var(--fit)) -6px;
     }
     /* A taller target, reaching up from the key into the handle (as on phones). */
     .pk::before {
@@ -743,8 +786,8 @@ for (let r = 12; r <= 96; r += 10) {
   /* Phone (plan Phase 5; docs/design/reference/phone-mock.html): the radio becomes a head unit across the
      top of the page: preset keys and a short antenna, the LCD, the five-row dial full width (scaled as one
      drawing, so the scale and the labels stay aligned), and the name plate between the seek buttons. No
-     handle, speaker, tuning knob or volume knob: the dial is dragged instead, and phones have volume
-     buttons. The page scrolls; the docked LCD and the player bar stay on screen. */
+     handle, speaker (the volume) or tuning knob: the dial is dragged instead, and the volume is a row of
+     LEDs in the song list (Player.astro). The page scrolls; the docked LCD and the player bar stay on screen. */
   @media (max-width: 699px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
     .stand {
       --fit: 1;
@@ -948,8 +991,7 @@ for (let r = 12; r <= 96; r += 10) {
     }
     .spk,
     .knob,
-    .klabel,
-    .vol {
+    .klabel {
       display: none;
     }
     .seek {

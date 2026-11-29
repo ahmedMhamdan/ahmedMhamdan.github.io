@@ -3,9 +3,10 @@
 // fourteen-segment marquee, elapsed time, and the DIAL FX toggle. With more than one song it is a playlist:
 // previous, next, and a list of the songs that opens above the player (a popover), each with its colour.
 // Rendered only when src/data/tracks.ts lists a song, and hidden until src/scripts/player.ts wires it (it
-// needs the script). No audio loads before the visitor's first click or tap.
+// needs the script). No audio loads before the music starts. On phones, which show no speaker, the list
+// also holds the volume: a row of LEDs.
 import type { Track } from '../data/tracks';
-import { RADIO_COLOR, marqueeCells, timeCells } from '../lib/sound';
+import { RADIO_COLOR, SOUND, marqueeCells, timeCells, volumeLit } from '../lib/sound';
 import { ui } from '../lib/ui';
 
 interface Props {
@@ -21,6 +22,10 @@ const songs = tracks.map((t) => ({
 }));
 const first = songs[0];
 const many = songs.length > 1;
+// The phone's volume row: 21 LEDs, one per 5%, lit to the default volume (the script sets the visitor's).
+const ROW_DOTS = 21;
+const rowLit = volumeLit(SOUND.volume, ROW_DOTS);
+const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
 ---
 
 <section class:list={['player', { many }]} aria-label={ui.listen} data-player hidden>
@@ -54,6 +59,11 @@ const many = songs.length > 1;
   }
   <button class="mini" type="button" data-fx aria-pressed="false"><i aria-hidden="true"></i>{ui.dialFx}</button>
   <div class="plist" id="playlist" popover data-list>
+    <div class="pvol" aria-hidden="true" data-pvol>
+      <span class="pvl">{ui.volumeLabel}</span>
+      <span class="pdots" data-pvol-dots>{Array.from({ length: ROW_DOTS }, (_, i) => <i class:list={{ on: i < rowLit }} />)}</span>
+      <span class="seg pvn"><span class="g">888</span><span class="l" data-pvol-value>{pct}</span></span>
+    </div>
     <p class="phead" aria-hidden="true">{ui.playlist}</p>
     <ol aria-label={ui.playlist}>
       {
@@ -225,6 +235,44 @@ const many = songs.length > 1;
   .plist ol {
     list-style: none;
   }
+  /* The volume row: phones only (below), where the radio has no speaker. A finger slides along the dots. */
+  .pvol {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 12px 10px;
+    margin-block-end: 4px;
+    border-block-end: 1px solid var(--rule);
+  }
+  .pvl {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    color: var(--quiet);
+  }
+  .pdots {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    touch-action: none;
+    cursor: pointer;
+  }
+  /* Unlit dots stay visible on the list's background: they mark how far the volume goes. */
+  .pdots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--lit) 18%, #2c2826);
+  }
+  .pdots i.on {
+    background: var(--lit);
+  }
+  .pvn {
+    font-family: var(--font-seg7);
+    font-size: 16px;
+  }
   .plist button {
     display: grid;
     grid-template-columns: 10px minmax(0, 1fr);
@@ -312,6 +360,9 @@ const many = songs.length > 1;
   @media (max-width: 699px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
     .pstep {
       display: none;
+    }
+    .pvol {
+      display: flex;
     }
     .pnav {
       margin-inline: -4px;

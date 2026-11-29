@@ -5,6 +5,9 @@ export const ui = {
   siteName: 'Ahmed Hamdan',
   siteRole: 'Cybersecurity · Full-stack',
   siteTagline: 'Cybersecurity graduate and full-stack developer',
+  // The home page's description for search results and link previews.
+  siteDescription:
+    'Ahmed Hamdan, cybersecurity graduate and full-stack developer. I build web apps with Laravel and React, with security designed in from the start.',
   skipToContent: 'Skip to content',
   radio: 'Radio',
   stations: 'Stations',
@@ -19,6 +22,8 @@ export const ui = {
   // The LCD docked at the top of a phone screen: a press scrolls back up to the dial.
   backToDial: 'Back to the dial',
   tuning: 'TUNING',
+  // Under the speaker, which is also the volume knob.
+  volumeLabel: 'VOLUME',
   tuned: 'TUNED',
   afc: 'AFC',
   fm: 'FM',
@@ -40,7 +45,8 @@ export const ui = {
   contactAddress: 'ADDRESS',
   contactProfile: 'PROFILE',
   contactToConfirm: 'TO CONFIRM',
-  // Music player (shown only when src/data/tracks.ts lists a track) and the volume knob.
+  // Music player (shown only when src/data/tracks.ts lists a track) and the volume (the speaker, or a row
+  // of LEDs in the song list on phones).
   listen: 'What I listen to',
   track: 'Track',
   play: 'Play',
@@ -50,4 +56,10 @@ export const ui = {
   playlist: 'Playlist',
   dialFx: 'DIAL FX',
   volume: 'Volume',
+  // Photos opened large (src/scripts/photos.ts).
+  openPhoto: 'Open photo',
+  closePhoto: 'Close',
+  previousPhoto: 'Previous photo',
+  nextPhoto: 'Next photo',
+  photoOf: 'of',
 } as const;

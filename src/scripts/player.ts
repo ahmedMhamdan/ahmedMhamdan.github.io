@@ -1,15 +1,21 @@
-// The "What I listen to" player (FR-08) and the volume knob on the radio. It exists only when
+// The "What I listen to" player (FR-08) and the volume on the radio. It exists only when
 // src/data/tracks.ts lists a song. With several songs it is a playlist: previous, next, the list above the
 // player, and the next song starts when one ends (after the last, the first).
-// The music starts on the visitor's first click or tap anywhere on the page (Ahmed, 2026-11-27). Browsers
-// allow sound only after such a gesture, so no audio loads or plays before it. A key press alone never
-// starts it (it would talk over a screen reader), a press on the player itself is left to that button,
-// and once the visitor pauses, nothing starts by itself again in this session.
+// When the page opens it tries to start the first song, silent at first (Ahmed, 2026-11-28). Most browsers
+// refuse until the visitor has clicked or tapped, and then the music starts on the first click or tap
+// anywhere on the page. A key press alone never starts it (it would talk over a screen reader), a press on
+// the player itself is left to that button, and once the visitor pauses, nothing starts by itself again in
+// this session. The first song of a visit comes up from silence over 4 s while the volume ring fills; a
+// pause eases out and a resume eases in.
+// The volume: the speaker's centre cap is its knob (turn it anywhere on the speaker), the ring of LEDs on
+// the rim shows the level and pulses with the music, and the LCD shows the number while it turns. Phones,
+// which have no speaker, get a row of LEDs in the song list. It starts at 40% and is remembered across
+// visits.
 // Each song turns the site its colour (--lit and --ground on <html>, and the wall through the state); a
 // pause keeps it, the next song changes it. The first song to play turns DIAL FX on, unless the visitor
 // already set it. The marquee advances one cell every 240 ms while the music plays (still with reduced
-// motion); the volume is remembered for the session only.
-import { SOUND, VOLUME_SWEEP, clamp01, marqueeCells, timeCells, volumeAngle } from '../lib/sound';
+// motion).
+import { FADE, SOUND, VOLUME_SWEEP, clamp01, introShown, marqueeCells, timeCells, volumeAngle, volumeLit } from '../lib/sound';
 import { ui } from '../lib/ui';
 import type { Sound } from './audio';
 import { rotary } from './rotary';
@@ -17,23 +23,29 @@ import { need, type RadioState } from './state';
 
 const PLAY = 'M7 4v16l13-8z';
 const PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z';
-const VOLUME_KEY = 'radio-volume';
-const PAUSED_KEY = 'radio-paused';
+const VOLUME_KEY = 'radio-volume'; // localStorage: kept across visits
+const PAUSED_KEY = 'radio-paused'; // sessionStorage: this visit only
 const RESTART_AFTER = 3; // s: "previous" further into a song than this starts it again
+const BEAT_DIM = 0.45; // while the music plays the lit dots rest this much dimmer and flash up on its peaks,
+const BEAT_MS = 250; // easing into and out of that over about this long
+const WHEEL_PER_PX = 0.0005; // volume per pixel of wheel: 5% a notch
+const DOT_R = '2.6';
+const TIP_R = '3.3'; // the last lit dot, a little larger
 
-const remember = (key: string, value: string | null) => {
+type Store = 'localStorage' | 'sessionStorage';
+const recall = (store: Store, key: string) => {
   try {
-    if (value === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: nothing is remembered.
-  }
-};
-const recall = (key: string) => {
-  try {
-    return sessionStorage.getItem(key);
+    return window[store].getItem(key);
   } catch {
     return null;
+  }
+};
+const remember = (store: Store, key: string, value: string | null) => {
+  try {
+    if (value === null) window[store].removeItem(key);
+    else window[store].setItem(key, value);
+  } catch {
+    // Storage blocked: nothing is remembered.
   }
 };
 
@@ -50,49 +62,122 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
   const songs = [...list.querySelectorAll<HTMLButtonElement>('[data-track]')];
   const listButton = player.querySelector<HTMLButtonElement>('[data-list-button]');
   const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  const knob = need(radio, '[data-volume]');
-  const grip = need(knob, '.grip');
+  const speaker = need(radio, '[data-speaker]');
+  const cap = need(speaker, '.cap .grip');
+  const ring = need<SVGGElement>(speaker, '[data-ring]');
+  const ringDots = [...ring.querySelectorAll<SVGCircleElement>('circle')];
+  // Phones: the volume as a row of LEDs at the top of the song list.
+  const row = player.querySelector<HTMLElement>('[data-pvol]');
+  const rowTrack = row?.querySelector<HTMLElement>('[data-pvol-dots]');
+  const rowDots = rowTrack ? [...rowTrack.querySelectorAll<HTMLElement>('i')] : [];
+  const rowValue = row?.querySelector<HTMLElement>('[data-pvol-value]');
 
   let index = 0;
+  let chosen = -1; // the song the <audio> has loaded and whose colours the site wears
   let title = songs[0]?.dataset.marquee ?? '';
-  let loaded = false;
+  let loaded = false; // the music has started in this visit
   let fxChosen = false;
   let step = 0;
   let stepAt = 0;
   let shownTime = '';
+  let introAt = -Infinity; // performance.now() when the first song began to fade in
+  let stopping = 0; // a pause waiting for its fade-out (timer id)
+  let shown = NaN; // the volume the knob and the dots show
+  let shownLit = -1;
+  let beat = 0; // 0..1: how much the dots follow the music
+  let dim = NaN;
 
-  // ---- volume: the knob on the radio becomes a slider (−135° to +135°) ----
-  knob.removeAttribute('aria-hidden');
-  knob.setAttribute('role', 'slider');
-  knob.setAttribute('aria-label', ui.volume);
-  knob.setAttribute('aria-valuemin', '0');
-  knob.setAttribute('aria-valuemax', '100');
-  knob.tabIndex = 0;
+  // ---- volume: the speaker (and the phone's row) becomes a slider ----
+  const sliders = row ? [speaker, row] : [speaker];
+  const nudge = (d: number) => setVolume(Math.round((a.volume + d) * 100) / 100);
+  for (const el of sliders) {
+    el.removeAttribute('aria-hidden');
+    el.setAttribute('role', 'slider');
+    el.setAttribute('aria-label', ui.volume);
+    el.setAttribute('aria-valuemin', '0');
+    el.setAttribute('aria-valuemax', '100');
+    el.tabIndex = 0;
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') nudge(0.05);
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') nudge(-0.05);
+      else if (e.key === 'PageUp') nudge(0.1);
+      else if (e.key === 'PageDown') nudge(-0.1);
+      else if (e.key === 'Home') setVolume(0);
+      else if (e.key === 'End') setVolume(1);
+      else return;
+      e.preventDefault(); // also keeps the arrows from seeking stations
+    });
+  }
 
-  function setVolume(v: number, keep = true) {
+  function setVolume(v: number, byHand = true) {
     a.volume = clamp01(v);
-    const pct = Math.round(a.volume * 100);
-    grip.style.transform = `rotate(${volumeAngle(a.volume).toFixed(1)}deg)`;
-    knob.setAttribute('aria-valuenow', String(pct));
-    knob.setAttribute('aria-valuetext', `${pct}%`);
-    if (keep) remember(VOLUME_KEY, String(a.volume));
+    const pct = String(Math.round(a.volume * 100));
+    for (const el of sliders) {
+      el.setAttribute('aria-valuenow', pct);
+      el.setAttribute('aria-valuetext', `${pct}%`);
+    }
+    if (byHand) {
+      remember('localStorage', VOLUME_KEY, String(a.volume));
+      a.volumeAt = performance.now();
+      // A hand on the volume ends the fade-in: what it sets is what plays.
+      if (introAt > -Infinity) {
+        introAt = -Infinity;
+        if (!stopping) sound.fade(1, FADE.takeMs);
+      }
+    }
+    // The knob and the dots follow the hand in the same frame (the fade-in fills them in render).
+    if (introAt === -Infinity || s.reduceMotion) draw(a.volume);
     wake();
   }
-  const saved = parseFloat(recall(VOLUME_KEY) ?? '');
+  const saved = parseFloat(recall('localStorage', VOLUME_KEY) ?? '');
   setVolume(Number.isFinite(saved) ? saved : a.volume, false);
 
-  rotary(knob, { turn: (rad) => setVolume(a.volume + rad / VOLUME_SWEEP) });
-  const nudge = (d: number) => setVolume(Math.round((a.volume + d) * 100) / 100);
-  knob.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') nudge(0.05);
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') nudge(-0.05);
-    else if (e.key === 'PageUp') nudge(0.1);
-    else if (e.key === 'PageDown') nudge(-0.1);
-    else if (e.key === 'Home') setVolume(0);
-    else if (e.key === 'End') setVolume(1);
-    else return;
-    e.preventDefault(); // also keeps the arrows from seeking stations
-  });
+  // Turned by hand anywhere on the speaker, around its centre, or with the wheel over it.
+  rotary(speaker, { turn: (rad) => setVolume(a.volume + rad / VOLUME_SWEEP) });
+  speaker.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      setVolume(a.volume - px * WHEEL_PER_PX);
+    },
+    { passive: false },
+  );
+  // The phone's row: the level follows the finger along the dots (first dot silent, last full).
+  if (rowTrack && rowDots.length > 1) {
+    const along = (e: PointerEvent) => {
+      const f = rowDots[0].getBoundingClientRect();
+      const l = rowDots[rowDots.length - 1].getBoundingClientRect();
+      const x0 = f.left + f.width / 2;
+      const x1 = l.left + l.width / 2;
+      if (x1 !== x0) setVolume(Math.round(clamp01((e.clientX - x0) / (x1 - x0)) * 100) / 100);
+    };
+    rowTrack.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      rowTrack.setPointerCapture(e.pointerId);
+      along(e);
+    });
+    rowTrack.addEventListener('pointermove', (e) => {
+      if (rowTrack.hasPointerCapture(e.pointerId)) along(e);
+    });
+  }
+
+  /** The knob, the ring and the phone's row at volume v. */
+  function draw(v: number) {
+    shown = v;
+    cap.style.transform = `rotate(${volumeAngle(v).toFixed(1)}deg)`;
+    const n = volumeLit(v);
+    if (n !== shownLit) {
+      shownLit = n;
+      ringDots.forEach((d, i) => {
+        d.setAttribute('visibility', i < n ? 'visible' : 'hidden');
+        d.setAttribute('r', i === n - 1 ? TIP_R : DOT_R);
+      });
+    }
+    const m = volumeLit(v, rowDots.length);
+    rowDots.forEach((d, i) => d.classList.toggle('on', i < m));
+    if (rowValue) rowValue.textContent = String(Math.round(v * 100)).padStart(3, '!');
+  }
 
   // ---- DIAL FX ----
   function setFx(on: boolean) {
@@ -108,10 +193,10 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
   });
 
   // ---- songs: choosing one loads it and gives the site its colours ----
-  function select(i: number) {
-    index = (i + songs.length) % songs.length;
+  function select(i: number, load = true) {
+    index = chosen = (i + songs.length) % songs.length;
     const song = songs[index];
-    media.src = song.dataset.src ?? '';
+    if (load) media.src = song.dataset.src ?? '';
     title = song.dataset.marquee ?? '';
     step = 0;
     marquee.textContent = marqueeCells(title, 0);
@@ -130,32 +215,61 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
     wake();
   }
 
-  /** Play song i (inside a click or tap, so browsers and iOS let the sound start). */
+  const cancelStop = () => {
+    clearTimeout(stopping);
+    stopping = 0;
+  };
+
+  /** Play song i: the first of the visit fades in from silence, a resume eases in. */
   function playSong(i: number, auto = false) {
     sound.start();
-    if (!loaded && !fxChosen) setFx(true);
+    const first = !loaded;
+    if (first && !fxChosen) setFx(true);
     loaded = true;
-    if (i !== index || !media.src) select(i);
-    remember(PAUSED_KEY, null);
+    if ((i + songs.length) % songs.length !== chosen) select(i);
+    remember('sessionStorage', PAUSED_KEY, null);
+    if (first && a.ready) {
+      introAt = performance.now();
+      sound.fade(1, FADE.introMs, true);
+    } else if (media.paused || stopping) sound.fade(1, FADE.resumeMs);
+    cancelStop();
+    media.volume = 1;
     media.play().catch(() => {
-      // The browser refused (no gesture after all): wait for the next one.
-      if (auto) arm(true);
+      // The browser refused (no gesture after all): wait for the next one, which starts it afresh.
+      if (!auto) return;
+      if (first) {
+        loaded = false;
+        introAt = -Infinity;
+      }
+      arm(true);
     });
+    showState();
+  }
+
+  /** Pause after a short fade-out (at once without Web Audio). */
+  function pause() {
+    remember('sessionStorage', PAUSED_KEY, '1');
+    introAt = -Infinity;
+    if (stopping) return;
+    if (!a.ready || media.paused) return media.pause();
+    sound.fade(0, FADE.pauseMs);
+    stopping = window.setTimeout(() => {
+      stopping = 0;
+      media.pause();
+    }, FADE.pauseMs);
+    showState();
   }
 
   play.addEventListener('click', () => {
     arm(false);
-    if (!loaded || media.paused) playSong(index);
-    else {
-      media.pause();
-      remember(PAUSED_KEY, '1');
-    }
+    if (!loaded || media.paused || stopping) playSong(index);
+    else pause();
   });
   player.querySelector('[data-next]')?.addEventListener('click', () => playSong(index + 1));
   player.querySelector('[data-prev]')?.addEventListener('click', () => {
     if (loaded && media.currentTime > RESTART_AFTER) {
       media.currentTime = 0;
-      if (media.paused) playSong(index);
+      if (media.paused || stopping) playSong(index);
     } else playSong(index - 1);
   });
 
@@ -212,8 +326,10 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
   // ---- state from the media element ----
   function showState() {
     a.playing = !media.paused && !media.ended;
-    icon.setAttribute('d', a.playing ? PAUSE : PLAY);
-    play.setAttribute('aria-label', a.playing ? ui.pause : ui.play);
+    // The button turns to play as soon as a pause is pressed, while the music fades out.
+    const on = a.playing && !stopping;
+    icon.setAttribute('d', on ? PAUSE : PLAY);
+    play.setAttribute('aria-label', on ? ui.pause : ui.play);
     sound.sync();
     wake();
   }
@@ -222,6 +338,7 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
   media.addEventListener('ended', () => (songs.length > 1 ? playSong(index + 1) : showState()));
   // A song that cannot load stops the player instead of leaving it "playing" silence.
   media.addEventListener('error', () => {
+    cancelStop();
     if (!media.paused) media.pause();
     showState();
   });
@@ -243,16 +360,66 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
       if (on) addEventListener(type, onGesture, true);
       else removeEventListener(type, onGesture, true);
   }
-  if (recall(PAUSED_KEY) !== '1') arm(true);
+
+  // ---- on opening the page: the first song, if the browser allows it before any click or tap ----
+  async function open() {
+    arm(true); // whatever happens here, the first click or tap can still start it
+    const policy = (navigator as Navigator & { getAutoplayPolicy?(type: string): string }).getAutoplayPolicy?.('mediaelement');
+    if (policy !== undefined && policy !== 'allowed') return;
+    media.src = songs[index]?.dataset.src ?? '';
+    media.volume = 0; // silent until the fade takes over
+    try {
+      await media.play();
+    } catch {
+      // Refused, as on most first visits: the element goes back to holding nothing until the music starts.
+      if (!loaded) {
+        media.removeAttribute('src');
+        media.volume = 1;
+      }
+      return;
+    }
+    if (loaded) return; // a click or tap got there first
+    sound.start();
+    if (!(await sound.running()) || loaded) {
+      // The music may play but Web Audio may not yet: wait for the click or tap after all.
+      if (!loaded) {
+        media.pause();
+        media.currentTime = 0;
+        media.volume = 1;
+        arm(true);
+      }
+      return;
+    }
+    arm(false);
+    select(index, false);
+    playSong(index);
+  }
+  if (recall('sessionStorage', PAUSED_KEY) !== '1') void open();
 
   player.hidden = false;
 
-  return function render(_dt: number, now: number): boolean {
+  return function render(dt: number, now: number): boolean {
     if (a.playing && !s.reduceMotion && now - stepAt >= SOUND.marqueeMs) {
       stepAt = now;
       marquee.textContent = marqueeCells(title, ++step);
     }
+
+    // The knob and the dots show the set volume; while the first song fades in they fill up to it
+    // (with reduced motion they show it at once; the sound still fades in).
+    const fill = introShown(now - introAt);
+    if (fill >= 1) introAt = -Infinity;
+    const p = s.reduceMotion ? 1 : fill;
+    const v = a.volume * p;
+    if (v !== shown) draw(v);
+
+    // The lit dots follow the music (not with reduced motion): dimmer at rest, full on its peaks.
+    const want = a.playing && !stopping && !s.reduceMotion ? 1 : 0;
+    beat += (want - beat) * (1 - Math.exp(-dt / BEAT_MS));
+    if (Math.abs(want - beat) < 0.01) beat = want;
+    const o = 1 - BEAT_DIM * beat * (1 - a.level);
+    if (o === 1 ? dim !== 1 : Math.abs(o - dim) > 0.004) ring.style.opacity = (dim = o) === 1 ? '' : o.toFixed(3);
+
     // The audio keeps the loop running while the music plays.
-    return false;
+    return p < 1 || beat !== want;
   };
 }

@@ -1,7 +1,23 @@
 // Unit tests for the sound and player math. Run: npm test (Node runs TypeScript directly).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { SOUND, clamp01, marqueeCells, movingFrom, soundTargets, timeCells, volumeAngle } from './sound.ts';
+import {
+  FADE,
+  SOUND,
+  VOLUME_DOTS,
+  clamp01,
+  fadeLevel,
+  introShown,
+  marqueeCells,
+  movingFrom,
+  soundTargets,
+  timeCells,
+  volumeAngle,
+  volumeDot,
+  volumeLit,
+  volumeReadout,
+} from './sound.ts';
+import { keyCells } from './tuning.ts';
 
 const close = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 const at = (over: Partial<Parameters<typeof soundTargets>[0]>) =>
@@ -54,12 +70,68 @@ describe('soundTargets', () => {
 });
 
 describe('volume', () => {
+  it('starts at 40%', () => {
+    assert.equal(SOUND.volume, 0.4);
+  });
+
   it('turns the knob from −135° to +135°', () => {
     assert.equal(volumeAngle(0), -135);
-    close(volumeAngle(SOUND.volume), 81);
+    close(volumeAngle(SOUND.volume), -27);
     assert.equal(volumeAngle(1), 135);
     assert.equal(volumeAngle(2), 135);
     assert.equal(clamp01(-1), 0);
+  });
+
+  it('lays the ring dots over the knob’s sweep, the gap at the bottom', () => {
+    const first = volumeDot(0, 100, 106);
+    const top = volumeDot((VOLUME_DOTS - 1) / 2, 100, 106);
+    const last = volumeDot(VOLUME_DOTS - 1, 100, 106);
+    close(first.x, 106 - 100 * Math.SQRT1_2);
+    close(first.y, 106 + 100 * Math.SQRT1_2);
+    close(top.x, 106);
+    close(top.y, 6);
+    close(last.x, 106 + 100 * Math.SQRT1_2);
+    close(last.y, first.y);
+  });
+
+  it('lights no dot when silent, one for any sound, all at full', () => {
+    assert.equal(volumeLit(0), 0);
+    assert.equal(volumeLit(0.01), 1);
+    assert.equal(volumeLit(0.4), 13);
+    assert.equal(volumeLit(1), VOLUME_DOTS);
+    assert.equal(volumeLit(0.5, 21), 11);
+    assert.equal(volumeLit(1, 21), 21);
+  });
+
+  it('shows the level in the LCD’s nine cells', () => {
+    assert.equal(keyCells(volumeReadout(0.4)), 'VOLUME!40');
+    assert.equal(keyCells(volumeReadout(0.05)), 'VOLUME!!5');
+    assert.equal(keyCells(volumeReadout(1)), 'VOLUME100');
+    assert.equal(keyCells(volumeReadout(0)), 'VOLUME!!0');
+  });
+});
+
+describe('fades', () => {
+  const intro = { from: 0, to: 1, at: 10, sec: FADE.introMs / 1000, intro: true };
+  it('brings the first song up from silence on a p² curve', () => {
+    assert.equal(fadeLevel(intro, 10), 0);
+    close(fadeLevel(intro, 12), 0.25);
+    assert.equal(fadeLevel(intro, 14), 1);
+    assert.equal(fadeLevel(intro, 99), 1);
+    assert.equal(fadeLevel(intro, 0), 0);
+  });
+
+  it('fills the ring evenly meanwhile', () => {
+    assert.equal(introShown(0), 0);
+    close(introShown(FADE.introMs / 2), 0.5);
+    assert.equal(introShown(Infinity), 1);
+  });
+
+  it('eases a pause out and a resume in, in a straight line from where the music is', () => {
+    const out = { from: 0.8, to: 0, at: 0, sec: FADE.pauseMs / 1000, intro: false };
+    close(fadeLevel(out, 0.1), 0.4);
+    assert.equal(fadeLevel(out, 1), 0);
+    assert.equal(fadeLevel({ ...out, sec: 0 }, 0), 0);
   });
 });
 

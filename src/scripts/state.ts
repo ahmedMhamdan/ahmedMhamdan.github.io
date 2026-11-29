@@ -4,14 +4,16 @@ import type { StationInfo } from '../lib/dial';
 import { RADIO_COLOR, SOUND } from '../lib/sound';
 
 export interface AudioState {
-  /** The Web Audio graph exists (made on the first press of play or DIAL FX, never before). */
+  /** The Web Audio graph exists (made when the music first plays or DIAL FX is pressed, never before). */
   ready: boolean;
   /** The music is playing. */
   playing: boolean;
   /** DIAL FX: static, whistle, filters and the lock click follow the dial. */
   fx: boolean;
-  /** 0..1 */
+  /** 0..1, as the visitor set it (the music may still be fading in to it). */
   volume: number;
+  /** performance.now() of the last turn of the volume by hand: the LCD shows the level for a moment. */
+  volumeAt: number;
   /** Music level 0..1 for the speaker cone (0 with reduced motion). */
   level: number;
   /** Analyser bins 0..255, low to high, for the wall's spectrum (empty until the graph exists). */
@@ -74,7 +76,7 @@ export function createState(stations: StationInfo[], currentId: string, reduceMo
     reduceMotion,
     booting: false,
     lit: RADIO_COLOR.lit,
-    audio: { ready: false, playing: false, fx: false, volume: SOUND.volume, level: 0, bins: new Uint8Array(0) },
+    audio: { ready: false, playing: false, fx: false, volume: SOUND.volume, volumeAt: -Infinity, level: 0, bins: new Uint8Array(0) },
   };
 }
 

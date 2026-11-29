@@ -1,12 +1,14 @@
 // The radio's sound (FR-09): the music plays through the radio, with static, a heterodyne whistle and a
 // lock click that follow the signal. Graph and numbers: docs/design/direction.md, "Sound".
-//   <audio> → MediaElementSource → highpass → lowpass → music gain → analyser (fft 256) → volume → output
+//   <audio> → MediaElementSource → highpass → lowpass → music gain → fade → analyser (fft 256) → volume → output
 //   white noise (2 s loop) → bandpass 2200 Hz, Q 0.5 → noise gain → volume
 //   sine oscillator (whistle) → whistle gain → volume
-// Nothing exists before the visitor's first click or tap (QR-07: it starts the music) or press of DIAL FX. Every change glides
-// (setTargetAtTime) so the filters never click, and a parameter is sent only when its target moves,
-// so a radio at rest costs nothing. The context sleeps while there is neither music nor DIAL FX.
-import { SOUND, movingFrom, soundTargets, type SoundTargets } from '../lib/sound';
+// Nothing exists before the music first plays (player.ts: on opening the page where the browser allows
+// it, otherwise on the first click or tap) or DIAL FX is pressed. Every change glides (setTargetAtTime) so
+// the filters never click, and a parameter is sent only when its target moves, so a radio at rest costs
+// nothing. The fade is scheduled on the audio clock, so it runs on in a hidden tab. The context sleeps
+// while there is neither music nor DIAL FX.
+import { SOUND, fadeLevel, movingFrom, soundTargets, type Fade, type SoundTargets } from '../lib/sound';
 import { FRAME_MS } from '../lib/tuning';
 import type { RadioState } from './state';
 
@@ -25,9 +27,18 @@ const GLIDE: Record<Key, number> = {
 const SPEED_KEEP = 0.85; // per 60 Hz frame: dial speed smoothing (mock)
 const CONE_FALL = 0.85; // per 60 Hz frame: the cone falls back after a peak
 
+const INTRO_STEPS = 8; // straight segments that draw the fade-in's p² curve
+
 export interface Sound {
-  /** Makes the graph on the first call (inside a click), wakes it afterwards. */
+  /** Makes the graph on the first call, wakes it afterwards. */
   start(): void;
+  /** Whether the graph exists and the browser lets it play (waits a moment for it to wake). */
+  running(): Promise<boolean>;
+  /**
+   * Fades the music to `to` (0..1 of the set volume) over ms, from where it is now; `intro` brings it up
+   * from silence on the first song's curve.
+   */
+  fade(to: number, ms: number, intro?: boolean): void;
   /** Sleeps while there is neither music nor DIAL FX, wakes when there is. */
   sync(): void;
   render(dt: number, now: number): boolean;
@@ -38,6 +49,8 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
   let ac: AudioContext | null = null;
   let params: Record<Key, AudioParam> | null = null;
   let out: GainNode | null = null;
+  let fader: GainNode | null = null;
+  let fading: Fade = { from: 1, to: 1, at: 0, sec: 0, intro: false };
   let analyser: AnalyserNode | null = null;
   let wave = new Uint8Array(0);
   const sent: Partial<Record<Key, number>> = {};
@@ -78,9 +91,10 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
     low.type = 'lowpass';
     low.frequency.value = 18500;
     const music = ctx.createGain();
+    fader = ctx.createGain();
     analyser = ctx.createAnalyser();
     analyser.fftSize = SOUND.fftSize;
-    ctx.createMediaElementSource(media).connect(high).connect(low).connect(music).connect(analyser).connect(volume);
+    ctx.createMediaElementSource(media).connect(high).connect(low).connect(music).connect(fader).connect(analyser).connect(volume);
 
     a.bins = new Uint8Array(analyser.frequencyBinCount);
     wave = new Uint8Array(analyser.fftSize);
@@ -134,6 +148,31 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
         a.ready = true;
       }
       wakeContext();
+    },
+
+    async running() {
+      if (!ac) return false;
+      if (ac.state !== 'running') {
+        // A browser that does not allow it yet leaves resume() pending until the next gesture.
+        await Promise.race([ac.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 400))]);
+      }
+      return ac.state === 'running';
+    },
+
+    fade(to: number, ms: number, intro = false) {
+      if (!ac || !fader) return;
+      const g = fader.gain;
+      const t = ac.currentTime;
+      const from = intro ? 0 : fadeLevel(fading, t);
+      fading = { from, to, at: t, sec: ms / 1000, intro };
+      // Cancelling also stops a fade under way; it then goes on from where that one had got to.
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(from, t);
+      const steps = intro ? INTRO_STEPS : 1;
+      for (let i = 1; i <= steps; i++) {
+        const at = t + (fading.sec * i) / steps;
+        g.linearRampToValueAtTime(fadeLevel(fading, at), at);
+      }
     },
 
     sync() {
