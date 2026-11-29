@@ -53,13 +53,14 @@ Body text on the panel uses `#d8ccc5`. Selection: `--lit` background, black text
   - **LCD** (row 1): "FM" label, frequency (DSEG7 56px), "MHz" top right; status line: station key (DSEG14 22px), TUNED lamp (`--lit` when locked), AFC lamp (`--amber` while AFC pulls), 10-bar signal meter (bars 9–10 amber).
   - **Dial window** (row 2): five rows `78px | 1fr`; band key = band number (DSEG7) + band name; station marks positioned at `(freq − 88 − band×4) / 4 × 100%`. Canvas overlay: 41 ticks per row (major every 10), active row ticks `--tick-on` (`--lit` at 55%), others `--ghost`; station marks 5×6px (amber when locked, `--lit` on the active row, `--mark-off` otherwise); needle dashed 4px-on/3px-off across all rows, 4px wide and solid `--lit` inside the active row, 2px at 35% elsewhere.
   - **Plate** (row 3): "AHMED HAMDAN" (800, 15px, 0.26em) and "CYBERSECURITY · FULL-STACK" (600, 12px, 0.12em), no wrapping.
-  - **Lower** (row 4): speaker 212px (SVG grille: rings r = 12…96 step 10, holes r 2.6, about one hole per 10px of circumference, alternate rings offset) and controls: tuning knob 122px with red grip dot, "TUNING" label, previous/next seek buttons 40px, volume knob 50px (−135° to +135°).
+  - **Lower** (row 4): speaker 212px (SVG grille: rings r = 12…96 step 10, holes r 2.6, about one hole per 10px of circumference, alternate rings offset) and controls: tuning knob 122px with red grip dot, "TUNING" label, previous/next seek buttons 40px. **The speaker is the volume** (2026-11-28): its centre cap (74px, a light grip line, −135° at 0 to +135° at 100) is the knob, turned by a drag anywhere on the speaker around its centre, the wheel over it, or keys; a ring of 31 LED dots at r 100.5 (r 2.6, the last lit one 3.3) runs the same 270° with the gap at the bottom, ghost cells unlit, `--lit` lit up to the level (`1 + floor(v × 30)` dots, none at 0); while the music plays the lit dots rest at 55% and rise with its level (not with reduced motion); "VOLUME" (12px, 0.24em, `--quiet`) under the speaker. While the volume moves and 1.2 s after, the LCD's key cells read `VOLUME 40`.
 - **Above the case:** antenna 7×180px at −13°, chrome gradient, ball tip, red tip lamp when locked; carry handle; five piano preset keys 44×20px (pressed key drops 7px and lights red).
 - **Program** (right): wall canvas fills the column. Overlay grid rows `clamp(144px, 100dvh − 540px, 300px) | 1fr | 104px`, side padding 48px: the panel comes first and keeps about 436px, and the stage takes the rest of the height, 300px from 840px tall (190px on a 1536×730 window, 144px at 1366×657 and below); `../DECISIONS.md`, 2026-11-27 (was `clamp(144px, 100dvh − 357px, 300px)`, 2026-11-25).
   - Stage head: "SIGNAL" left; right "BAND · KEY · 88.7 MHz" (band and key in `--lit`) or "SEARCHING". Hidden (its row kept) when the stage is under 240px (a desktop window under 780px tall), as on phones.
   - Panel: radius 10px, `--panel-bg` at 90%, 1px `--rule` inset edge, `backdrop-filter: blur(2px)`, padding 28/32, internal scroll, static canvas overlay (`mix-blend-mode: screen`).
   - Footer: hint "**Turn the dial** · 1–5 jump to a band · ← → next station" (touch screens: the phone wording below); player on the right. The hint wraps first (a flexible column of at least 14rem); the player drops below it only when the column is too narrow for both.
-- **Panel layouts:** about (portrait 4:5, 30% of the panel from 240px to 300px, beside kicker, heading, lede, the two actions, text and the facts list; the actions come right after the lede so they show without scrolling), gallery (4 columns, 4:5), case (image 16:8 + text, meta row, actions), list (rows with right-aligned category labels), poem, contact (large link rows with right-aligned labels; active row in `--lit`).
+- **Panel layouts:** about (portrait 4:5, 30% of the panel from 240px to 300px, beside kicker, heading, lede, the two actions, text and the facts list; the actions come right after the lede so they show without scrolling), story (2026-11-28: chapters along a 2px line in `--tick-on`, 120px in, a 12px `--lit` dot per chapter; the year or HOME, NOW, NEXT in four DSEG14 cells at 22px, right-aligned in a 104px column; a 12px label in capitals, the text, and an optional 190px photo beside it; dashed from NOW, a hollow dot for NEXT; in a panel under 600px the line runs at the start edge, the cells go above the text at 18px and the photo under it, up to 320px), gallery (4 columns, 4:5), case (image 16:8 + text, meta row, actions), list (rows with right-aligned category labels), poem, contact (large link rows with right-aligned labels; active row in `--lit`).
+- **Photos open large** (2026-11-28; `src/scripts/photos.ts`): a photo in a gallery or story panel is a button (cursor zoom-in, the photo scaling 1.03 on hover). Pressed, a modal dialog over a 94% `--ground` backdrop takes the large copy (WebP, up to 1400px wide) as large as fits (desktop: 88px each side for the buttons, 124px for the caption; phones: full width, 176px for the bars), and the photo moves from its frame to there, uncropping as it grows (`translate` + `scale` + `clip-path: inset(... round)`, 420 ms, `--ease-out`); the backdrop fades in over 220 ms, the caption, "1 of 7" and the 48px buttons follow halfway. ← → (mirrored in RTL), a swipe or the buttons step through the panel's photos (a 36px slide and fade, 260 ms); Esc, the close button or a tap beside the photo shrinks it back into its frame (300 ms; a fade if the frame is out of sight); closing while it opens reverses the opening. Its frame in the panel is empty while it is out. Focus goes to Close and returns to the photo. Reduced motion: no zoom, no fades.
 - **Buttons:** 44px tall, radius 6px, `--rubber` with a 3px bottom shadow; primary = `--lit` with dark text. Pressed state moves 2px down.
 
 ## Layout (phone, approved 2026-11-21)
@@ -72,7 +73,7 @@ From `reference/phone-mock.html`, for screens up to 699px wide and for phones he
   - **LCD:** "FM", the frequency (DSEG7, `clamp(34px, 13.5cqi, 46px)`), "MHz" with the TUNED and AFC lamps under it; below, the station key (DSEG14 17px) and the signal meter.
   - **Dial window:** full width at 408:204, the desktop drawing scaled as one. Its padding and the band-key column are the scale's proportions (12/408, 6/408 and 78/384 of the width), so the SVG scale and the HTML labels line up at any width. Rows are 32px at 390px wide.
   - **Plate:** name 14px, 0.24em; subtitle as on the desktop.
-  - No speaker, tuning knob or volume knob: the dial is dragged, and phones have volume buttons.
+  - No speaker or tuning knob: the dial is dragged. The volume is a row of 21 LED dots with its level in DSEG7 at the top of the song list (a drag or tap along it, or keys), and phones have volume buttons.
 - **Program:** the LED wall is a 144px strip; the panel starts 16px above its bottom edge (128px). No stage head. Panel: radius 12px, `--panel-bg` at 96%, no backdrop blur, padding 22/18/26, as tall as its content (the page scrolls, not the panel). In a panel under 600px wide, the About portrait is full width under the kicker and the heading (Ahmed, 2026-11-27), and never taller than the screen minus 80px (a phone held sideways).
 - **Docked LCD:** once half the dial is under the top edge, a 56px bar slides down (0.3s, `--ease-out`): seek, a mini LCD (FM, frequency DSEG7 22px, key DSEG14 15px, TUNED lamp), seek. A press on the mini LCD scrolls back to the dial and focuses the current station's mark; a seek from it brings the new panel into view under it.
 - **Between stations** the panel keeps its last height, so the page never shrinks under a finger.
@@ -93,7 +94,7 @@ For screens 700–959px wide (plan Phase 5: "radio scaled, program narrower"); `
 - **Radio:** the whole desktop radio, scaled with `scale = min(1, (innerHeight − 30) / 918, (innerWidth / 2 − 48) / 452)`, in a column as wide as the scaled radio plus 24px each side, centred in the height from the antenna tip to the bottom of the case (padding `176px × scale + 15px` above, 15px below). It takes up only its scaled height (also on the desktop), so a short screen never cuts its bottom off.
 - **Program:** the rest of the width, side padding 16px; rows `clamp(144px, 100dvh − 456px, 300px) | 1fr | auto`: from 756px tall the desktop's 300px stage, on shorter screens the stage gives way first so the panel keeps about 336px. Stage head 12px, 0.2em; under 696px tall (a stage under 240px) it is hidden, as on phones. Panel `--panel-bg` at 94% without backdrop blur, padding 24/22.
 - **Footer:** the hint, then the player across the full width at the phone's compact size (64px; play button 44px, marquee 15px, time 12px).
-- **Targets on touch tablets** (`any-pointer: coarse`): the seek buttons, the volume knob and the preset keys keep their drawn size but get invisible tap areas of `44px / scale` (seek buttons reach outwards; seek and volume meet halfway across their 12px gap; preset keys reach up into the handle). Dial rows stay as drawn (29px at 768px wide); a tap on the track picks the nearest station in its row.
+- **Targets on touch tablets** (`any-pointer: coarse`): the seek buttons and the preset keys keep their drawn size but get invisible tap areas of `44px / scale` (seek buttons reach outwards; preset keys reach up into the handle); the speaker is a large target as drawn. Dial rows stay as drawn (29px at 768px wide); a tap on the track picks the nearest station in its row.
 - No docked LCD and no panel hold. Touch tablets get the touch wording.
 
 ## Tuning model
@@ -144,10 +145,10 @@ On lock: click sound, station mark turns amber, panel shows the station, stage h
 
 ## Sound
 
-Created only after the visitor's first click or tap (anywhere: it starts the music; on DIAL FX: the effects only). Never from a key press alone.
+Created when the music first plays: as the page opens if the browser allows sound before a gesture (2026-11-28), else on the visitor's first click or tap (anywhere: it starts the music; on DIAL FX: the effects only). Never from a key press alone; once the visitor pauses, nothing starts by itself again in the session.
 
 ```
-<audio> → MediaElementSource → highpass → lowpass → music gain → analyser (fft 256) → volume → output
+<audio> → MediaElementSource → highpass → lowpass → music gain → fader → analyser (fft 256) → volume → output
 white noise (2 s loop) → bandpass 2200 Hz, Q 0.5 → noise gain → volume
 sine oscillator (whistle) → whistle gain → volume
 ```
@@ -158,7 +159,8 @@ Per frame (`fx` = DIAL FX on, `moving = min(1, speed × 40)`):
 - Whistle: frequency `220 + distance × 5200` Hz; gain `fx × (1 − distance / 0.4) × 0.018` when 0.02 < distance < 0.4, else 0.
 - Clarity `c = fx ? (locked ? 1 : strength × 0.8) : 1`: highpass `20 + (1 − c) × 650` Hz, lowpass `1500 + c² × 17000` Hz, music gain `0.3 + 0.7c`. All parameter changes use `setTargetAtTime` (0.03–0.08 s) to avoid clicks.
 - Lock click: 1300 Hz square, gain 0.04 → exponential ramp to silence in 35 ms (only when DIAL FX is on).
-- The first song to play turns DIAL FX on (unless the visitor set it). Default volume 0.8.
+- The first song to play turns DIAL FX on (unless the visitor set it). Default volume 0.4, remembered across visits (`localStorage`).
+- Fader (scheduled on the audio clock): the first start of a visit fades in from silence over 4 s along `p²` (8 linear steps), the ring filling with it; a resume eases in over 0.5 s; a pause fades out over 0.2 s and then pauses the element; a hand on the volume during the fade-in takes it to 1 in 0.15 s.
 
 Player: play/pause button 56px; marquee of "ARTIST - TITLE" in 12 DSEG14 cells (B drawn with the 8), advancing every 240 ms while playing; elapsed time `mm:ss` in DSEG7; "WHAT I LISTEN TO" caption; with more than one song, previous, next and a list button (44px targets, 18px icons; on phones only the list button); DIAL FX toggle with a lamp (`aria-pressed`). The song is also available as visually hidden text.
 
@@ -170,8 +172,8 @@ With the script and motion allowed, a page opens with the radio off: the LCD's l
 
 ## Accessibility rules for this world
 
-- Ghost cells, canvases and the speaker are `aria-hidden`; every readout has a text equivalent (sr-only text or `aria-valuetext` on the knob, for example "92.9 MHz, Elancer").
-- Station marks and band keys are links; the knob and volume are sliders; seek buttons have labels.
+- Ghost cells, canvases and the speaker's grille and ring are `aria-hidden` (with the script the speaker itself is the volume slider); every readout has a text equivalent (sr-only text or `aria-valuetext` on the knob, for example "92.9 MHz, Elancer").
+- Station marks and band keys are links; the knob and the speaker (the phone's volume row) are sliders; seek buttons have labels.
 - The live region announces only lock changes ("Tuned to Work, Elancer").
 - Focus ring: 2px `--amber`, offset 4px.
 
