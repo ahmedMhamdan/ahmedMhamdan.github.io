@@ -150,6 +150,103 @@
   color: var(--quiet);
 }
 
+/* A photo that opens large (src/scripts/photos.ts): a button in the frame's place. */
+.view .pic.zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  cursor: zoom-in;
+}
+.view .pic.zoom img {
+  transition: transform 0.35s var(--ease-out);
+}
+@media (hover: hover) {
+  .view .pic.zoom:hover img {
+    transform: scale(1.03);
+  }
+}
+/* Lifted out of its frame while it is open large. */
+.view .pic.zoom.out {
+  visibility: hidden;
+}
+
+/* story: chapters along a signal line, the year in LED cells beside each */
+.view .story {
+  list-style: none;
+  margin-top: 26px;
+  max-width: 900px;
+}
+.view .story > li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  column-gap: 34px;
+  position: relative;
+  padding-bottom: 28px;
+}
+/* The line down to the next chapter, and the chapter's dot on it. */
+.view .story > li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 120px;
+  top: 14px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--tick-on);
+}
+.view .story > li:last-child::before {
+  display: none;
+}
+.view .story > li.now::before {
+  background: repeating-linear-gradient(to bottom, var(--tick-on) 0 6px, transparent 6px 12px);
+}
+.view .story > li::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 115px;
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lit);
+  box-shadow: 0 0 0 4px var(--panel-bg);
+}
+.view .story > li.next::after {
+  background: var(--panel-bg);
+  box-shadow:
+    inset 0 0 0 2px var(--lit),
+    0 0 0 4px var(--panel-bg);
+}
+.view .story .when {
+  font-family: var(--font-seg14);
+  font-size: 22px;
+  padding-top: 2px;
+  text-align: end;
+}
+.view .story .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  column-gap: 28px;
+  align-items: start;
+}
+.view .story h2 {
+  grid-column: 1;
+  margin: 4px 0 8px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+.view .story .txt {
+  grid-column: 1;
+}
+.view .story .pic {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 190px;
+}
+
 /* case */
 .view .case2 {
   display: grid;
@@ -339,10 +436,170 @@
   .view .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* One column: the line and the dots move to the start edge, the year sits over its chapter. */
+  .view .story > li {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline-start: 26px;
+  }
+  .view .story > li::before {
+    inset-inline-start: 5px;
+  }
+  .view .story > li::after {
+    inset-inline-start: 0;
+  }
+  .view .story .when {
+    text-align: start;
+    font-size: 18px;
+  }
+  .view .story .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .view .story .pic {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 14px;
+  }
   .view .big {
     font-size: 2.1rem;
   }
   .view .crow {
     font-size: 1.3rem;
+  }
+}
+
+/* A photo opened large (src/scripts/photos.ts). The dialog lives outside the panel, so these rules are
+   not under .view. It fills the screen: a dark backdrop, the photo, its caption and count under it, the
+   close button in the corner and previous/next at the sides (at the bottom on a phone). */
+html.lb-open {
+  overflow: hidden;
+}
+.lb {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: hidden;
+  touch-action: pinch-zoom;
+}
+.lb::backdrop {
+  background: transparent;
+}
+.lb-bg {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ground) 94%, transparent);
+}
+.lb-fig {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding-block: 40px 20px;
+  pointer-events: none;
+}
+.lb-img {
+  display: block;
+  border-radius: 4px;
+  background: #1d1a18 center / cover no-repeat;
+  object-fit: cover;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lb-cap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 4px;
+  min-height: 30px;
+  padding-inline: 16px;
+  text-align: center;
+  pointer-events: auto;
+}
+.lb-t {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.lb-n {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.lb-btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(24, 22, 21, 0.86);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.lb-btn[hidden] {
+  display: none;
+}
+.lb-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--label);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lb-btn:hover svg {
+  stroke: var(--text);
+}
+.lb-close {
+  top: 16px;
+  inset-inline-end: 16px;
+}
+.lb-prev,
+.lb-next {
+  top: calc(50% - 24px);
+}
+.lb-prev {
+  inset-inline-start: 20px;
+}
+.lb-next {
+  inset-inline-end: 20px;
+}
+.lb-prev:dir(rtl) svg,
+.lb-next:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+@media (max-width: 699px) {
+  .lb-fig {
+    padding-block: 64px 112px;
+  }
+  .lb-img {
+    border-radius: 0;
+  }
+  .lb-prev,
+  .lb-next {
+    top: auto;
+    bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .lb-close {
+    top: max(10px, env(safe-area-inset-top));
+    inset-inline-end: 10px;
   }
 }

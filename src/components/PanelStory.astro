@@ -1,0 +1,47 @@
+---
+// story: heading, lede, and the chapters along a signal line, oldest first. Each chapter has its year (or
+// HOME, NOW, NEXT) in four fourteen-segment cells, a label, a few lines and maybe a photo, which opens
+// large when pressed. The line runs on dashed from NOW to NEXT, whose dot is hollow: it has not happened yet.
+import { render } from 'astro:content';
+import type { Station } from '../lib/stations';
+import { seg14 } from '../lib/tuning';
+import PanelHead from './PanelHead.astro';
+import Pic from './Pic.astro';
+
+interface Props {
+  station: Station;
+}
+
+const { station } = Astro.props;
+const { data } = station;
+const { Content } = await render(station);
+
+/** Four cells, right-aligned ("!" is a blank cell). */
+const cells = (when: string) => seg14(when.padStart(4, ' ').replace(/ /g, '!'));
+/** The same for a screen reader: "2021", "Now", "Home". */
+const spoken = (when: string) => (/^[A-Z]+$/.test(when) ? when.charAt(0) + when.slice(1).toLowerCase() : when);
+---
+
+<PanelHead station={station} />
+{data.lede && <p class="lede" data-decode>{data.lede}</p>}
+{station.body?.trim() && <div class="txt"><Content /></div>}
+<ol class="story">
+  {
+    data.chapters.map((c) => (
+      <li class:list={{ now: c.when === 'NOW', next: c.when === 'NEXT' }}>
+        <p class="when" aria-hidden="true">
+          {/* One line: the cells keep their white space. */}
+          <span class="seg s14"><span class="g">~~~~</span><span class="l">{cells(c.when)}</span></span>
+        </p>
+        <div class="body">
+          <h2>
+            <span class="sr-only">{spoken(c.when)}: </span>
+            {c.title}
+          </h2>
+          <p class="txt">{c.text}</p>
+          {c.image && <Pic image={c.image} alt={c.alt} shape="tall" width={190} zoom={{ caption: c.title }} />}
+        </div>
+      </li>
+    ))
+  }
+</ol>

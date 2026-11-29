@@ -1,7 +1,9 @@
 ---
-// An image frame: a real optimised image, or a marked empty frame while the image is pending.
+// An image frame: a real optimised image, or a marked empty frame while the image is pending. With `zoom`
+// the frame is a button that opens the photo large (src/scripts/photos.ts): the large copy's address and
+// size ride along on it. Without the script the button does nothing and the photo stays as it is.
 import type { ImageMetadata } from 'astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { ui } from '../lib/ui';
 
 interface Props {
@@ -10,13 +12,31 @@ interface Props {
   shape: 'tall' | 'wide';
   /** Rendered width in CSS pixels at the reference layout; used for responsive sizes. */
   width: number;
+  /** Opens large when pressed, with this caption under it. */
+  zoom?: { caption: string };
 }
 
-const { image, alt, shape, width } = Astro.props;
+/** Wide enough for a large screen at 2×, never above the original. */
+const FULL_WIDTH = 1400;
+
+const { image, alt, shape, width, zoom } = Astro.props;
+const full = image && zoom ? await getImage({ src: image, width: Math.min(image.width, FULL_WIDTH), format: 'webp' }) : undefined;
 ---
 
 {
-  image ? (
+  image && full && zoom ? (
+    <button
+      type="button"
+      class:list={['pic', shape, 'zoom']}
+      data-zoom={full.src}
+      data-w={image.width}
+      data-h={image.height}
+      data-caption={zoom.caption}
+    >
+      <span class="sr-only">{ui.openPhoto}: </span>
+      <Image src={image} alt={alt ?? ''} widths={[width, width * 2]} sizes={`${width}px`} />
+    </button>
+  ) : image ? (
     <div class:list={['pic', shape]}>
       <Image src={image} alt={alt ?? ''} widths={[width, width * 2]} sizes={`${width}px`} />
     </div>

@@ -6,7 +6,7 @@ import { ui } from './ui';
 export type Station = CollectionEntry<'stations'>;
 
 /** The station served at "/". */
-export const HOME_ID = 'me/about';
+export const HOME_ID = 'me/story';
 
 export const stationPath = (id: string) => (id === HOME_ID ? '/' : `/${id}/`);
 
@@ -52,9 +52,12 @@ export function spokenName(s: Station) {
   return `${soft(bandLabel(s.data.band))}, ${soft(s.data.key)}`;
 }
 
-/** Document title of a station's page. */
-export const pageTitle = (s: Station) =>
-  s.id === HOME_ID ? `${ui.siteName} · ${ui.siteTagline}` : `${s.data.title} · ${ui.siteName}`;
+/** Document title of a station's page. A station titled with the site's name (ABOUT) goes by its key. */
+export function pageTitle(s: Station) {
+  if (s.id === HOME_ID) return `${ui.siteName} · ${ui.siteTagline}`;
+  const name = s.data.title === ui.siteName ? s.data.key.charAt(0) + s.data.key.slice(1).toLowerCase() : s.data.title;
+  return `${name} · ${ui.siteName}`;
+}
 
 /**
  * The image the LED wall shows as a billboard while the station is tuned: a case study's image or a

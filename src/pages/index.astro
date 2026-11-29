@@ -9,7 +9,7 @@ const station = stations.find((s) => s.id === HOME_ID)!;
 
 <RadioLayout
   title={pageTitle(station)}
-  description={station.data.lede ?? `${ui.siteTagline}.`}
+  description={ui.siteDescription}
   station={station}
   stations={stations}
 />

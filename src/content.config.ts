@@ -10,7 +10,8 @@ import { BAND_IDS, bandRange } from './lib/dial';
 //   list     heading, body text and optional labelled rows (facts)
 //   poem     poem title + verse (the Markdown body)
 //   contact  heading + one large link row per CONTACT station
-export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact'] as const;
+//   story    heading, lede and chapters along a signal line: a year in LED cells, a label, text, a photo
+export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact', 'story'] as const;
 
 // One Markdown file per station: src/content/stations/<band>/<slug>.md
 // The entry id (e.g. "me/about") is also the page URL (/me/about/).
@@ -51,6 +52,19 @@ const stations = defineCollection({
             }),
           )
           .default([]),
+        // Chapters for the story layout, oldest first. `when` fills four LED cells: a year, NOW or NEXT. The
+        // NOW chapter's line runs on dashed to NEXT, whose dot is hollow: it has not happened yet.
+        chapters: z
+          .array(
+            z.object({
+              when: z.string().max(4).regex(/^[A-Z0-9 -]+$/),
+              title: z.string(),
+              text: z.string(),
+              image: image().optional(),
+              alt: z.string().optional(),
+            }),
+          )
+          .default([]),
         // Photos for the gallery layout. An entry without an image is a marked empty frame.
         gallery: z
           .array(z.object({ image: image().optional(), alt: z.string().optional(), caption: z.string() }))
@@ -74,6 +88,12 @@ const stations = defineCollection({
         }
         s.actions.forEach((a, i) => {
           if (a.to && a.href) ctx.addIssue({ code: 'custom', message: `actions[${i}]: use either to or href, not both.` });
+        });
+        if (s.layout === 'story' && !s.chapters.length) {
+          ctx.addIssue({ code: 'custom', message: 'the story layout needs chapters.' });
+        }
+        s.chapters.forEach((c, i) => {
+          if (c.image && !c.alt) ctx.addIssue({ code: 'custom', message: `chapters[${i}]: alt is required with an image.` });
         });
         s.gallery.forEach((g, i) => {
           if (g.image && !g.alt) ctx.addIssue({ code: 'custom', message: `gallery[${i}]: alt is required with an image.` });

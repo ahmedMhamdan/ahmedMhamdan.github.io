@@ -1,12 +1,33 @@
 ---
 band: me
 key: STORY
-freq: 91.4
+freq: 88.7
 title: Where I come from, where I'm going
-layout: list
+layout: story
 kicker: ME · STORY
 wall: MY STORY
-placeholder: true # Ahmed writes this in his own words
+lede: I learned how systems break before I learned to build them. Here's how I got here.
+chapters:
+  - when: HOME
+    title: Where I grew up
+    text: I grew up in Gaza, and it's still home. Power cuts are part of life here, so I save my work often and plan around them.
+    image: ../../../assets/stations/me/photos/my-cat.jpg
+    alt: Ahmed in round glasses with his white cat close to the camera.
+  - when: '2021'
+    title: Cybersecurity at UCAS
+    text: I started studying cybersecurity at UCAS, the University College of Applied Sciences in Gaza. Ethical hacking, wireless security and digital forensics taught me to look at a system the way an attacker would. With my team I researched AI-assisted detection of SQL injection and XSS.
+    image: ../../../assets/stations/me/photos/ucas-2021.jpg
+    alt: Ahmed in a black face mask and round glasses, looking to the side, in a hall full of people on red chairs.
+  - when: '2023'
+    title: Through the war
+    text: When the war began in October 2023, I kept studying through it.
+  - when: '2026'
+    title: Learning to build
+    text: I finished an advanced Laravel back-end course and built Elancer, a freelance marketplace in English and Arabic, with Laravel and React. I designed the security in from the first day.
+  - when: NOW
+    title: Jawla
+    text: Now I'm building Jawla, my startup, with a friend. It's a trivia game in English and Arabic.
+  - when: NEXT
+    title: What's next
+    text: A remote full-stack role where security matters, and a scholarship to keep studying.
 ---
-
-[ The story in Ahmed's own words: where he studied, what pulled him into security and building for the web, and where he is heading next. This is the only section where Gaza appears. ]

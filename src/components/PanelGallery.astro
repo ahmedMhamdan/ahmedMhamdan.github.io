@@ -1,5 +1,5 @@
 ---
-// gallery: heading and a four-column grid of 4:5 photos with captions.
+// gallery: heading and a four-column grid of 4:5 photos with captions. A press on a photo opens it large.
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
 import PanelHead from './PanelHead.astro';
@@ -22,7 +22,7 @@ const { Content } = await render(station);
     data.gallery.map((g) => (
       <li>
         <figure>
-          <Pic image={g.image} alt={g.alt} shape="tall" width={160} />
+          <Pic image={g.image} alt={g.alt} shape="tall" width={240} zoom={{ caption: g.caption }} />
           <figcaption>{g.caption}</figcaption>
         </figure>
       </li>

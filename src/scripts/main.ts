@@ -10,6 +10,7 @@ import { createAudio } from './audio';
 import { createDial } from './dial';
 import { createDock } from './dock';
 import { createPanel } from './panel';
+import { createPhotos } from './photos';
 import { createPlayer } from './player';
 import { createReadouts } from './readouts';
 import { createState, need } from './state';
@@ -64,6 +65,9 @@ function start() {
     createWall(program, s, wake),
     ...(player && sound ? [createPlayer(player, radio, s, sound, wake)] : []),
   ];
+
+  // Photos open large on a press (no frames of their own: the browser animates them).
+  createPhotos(program, s);
 
   function frame(now: number) {
     raf = 0;
