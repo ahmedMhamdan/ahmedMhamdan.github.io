@@ -2,6 +2,41 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-11-30: ABOUT home again; the full power-up; the WORK band with Elancer, Jawla and the logos
+
+- **Context:** Ahmed asked to swap ABOUT and STORY back, said the site "starts with no animation", and asked for things to move in or glitch. He chose proposal 2 of three: the power-up, with a glitch at the lock. He sent screenshots of Elancer and of Jawla, his startup, and asked for Jawla in its own station beside Elancer. He asked for the demo links on the buttons and for the text to be drafted from his pictures. He sent the Laravel and React logos. Two of the pictures were dropped at his word: Jawla's editorial mockup, whose Arabic is garbled, and Elancer's empty projects page. On 2026-12-01 he did not like the logos on white and left the background to me.
+- **Decision:**
+  1. **ME band:** ABOUT 88.7 is home (`/`) again, PHOTOS 90.1, STORY 91.4 (`/me/story/`). This reverses 2026-11-28, point 4.
+  2. **The full power-up** happens on the first page of a visit (`sessionStorage`, `radio-on`); later pages keep the short power-on.
+     - It waits for the LCD fonts, up to 1.5 s, so the test is never drawn in fallback glyphs.
+     - At 0.45 s comes a segment test: every LCD segment, lamp and meter bar lights for 0.22 s.
+     - The dial's backlight warms up with one flicker, and the wall opens from a line across the stage (0.42 s).
+     - The radio then tunes 1.2 MHz up to the station. At the lock, the panel's rows glitch in one by one: torn, offset slices, 70 ms apart. The kicker and the heading decode with the lede.
+     - That makes two flashes in all, under three a second.
+     - A click or a key in the first 3 s skips to the end. Reduced motion: none of it.
+  3. **Panel motion:** on every later tune, the panel's rows slide in 60 ms apart. Until the first lock, the rows are hidden from the eye only, so screen readers have the heading and the words from the start.
+  4. **Case layout:** the main image (16:8, cropped from the top) has the station's screenshots in a row under it. Each one opens large like a photo, with a caption. The actions come right after the lede. In a narrow panel the picture follows the heading.
+  5. **ELANCER 92.7:** the home page, the Arabic freelancer search and the demo workspace; the wall shows its cover. "Try the demo" goes to https://elancer.onrender.com/login, because the demo accounts are offered there. "Source" goes to https://github.com/ahmedMhamdan/Elancer, which is public (Ahmed, 2026-12-01).
+  6. **JAWLA 93.6**, a new station: the laptop-and-phone picture, the English home page and the Arabic phone view. The wall shows جولة from its paper cover, inverted on dark. "Play a round" goes to https://jawla-h6nk.onrender.com/. Ahmed is its founder (2026-12-01); the status (Live) is a draft. LARAVEL moves to 94.5 and REACT to 95.4.
+  7. **Logos (2026-12-01):** a transparent PNG on the picture frame's dark ground, in each brand's own dark-background colours. Laravel has its red mark with the wordmark made light, as on Laravel's dark site; React keeps its cyan. The wall lights each logo in the LED colour, whole, by its outline.
+  8. **New fields:**
+     - `imageCaption`: the case image opens large.
+     - `billboard`: the wall's own picture, when the panel's image would not read in LEDs.
+     - `logo`: a transparent logo for the wall, shown whole and lit where it is drawn.
+  9. **Privacy:** every picture is re-encoded without metadata. Ahmed's originals, including the two dropped ones, are kept in the git-ignored `private/incoming/work/`.
+- **Rationale:**
+  - A real radio's segment test and warm-up give the opening its motion without inventing a new effect.
+  - The glitch belongs to the signal, and it plays once a visit, so it never slows anyone moving between stations.
+  - On white, the logos were two bright boxes in a dark radio; on the frame's own ground they read as part of the panel.
+- **Open:**
+  - Elancer: its stack beyond Laravel and React, any security work worth naming.
+  - Jawla: its status and stack, whether the source is public.
+  - Ahmed's approval of the drafted words. Elancer and Jawla stay `placeholder: true` until then.
+- **Consequences:**
+  - The client script is 18.1 KB gzip (budget 40).
+  - Every WORK station now has a picture on the wall, so the WORK band animation (bars and the scan cursor) shows only while the dial nears a WORK station, before the lock, and while a picture loads.
+  - The browser suites outside the repository were updated: ABOUT at `/`, the new frequencies, the short power-on in tests, and the billboards stripped for the band animation tests.
+
 ## 2026-11-28: Volume in the speaker; the music tried at open; STORY first; Story and Photos built
 
 - **Context:** Ahmed found the music too loud and asked for a dial to turn it down, for the music to start when the site opens and come up from low, for STORY first and ABOUT third, and for the Story and Photos stations (his seven photos and captions, the story drafted from his notes). He saw the small volume knob between the seek buttons as "in the wrong place: put it in the sound block".

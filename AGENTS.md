@@ -36,7 +36,7 @@ Node >= 22.23.4 (CI uses Node 24). The dev and preview servers bind to `127.0.0.
 ```
 src/
   content.config.ts        station collection schema (band, key, freq, title, ...) with build-time guards
-  content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/story is "/"
+  content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/"
   lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, tuning numbers) and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
@@ -44,7 +44,7 @@ src/
   lib/sound.ts             pure sound and player math (per-frame sound targets, marquee, time, the volume ring and LCD readout, fades); tests in sound.test.ts
   lib/ui.ts                interface strings in one place (Arabic-ready)
   data/tracks.ts           the playlist in playing order (title, artist, file, colours); songs Ahmed approved only (docs/CONTENT.md, Music); a git-ignored tracks.local.ts may list local files for development
-  scripts/main.ts          client entry: state, one rAF loop that sleeps when idle and while the tab is hidden, and the power-on (the radio opens switched off and tunes in to the page's station)
+  scripts/main.ts          client entry: state, one rAF loop that sleeps when idle and while the tab is hidden, and the power-on (the radio opens switched off and tunes in to the page's station; on the first page of a visit, the full power-up with a segment test)
   scripts/state.ts         the one shared state object (tuner writes, everything else reads)
   scripts/tuner.ts         inputs (knob, dial drag, wheel, keys, links, back/forward), easing, AFC, lock
   scripts/dial.ts          moves the SVG scale: needle, lit row, marks, preset keys, seek links
@@ -63,7 +63,7 @@ src/
   components/Program.astro LED wall (dot grid, canvas, mask), stage head, panel, footer hint and player
   components/Player.astro  music player markup and the song list (a popover), rendered only when tracks.ts lists a song
   components/Panel*.astro  panel layouts: about, story, gallery, case, list, poem, contact (+ PanelHead, Pic, Actions)
-  pages/index.astro        home (ME · STORY)
+  pages/index.astro        home (ME · ABOUT)
   pages/[...slug].astro    every other station
   pages/404.astro          "NO SIGNAL"
   styles/global.css        design tokens, @font-face for DSEG, segment readout classes
