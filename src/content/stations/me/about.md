@@ -1,7 +1,7 @@
 ---
 band: me
 key: ABOUT
-freq: 91.4
+freq: 88.7
 title: Ahmed Hamdan
 layout: about
 kicker: ME · ABOUT

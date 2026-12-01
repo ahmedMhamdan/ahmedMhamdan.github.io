@@ -6,8 +6,8 @@ import { BAND_IDS, bandRange } from './lib/dial';
 // Panel layouts from the reference mock (docs/design/direction.md, "Panel layouts").
 //   about    portrait + heading, lede, facts, actions
 //   gallery  heading + grid of photos with captions
-//   case     optional image + heading, lede, facts (meta row), actions
-//   list     heading, body text and optional labelled rows (facts)
+//   case     optional image (with screenshots under it, from `gallery`) + heading, lede, actions, text, facts (meta row)
+//   list     optional image + heading, body text and optional labelled rows (facts)
 //   poem     poem title + verse (the Markdown body)
 //   contact  heading + one large link row per CONTACT station
 //   story    heading, lede and chapters along a signal line: a year in LED cells, a label, text, a photo
@@ -34,6 +34,12 @@ const stations = defineCollection({
         tag: z.string().optional(),
         image: image().optional(),
         imageAlt: z.string().optional(),
+        /** With a caption, the image opens large when pressed (case layout), with the caption under it. */
+        imageCaption: z.string().optional(),
+        /** The LED wall's picture while the station is tuned, when it should not be `image` (case layout). */
+        billboard: image().optional(),
+        /** A logo on a transparent ground: the LED wall shows it whole, lit where it is drawn. */
+        logo: image().optional(),
         // An image belongs here but has not been supplied: renders an empty, marked frame.
         imagePending: z.boolean().default(false),
         // Contact stations link out; other stations may link to source or a live demo.
@@ -65,7 +71,8 @@ const stations = defineCollection({
             }),
           )
           .default([]),
-        // Photos for the gallery layout. An entry without an image is a marked empty frame.
+        // Photos for the gallery layout, or the screenshots under a case study's image. An entry without an
+        // image is a marked empty frame.
         gallery: z
           .array(z.object({ image: image().optional(), alt: z.string().optional(), caption: z.string() }))
           .default([]),
@@ -82,6 +89,12 @@ const stations = defineCollection({
         }
         if (s.image && !s.imageAlt) {
           ctx.addIssue({ code: 'custom', message: 'imageAlt is required when image is set.' });
+        }
+        if (s.imageCaption && !s.image) {
+          ctx.addIssue({ code: 'custom', message: 'imageCaption needs an image.' });
+        }
+        if (s.billboard && s.logo) {
+          ctx.addIssue({ code: 'custom', message: 'use either billboard or logo, not both.' });
         }
         if (s.imagePending && (s.image || !s.placeholder)) {
           ctx.addIssue({ code: 'custom', message: 'imagePending needs placeholder: true and no image.' });

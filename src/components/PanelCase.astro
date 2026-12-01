@@ -1,6 +1,9 @@
 ---
-// case: optional 16:8 image beside heading, lede, meta row (facts) and actions.
-// Without an image (or a pending one) the text column stands alone.
+// case: the image (16:8) with its screenshots under it (from `gallery`), beside the heading, lede, actions,
+// text and facts (meta row). The actions come right after the lede, as in about, so they show without
+// scrolling on a laptop. The image (when it has a caption) and the screenshots open large when pressed.
+// Without an image (or a pending one) the text column stands alone. In a narrow panel the picture comes
+// after the heading (panel.css).
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
 import Actions from './Actions.astro';
@@ -17,11 +20,33 @@ const { Content } = await render(station);
 const media = Boolean(data.image || data.imagePending);
 ---
 
-<div class:list={[{ case2: media }]}>
-  {media && <Pic image={data.image} alt={data.imageAlt} shape="wide" width={320} />}
-  <div>
+<div class:list={['case', { case2: media }]}>
+  {
+    media && (
+      <div class="media">
+        <Pic
+          image={data.image}
+          alt={data.imageAlt}
+          shape="wide"
+          width={520}
+          zoom={data.imageCaption ? { caption: data.imageCaption } : undefined}
+        />
+        {data.gallery.length > 0 && (
+          <ul class="shots">
+            {data.gallery.map((g) => (
+              <li>
+                <Pic image={g.image} alt={g.alt} shape="shot" width={250} zoom={{ caption: g.caption }} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+  <div class="words">
     <PanelHead station={station} />
     {data.lede && <p class="lede" data-decode>{data.lede}</p>}
+    <Actions actions={data.actions} />
     {station.body?.trim() && <div class="txt"><Content /></div>}
     {
       data.facts.length > 0 && (
@@ -35,6 +60,5 @@ const media = Boolean(data.image || data.imagePending);
         </dl>
       )
     }
-    <Actions actions={data.actions} />
   </div>
 </div>

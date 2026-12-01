@@ -25,6 +25,7 @@ const MAX_RIPPLES = 12;
 const RIPPLE_GROWTH = 0.045; // cells per ms
 const SPECTRUM_BINS = 48; // the lowest analyser bins (up to about 8 kHz), spread across the width
 const SPECTRUM_V = 0.4;
+const WAKE_MS = 420; // the full power-up: the wall opens from a line across the stage's middle
 
 // Packed RGB as ImageData stores it (little-endian ABGR, as in every browser): --amber. The LED colour
 // (--lit) comes from the state: the playing song's, gliding over GLIDE_MS like the CSS colours.
@@ -246,7 +247,10 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
 
   // ---- billboards: the station's image as an LED halftone, computed once per image and wall size ----
   const billboards = new Map<string, Billboard>();
-  function billboard(src: string): Float32Array | null {
+  // A logo is fitted whole between the stage head and the music's bars; a picture covers the stage.
+  const sample = (img: HTMLImageElement, logo: boolean) =>
+    logo ? halftone(img, W, STG, { top: TOP, bottom: STG - SPEC - 1 }) : halftone(img, W, STG);
+  function billboard(src: string, logo: boolean): Float32Array | null {
     let b = billboards.get(src);
     if (!b) {
       const img = new Image();
@@ -257,8 +261,8 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
         entry.ok = ok;
         // Sample the image now, in its own task, so no animation frame pays for it (only a resize does).
         if (ok && N) {
-          entry.v = halftone(img, W, STG);
-          entry.size = `${W}x${STG}`;
+          entry.v = sample(img, logo);
+          entry.size = `${W}x${STG}x${TOP}x${SPEC}`;
         }
         dirty = true;
         wake();
@@ -267,9 +271,9 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       billboards.set(src, (b = entry));
     }
     if (!b.ok) return null;
-    const size = `${W}x${STG}`;
+    const size = `${W}x${STG}x${TOP}x${SPEC}`;
     if (b.size !== size) {
-      b.v = halftone(b.img, W, STG);
+      b.v = sample(b.img, logo);
       b.size = size;
     }
     return b.v;
@@ -344,13 +348,33 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     }
   }
 
+  // ---- power-up (main.ts): only a band of the stage shows, opening from one bright line across its middle;
+  // its edges are lit full, and leave a fading trace as they move out ----
+  function opening(k: number) {
+    const e = 1 - Math.pow(1 - k, 3);
+    const mid = (STG - 1) / 2;
+    const half = e * (STG / 2 + 0.5);
+    const lo = Math.round(mid - half);
+    const hi = Math.round(mid + half);
+    for (let y = 0; y < H; y++) {
+      if (y >= lo && y <= hi && y < STG) continue;
+      red.fill(0, y * W, (y + 1) * W);
+      amber.fill(0, y * W, (y + 1) * W);
+    }
+    const v = 1 - 0.4 * e;
+    for (let x = 0; x < W; x++) {
+      put(red, x, lo, v);
+      put(red, x, hi, v);
+    }
+  }
+
   // ---- one picture of the signal into the buffers ----
   function compose(time: number, now: number, still: boolean) {
     rtl = document.dir === 'rtl';
     const st = s.near;
     const weight = s.locked ? 1 : s.strength * 0.6;
     // The image starts loading as the dial approaches; until it is ready the band animation stands in.
-    const bb = st.billboard && s.strength > 0 ? billboard(st.billboard) : null;
+    const bb = st.billboard && s.strength > 0 ? billboard(st.billboard, !!st.logo) : null;
     if (s.locked && bb) drawBillboard(bb, weight, now, still);
     else bands[st.row](time, weight);
     noise(s.locked ? 0 : 1 - weight);
@@ -446,6 +470,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       amber[i] = a < 0.01 ? 0 : a;
     }
     compose(t, now, false);
+    if (now - s.wakeAt < WAKE_MS) opening(Math.max(0, now - s.wakeAt) / WAKE_MS);
     paint();
     return true;
   };
@@ -457,21 +482,27 @@ const packed = ([r, g, b]: number[]) => (b << 16) | (g << 8) | r;
 /** Brightness as the alpha byte of a packed pixel. */
 const alpha = (v: number) => (v >= 1 ? 255 : (v * 255 + 0.5) | 0) << 24;
 
-/** An image as LED brightness (luminance^1.4) at W × S cells, cropped to cover, a little above centre. */
-function halftone(img: HTMLImageElement, W: number, S: number): Float32Array {
+/**
+ * An image as LED brightness at W × S cells. A picture: luminance^1.4, cropped to cover, a little above
+ * centre. A logo (`fit`): drawn whole and centred between rows top and bottom, lit by its coverage (alpha),
+ * so its shape shows at full brightness in the LED colour whatever its own colour.
+ */
+function halftone(img: HTMLImageElement, W: number, S: number, fit?: { top: number; bottom: number }): Float32Array {
   const v = new Float32Array(W * S);
   const c = document.createElement('canvas');
   c.width = W;
   c.height = S;
   const x = c.getContext('2d', { willReadFrequently: true });
   if (!x || !img.naturalWidth) return v;
-  const r = Math.max(W / img.naturalWidth, S / img.naturalHeight);
+  const room = fit ? Math.max(1, fit.bottom - fit.top) : S;
+  const r = fit ? Math.min(W / img.naturalWidth, room / img.naturalHeight) : Math.max(W / img.naturalWidth, S / img.naturalHeight);
   const w = img.naturalWidth * r;
   const h = img.naturalHeight * r;
   x.imageSmoothingQuality = 'high';
-  x.drawImage(img, (W - w) / 2, (S - h) / 2.6, w, h);
+  x.drawImage(img, (W - w) / 2, fit ? fit.top + (room - h) / 2 : (S - h) / 2.6, w, h);
   const d = x.getImageData(0, 0, W, S).data;
-  for (let i = 0; i < v.length; i++) v[i] = Math.pow((d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255, 1.4);
+  for (let i = 0; i < v.length; i++)
+    v[i] = fit ? d[i * 4 + 3] / 255 : Math.pow((d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255, 1.4);
   return v;
 }
 

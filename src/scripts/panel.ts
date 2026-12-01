@@ -1,7 +1,9 @@
 // The content panel (FR-06) and the page around it (FR-05).
-// On lock: the station's panel swaps in from its <template>, slides in, its [data-decode] text
-// resolves out of random characters and its images resolve from big pixels. Between stations:
-// static over the panel, then the idle panel. When the dial settles: URL, title and announcement.
+// On lock: the station's panel swaps in from its <template>, its rows slide in one after another, its
+// [data-decode] text resolves out of random characters and its images resolve from big pixels. Between
+// stations: static over the panel, then the idle panel. When the dial settles: URL, title and announcement.
+// Power-on (main.ts): the panel's rows stay hidden (global.css) until the first lock, then glitch in, and
+// the kicker and the heading decode too.
 // Reduced motion: the panel swaps at once, with no slide, decode, pixel resolve or moving static.
 import type { StationInfo } from '../lib/dial';
 import { rgbOf } from '../lib/sound';
@@ -14,6 +16,7 @@ const DECODE_MS = 600;
 const GLYPHS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const RESOLVE_STEPS = [40, 26, 16, 10, 6, 3]; // block sizes in px, 95 ms apart
 const RESOLVE_MS = 95;
+const MAX_ROW = 8; // rows after this one come in together
 
 interface Decode {
   el: Element;
@@ -46,7 +49,10 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   first.content.append(...[...view.childNodes].map((n) => n.cloneNode(true)));
   templates.set(s.current.id, first);
 
-  let shown = s.current.id;
+  // Powering on, the page's own panel waits for the lock like any other (shown is nothing yet).
+  const root = document.documentElement;
+  let shown = s.booting ? '' : s.current.id;
+  if (!s.booting) root.dataset.tuned = '';
   let current: StationInfo = s.current;
   let decodes: Decode[] = [];
   let opacity = 0;
@@ -59,6 +65,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   function show(id: string, now: number, animate: boolean) {
     const t = templates.get(id);
     if (!t) return;
+    const first = !shown;
     shown = id;
     const hadFocus = view.contains(document.activeElement) && document.activeElement !== view;
     if (scrolled) view.scrollTop = 0;
@@ -66,11 +73,17 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     view.replaceChildren(t.content.cloneNode(true));
     // Focus was on something that just left (a panel button): keep it in the panel.
     if (hadFocus) view.focus({ preventScroll: true });
+    root.dataset.tuned = '';
     view.classList.toggle('in', animate);
+    view.classList.toggle('boot', animate && first);
     decodes = [];
     if (!animate) return view.removeAttribute('aria-busy');
+    rows(view);
     view.querySelectorAll<HTMLImageElement>('.pic img').forEach(resolve);
-    decodes = [...view.querySelectorAll('[data-decode]')].map((el) => ({ el, text: el.textContent ?? '', t0: now }));
+    // Text only: an element with elements inside (a heading with its tag) would lose them.
+    decodes = [...view.querySelectorAll(first ? '[data-decode], .k, h1' : '[data-decode]')]
+      .filter((el) => !el.childElementCount)
+      .map((el) => ({ el, text: el.textContent ?? '', t0: now }));
     if (decodes.length) view.setAttribute('aria-busy', 'true');
   }
 
@@ -149,6 +162,28 @@ function speckOf(hex: string): () => number {
     const v = Math.random() * 255;
     return ((255 << 24) | ((v * b) << 16) | ((v * g) << 8) | (v * r)) >>> 0;
   };
+}
+
+/**
+ * Numbers the panel's rows for their entrance (panel.css): --i, their order, and --d, the side alternate
+ * rows tear to. The layout's wrappers (the columns) are opened; their children are the rows.
+ */
+function rows(view: HTMLElement) {
+  let i = 0;
+  const visit = (parent: Element) => {
+    for (const el of parent.children) {
+      if (!(el instanceof HTMLElement)) continue;
+      if (el.matches('.about, .case, .list-panel, .words')) {
+        visit(el);
+        continue;
+      }
+      el.classList.add('rise');
+      el.style.setProperty('--i', String(Math.min(i, MAX_ROW)));
+      el.style.setProperty('--d', i % 2 ? '-1' : '1');
+      i++;
+    }
+  };
+  visit(view);
 }
 
 /** Pixel resolve: the new image appears in big blocks that sharpen to the real picture. */

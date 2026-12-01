@@ -1,7 +1,7 @@
 ---
 band: me
 key: STORY
-freq: 88.7
+freq: 91.4
 title: Where I come from, where I'm going
 layout: story
 kicker: ME · STORY

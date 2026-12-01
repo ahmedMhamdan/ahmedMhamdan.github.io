@@ -105,7 +105,7 @@
   gap: 34px;
   align-items: start;
 }
-.view .about .acts + .txt {
+.view :is(.about, .case) .acts + .txt {
   margin-top: 22px;
 }
 .view .pic {
@@ -247,12 +247,27 @@
   width: 190px;
 }
 
-/* case */
+/* case: the picture, with its screenshots in a row under it, beside the words (also list with a logo) */
 .view .case2 {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   gap: 30px;
   align-items: start;
+}
+/* Screenshots keep their top edge, where the product's header and headline are. */
+.view .case .pic img {
+  object-position: top;
+}
+.view .shots {
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.view .pic.shot {
+  aspect-ratio: 16 / 10;
 }
 .view .meta {
   display: flex;
@@ -380,26 +395,49 @@
   color: var(--quiet);
 }
 
-/* Tuner motion (src/scripts/panel.ts). Slide-in after a panel swap: 550 ms, 60 ms stagger.
+/* Tuner motion (src/scripts/panel.ts). After a panel swap its rows (the kicker, the heading, the lede, the
+   picture, the buttons, ...; the script numbers them --i) slide in one after another: 550 ms, 60 ms apart.
+   When the radio powers on they glitch in instead (Ahmed, 2026-11-30): each row tears sideways in slices
+   for a few frames, alternate rows the other way (--d), and lands, 70 ms apart.
    Pixel resolve: a canvas over each new image steps from big blocks to the real picture.
-   With reduced motion the script adds neither. */
-.view.in > * {
+   With reduced motion the script adds none of them. */
+.view.in .rise {
   animation: slide-in 0.55s var(--ease-out) both;
-}
-.view.in > :nth-child(2) {
-  animation-delay: 0.06s;
-}
-.view.in > :nth-child(3) {
-  animation-delay: 0.12s;
-}
-.view.in > :nth-child(4) {
-  animation-delay: 0.18s;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
 @keyframes slide-in {
   from {
     opacity: 0;
     transform: translateY(14px);
     filter: blur(3px);
+  }
+}
+.view.in.boot .rise {
+  animation: glitch-in 0.32s steps(1, end) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes glitch-in {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+    translate: calc(var(--d, 1) * -14px) 0;
+    clip-path: inset(0 0 52% 0);
+  }
+  35% {
+    translate: calc(var(--d, 1) * 10px) 0;
+    clip-path: inset(38% 0 6% 0);
+  }
+  60% {
+    translate: calc(var(--d, 1) * -5px) 0;
+    clip-path: inset(0 0 20% 0);
+  }
+  80%,
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(0);
   }
 }
 .view .pic canvas.res {
@@ -414,13 +452,21 @@
   .view .about,
   .view .case2 {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: 0;
+  }
+  /* One column: the kicker and the heading, then the picture and its screenshots, then the rest. */
+  .view .case2 > .words {
+    display: contents;
+  }
+  .view .case2 > .media {
+    order: 1;
+    margin-block: 4px 20px;
+  }
+  .view .case2 > .words > :not(.k, h1) {
+    order: 2;
   }
   /* One column: the kicker and the heading, then the portrait full width (Ahmed, 2026-11-27), then the
      rest. The heading comes first so it stays on a phone's first screen. */
-  .view .about {
-    gap: 0;
-  }
   .view .about > div:not(.pic) {
     display: contents;
   }

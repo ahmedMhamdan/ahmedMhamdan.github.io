@@ -30,6 +30,8 @@ export interface StationInfo {
   name: string;
   /** Small copy of the station's image, shown on the LED wall as a billboard while tuned (absent: band animation). */
   billboard?: string;
+  /** The billboard is a logo on a transparent ground: shown whole, lit where it is drawn, at full brightness. */
+  logo?: true;
   /** ME band: the words the LED wall scrolls (absent: the site name). */
   wall?: string;
 }

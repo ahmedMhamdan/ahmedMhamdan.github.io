@@ -4,6 +4,9 @@ key: REACT
 freq: 95.4
 title: React
 layout: list
+image: ../../../assets/stations/work/react/logo.png
+imageAlt: The React logo.
+logo: ../../../assets/stations/work/react/logo-led.png
 kicker: WORK · REACT
 tag: Draft list
 facts:

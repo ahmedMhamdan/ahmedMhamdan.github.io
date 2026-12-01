@@ -6,7 +6,7 @@ import { ui } from './ui';
 export type Station = CollectionEntry<'stations'>;
 
 /** The station served at "/". */
-export const HOME_ID = 'me/story';
+export const HOME_ID = 'me/about';
 
 export const stationPath = (id: string) => (id === HOME_ID ? '/' : `/${id}/`);
 
@@ -60,10 +60,13 @@ export function pageTitle(s: Station) {
 }
 
 /**
- * The image the LED wall shows as a billboard while the station is tuned: a case study's image or a
- * gallery's first photo (the reference mock: ELANCER and PHOTOS). Other stations show their band animation.
+ * The image the LED wall shows as a billboard while the station is tuned: its logo or `billboard` when it
+ * has one, else a case study's image or a gallery's first photo (the reference mock: ELANCER and PHOTOS).
+ * Other stations show their band animation.
  */
 export function billboardImage(s: Station) {
+  if (s.data.logo) return s.data.logo;
+  if (s.data.billboard) return s.data.billboard;
   if (s.data.layout === 'case') return s.data.image;
   if (s.data.layout === 'gallery') return s.data.gallery.find((g) => g.image)?.image;
   return undefined;
@@ -84,6 +87,7 @@ export async function stationInfo(s: Station): Promise<StationInfo> {
     title: pageTitle(s),
     name: spokenName(s),
     billboard: image && (await getImage({ src: image, width: BILLBOARD_WIDTH, format: 'webp' })).src,
+    logo: s.data.logo ? true : undefined,
     wall: s.data.wall,
   };
 }

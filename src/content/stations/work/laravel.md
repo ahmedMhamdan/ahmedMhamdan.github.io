@@ -1,9 +1,12 @@
 ---
 band: work
 key: LARAVEL
-freq: 94.3
+freq: 94.5
 title: Laravel
 layout: list
+image: ../../../assets/stations/work/laravel/logo.png
+imageAlt: The Laravel logo.
+logo: ../../../assets/stations/work/laravel/logo-led.png
 kicker: WORK · LARAVEL
 tag: Draft list
 facts:

@@ -49,8 +49,10 @@ export interface RadioState {
   current: StationInfo;
 
   reduceMotion: boolean;
-  /** The page just opened and the radio is tuning in to its station (main.ts): the panel keeps its words. */
+  /** The page just opened and the radio is tuning in to its station (main.ts). */
   booting: boolean;
+  /** performance.now() when the radio switched on with the full power-up: the wall opens from a line. */
+  wakeAt: number;
   /** The LED colour (hex): the playing song's, or the radio's red. The wall and the static draw with it. */
   lit: string;
 
@@ -75,6 +77,7 @@ export function createState(stations: StationInfo[], currentId: string, reduceMo
     current,
     reduceMotion,
     booting: false,
+    wakeAt: -Infinity,
     lit: RADIO_COLOR.lit,
     audio: { ready: false, playing: false, fx: false, volume: SOUND.volume, volumeAt: -Infinity, level: 0, bins: new Uint8Array(0) },
   };

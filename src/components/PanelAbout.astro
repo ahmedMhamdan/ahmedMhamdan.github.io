@@ -18,7 +18,7 @@ const { Content } = await render(station);
 
 <div class="about">
   <Pic image={data.image} alt={data.imageAlt} shape="tall" width={300} />
-  <div>
+  <div class="words">
     <PanelHead station={station} />
     {data.lede && <p class="lede" data-decode>{data.lede}</p>}
     <Actions actions={data.actions} />
