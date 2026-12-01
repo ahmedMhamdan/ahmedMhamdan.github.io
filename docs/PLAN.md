@@ -413,6 +413,13 @@ If current code contradicts the plan or a material decision is missing, stop and
   - ME and the power-up: ABOUT is home again at 88.7. The full power-up runs on the first page of a visit: segment test, backlight warm-up, the wall opening from a line, and a glitch-in of the panel's rows at the lock. On later tunes the rows slide in.
   - WORK: the case layout with screenshots under the image. ELANCER has his screenshots, "Try the demo" and a cover on the wall. JAWLA is a new station at 93.6 with "Play a round". The Laravel and React logos sit on the dark frame (not on white, 2026-12-01) and show on the wall.
   - Checks: `npm run check`, `npm test` (46) and `npm run build` (16 pages) pass, and so do the browser suites outside the repository (tuner, phone, tablet, zoom, wall, a11y, rtl, axe, csp, sound). Client script 18.1 KB gzip.
+- **2026-12-01:** Ahmed gave Elancer's source (https://github.com/ahmedMhamdan/Elancer, public) and his role at Jawla (founder), and asked to deploy so he can judge the words live.
+  - Committed and pushed to `main` (`1194ee3` code, `29a8e9c` docs); CI passed.
+  - Deployed with allow_placeholders (run 46613576235 on `29a8e9c`): ELANCER and JAWLA stay placeholders until he approves the words.
+  - Live check passed:
+    - The 15 stations answer 200 and the 404 page 404, and the client script is the same as the local build.
+    - The logos are served, and Elancer's buttons go to the demo and the source.
+    - In Edge at 1536×730, a first visit gets the full power-up and a reload the short one, with no CSP violations.
 
 ### Closure Checklist
 
