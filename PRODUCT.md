@@ -28,7 +28,7 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 
 - Visitors arrive from a CV link, LinkedIn, GitHub, or a shared message, on laptops during work hours and on phones.
 - Five bands (sections) with stations (pages): ME (About, Photos, Story), WORK (Elancer, Jawla, Stack: what he built into Elancer, with links to the code), SECURITY (Research), POETRY & WRITING (one page of his poem cover designs), CONTACT (one page: email, GitHub, LinkedIn). Since 2026-12-01.
-- Music: a "What I listen to" playlist, bottom-right: the original track, then ten songs Ahmed chose, each turning the site its own colour while it plays (built 2026-11-27). It is tried as the site opens; where the browser refuses, the visitor's first click or tap starts it. It fades in from silence, at 40% volume at first; the speaker is the volume knob. The music plays through the radio: clean when tuned, filtered with static while the dial moves.
+- Music: a "What I listen to" playlist, bottom-right: the original track, then nine songs Ahmed chose, each turning the site its own colour while it plays (built 2026-11-27). It is tried as the site opens; where the browser refuses, the visitor's first click or tap starts it. It fades in from silence, at 40% volume at first; the speaker is the volume knob. The music plays through the radio: clean when tuned, filtered with static while the dial moves.
 - Excluded for now: gaming channel content, a log/updates feed, a CTF hunt.
 
 ## Capabilities and Constraints
@@ -50,9 +50,9 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 
 - Elancer: a real bilingual (English/Arabic) Laravel + React freelance marketplace, finished. Source link and screenshots to be supplied.
 - Jawla: Ahmed's startup, his current work (named on ABOUT; details to come from him).
-- Security coursework and labs (advanced ethical hacking, wireless security, digital forensics); team research topic: AI-assisted SQLi/XSS detection. Selection pending.
+- Security coursework and labs (advanced ethical hacking, wireless security, digital forensics). The team's systematic review of AI-assisted SQLi/XSS detection is finished and its PDF is on RESEARCH; his graduation project (a hybrid check on each update of a continual-learning intrusion detector) is in progress (2026-12-02).
 - Photos: six of Ahmed's, on PHOTOS. Poems: 13 cover designs by Ahmed, on POETRY & WRITING (the poems are not online).
-- Music: a 3:24 excerpt of one track (source unknown) and ten full songs by other artists that Ahmed chose; he accepts the takedown risk (`docs/CONTENT.md`, "Music").
+- Music: a 3:24 excerpt of one track (source unknown) and nine full songs by other artists that Ahmed chose; he accepts the takedown risk (`docs/CONTENT.md`, "Music").
 - No testimonials, clients, metrics, or awards exist. Do not invent any.
 
 ## Product Principles

@@ -106,7 +106,7 @@ Graduation is close and applications are starting. A portfolio is needed before 
 - **FR-04 Tuning.** Continuous frequency 88–108 MHz with eased motion, AFC snap and lock exactly as specified in `docs/design/direction.md` (Tuning model). Inputs: knob drag (one turn = 2 MHz), dragging along the dial window (Phase 5), wheel on the dial or knob, preset keys and band keys, station marks, seek buttons, keyboard.
 - **FR-05 URL sync.** Locking a station pushes its URL; popstate retunes the dial; loading any station URL starts tuned to it.
 - **FR-06 Content panel.** On lock: content slides in, `[data-decode]` text decodes out of random characters over 600 ms, images pixel-resolve, static overlay fades with signal strength. Between stations (strength < 0.15): the idle panel "BETWEEN STATIONS · Turn the dial".
-- **FR-07 LED wall.** Full-bleed dot-matrix canvas behind the program area with per-band animations (ME name scroll, WORK bars and scan cursor, SECURITY firewall and packets, POETRY waves, CONTACT Morse "HELLO" and ping arcs), image billboard for stations with an image, noise between stations, pointer ripples, lock ripple, music spectrum.
+- **FR-07 LED wall.** Full-bleed dot-matrix canvas behind the program area with per-band animations (ME name scroll, WORK bars and scan cursor, SECURITY firewall and packets, POETRY waves, CONTACT Morse "HELLO" and ping arcs; since 2026-12-02 a conversation in speech bubbles), image billboard for stations with an image, noise between stations, pointer ripples, lock ripple, music spectrum; at the end of the dial (108.0, marked with an arrow), the goodbye.
 - **FR-08 Music player.** "What I listen to" player bottom-right: play/pause, 14-segment marquee title, time readout, DIAL FX toggle, the volume in the radio's speaker (its cap is the knob, a ring of 31 LEDs shows the level; on phones a row of LEDs in the song list; 2026-11-28); with more than one song, previous, next and a song list, each song in its own colour (2026-11-27). Hidden entirely when no track is configured.
 - **FR-09 Radio sound.** Web Audio graph with filtered music, static, heterodyne whistle and lock click, all reacting to signal strength and tuning speed (direction.md, Audio).
 - **FR-10 Physical feedback.** Speaker cone pulses with the music; antenna springs when tuning and lights its tip on lock; preset key for the active band stays pressed.
@@ -442,13 +442,20 @@ If current code contradicts the plan or a material decision is missing, stop and
     - The nine stations answer 200; the old station URLs and the 404 page answer 404. The client script is the same as the local build.
     - The covers and the three new songs are served at their full sizes; the Contact page carries the email, LinkedIn and the goodbye line.
     - The CSP run against the live site passes 6/6 (the first try lost two checks to DNS failures on this machine; every file it named answered 200).
+- **2026-12-02:** Ahmed's next round (`docs/DECISIONS.md`, 2026-12-02).
+  - Asked: Sky FM last and He's My Man out; RESEARCH with his graduation project and the finished SQLi/XSS review and its PDF; Poetry & Writing's buttons as linked words; the dial's stations closer; an arrow at the end of the dial where the goodbye plays; a better CONTACT animation and another word than HELLO. He chose three even columns, said the graduation project is in progress (Story to match), and approved STACK, ELANCER and JAWLA.
+  - Built: the playlist's new order; the stations in three columns 1 MHz apart; the end of the dial at 108.0 (the arrow, AFC and lock, SEE YOU, the end panel) with the goodbye there each time; CONTACT's conversation in speech bubbles; REACH ME; the `projects` layout for RESEARCH with the PDF; Story's 2021 corrected; links in a lede.
+  - Fixed on the way: with reduced motion the goodbye stopped on the eyes, because the wall's loop slept between still frames; a timer now wakes it for each one.
+  - Checks: `npm run check` 0 errors, 0 warnings, 0 hints; `npm test` 50/50; `npm run build` 10 pages; the client script 20.0 KB gzip.
+  - The browser suites outside the repository, updated for the new frequencies, REACH ME and the end of the dial, pass: tuner 37/37, phone 34/34, tablet 28/28, zoom 18/18, a11y 28/28, right-to-left 85/85, the wall run (the conversation, the goodbye at the end and again on return), the sound run, a new end-of-dial run (a press on the arrow, AFC onto it, the reduced-motion goodbye), CSP 6/6, axe 0 violations on every page, on the player and at the end of the dial.
+  - Ahmed approved the screenshots (1536×730 and 390×844), kept "cybersecurity graduate" in the tagline, confirmed his co-authors are fine with the PDF online, and asked to commit, push and deploy. RESEARCH keeps `placeholder: true` until he approves its words in so many words.
 
 ### Closure Checklist
 
 - [ ] Phases 1–6 accepted by Ahmed
 - [ ] Zero placeholders; deploy gate passes without override
 - [ ] Live site verified (Lighthouse budgets, axe, links, share preview)
-- [ ] Music published only with confirmed rights, or omitted (Ahmed chose on 2026-11-21 and 2026-11-27 to publish the excerpt and seven full songs, accepting the takedown risk)
+- [ ] Music published only with confirmed rights, or omitted (Ahmed chose on 2026-11-21, 2026-11-27 and 2026-12-01 to publish the excerpt and full songs, nine since 2026-12-02, accepting the takedown risk)
 - [ ] Code licence decided
 - [ ] `v1.0.0` tagged
 

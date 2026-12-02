@@ -37,7 +37,7 @@ Node >= 22.23.4 (CI uses Node 24). The dev and preview servers bind to `127.0.0.
 src/
   content.config.ts        station collection schema (band, key, freq, title, ...) with build-time guards
   content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/)
-  lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, tuning numbers) and spacing guard
+  lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, the end of the dial, tuning numbers) and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
   lib/scale.ts             dial scale geometry shared by Radio.astro (build) and scripts/dial.ts and tuner.ts (run time: the needle, the frequency under a pointer); tests in scale.test.ts
@@ -62,13 +62,14 @@ src/
   components/Radio.astro   the radio object at rest (LCD, dial scale SVG, links, speaker grille built at build time), its phone head unit and the docked LCD
   components/Program.astro LED wall (dot grid, canvas, mask), stage head, panel, footer hint and player
   components/Player.astro  music player markup and the song list (a popover), rendered only when tracks.ts lists a song
-  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, contact, poem (unused) (+ PanelHead, Pic, Actions)
+  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact, poem (unused) (+ PanelHead, Lede, Pic, Actions)
   pages/index.astro        home (ME · ABOUT)
   pages/[...slug].astro    every other station
   pages/404.astro          "NO SIGNAL"
   styles/global.css        design tokens, @font-face for DSEG, segment readout classes
   styles/panel.css         panel layout styles (global, scoped under .view; container queries)
 public/fonts/              DSEG7/DSEG14 Classic Bold woff2 + SIL OFL licence (keep the licence file)
+public/papers/             the research PDF RESEARCH links to (Ahmed's own, published at his request)
 docs/                      plan, design contract, reference mock, content inventory, decisions
 .github/workflows/         ci.yml (every push), deploy.yml (manual only)
 ```
@@ -85,7 +86,7 @@ Client modules load from one `<script>` in `RadioLayout.astro` (entry `src/scrip
 - English at launch. Keep text out of images and canvases so an Arabic (RTL) version can follow: use logical CSS properties (`margin-inline`, `inset-inline-start`) in new CSS.
 
 ### Privacy and safety (public repository)
-- Never commit audio files, unreleased photos, private notes, credentials or `.env` files. `public/audio/` and `*.mp3` are git-ignored on purpose; the exceptions are allowed by name in `.gitignore`: the excerpt Ahmed approved, `public/audio/lock-in.mp3`, and the ten full songs he chose on 2026-11-27 and 2026-12-01 for the playlist, accepting the takedown risk (list in `docs/CONTENT.md`, "Music"). Any other music ships only after Ahmed confirms it. Push each song in its own commit (his upload is slow).
+- Never commit audio files, unreleased photos, private notes, credentials or `.env` files. `public/audio/` and `*.mp3` are git-ignored on purpose; the exceptions are allowed by name in `.gitignore`: the excerpt Ahmed approved, `public/audio/lock-in.mp3`, and the nine full songs he chose on 2026-11-27 and 2026-12-01 for the playlist (He's My Man left it on 2026-12-02), accepting the takedown risk (list in `docs/CONTENT.md`, "Music"). Any other music ships only after Ahmed confirms it. Push each song in its own commit (his upload is slow).
 - Never commit Ahmed's phone number, student ID, or local machine paths. Contact details are added only when Ahmed confirms them: he confirmed the email address on the Contact station for publication (2026-12-01); do not use it anywhere else.
 - Lab write-ups only from labs on Ahmed's own machines; no coursework answers before their deadlines; nothing that targets third-party systems.
 - No analytics, trackers, third-party embeds, or external font/CDN requests. Self-host everything.
