@@ -455,6 +455,12 @@ If current code contradicts the plan or a material decision is missing, stop and
     - The nine stations answer 200; the old station URLs and the 404 page answer 404. The client script is the same as the local build.
     - The review's PDF is served at its full size (950,090 bytes, `application/pdf`); He's My Man is no longer served. RESEARCH carries both projects and the PDF link, CONTACT carries REACH ME, and every page carries the end-of-dial arrow.
     - Against the live site: CSP 6/6 (the photo check needed a wait for the large copy to load over the network; with 600 ms it was not loaded yet, and there was no violation either way) and the end-of-dial run 4/4.
+- **2026-12-02 (later):** Ahmed's answers and his next round (`docs/DECISIONS.md`, 2026-12-02, "The LCD's dot-matrix letters ...").
+  - Answers: RESEARCH's words approved (no placeholder left); REACH ME and SEE YOU confirmed; the old URLs stay 404; JAWLA's code is private; WORK's wall animation stays; the music credit and the code licence are his to decide; the unused poem layout deleted.
+  - Trials from a scratch copy, shown at 1536×730: two letter fonts for the LCD, the end of the dial without the panel, a camera for PHOTOS, three music strips, two ways to start the music. He chose the dot matrix and the power button and approved the rest; the goodbye's eyes were made smaller at his word.
+  - Built: the RadioDot dot-matrix letters (DSEG14 removed; `tools/make-radiodot.py`); the end of the dial across the whole wall, the panel out of the way (phones keep it); PHOTOS' camera (`scene: camera`); the equaliser; the power button on the first page of a visit.
+  - Checks: `npm run check` 0 errors, 0 warnings, 0 hints; `npm test` 51/51; `npm run build` 10 pages; the client script 21.8 KB gzip. Browser suites: tuner 37/37, phone 34/34, tablet 28/28, zoom 18/18, a11y 28/28, right-to-left 85/85, the wall run, the sound run, the end-of-dial run, CSP 6/6, axe 0 violations; new: the power button 16/16 (with the browser's real autoplay rules) and axe on the switched-off page, 0 violations on desktop and phone.
+  - Not committed or deployed yet.
 
 ### Closure Checklist
 

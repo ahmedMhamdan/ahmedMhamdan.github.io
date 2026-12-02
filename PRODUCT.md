@@ -28,14 +28,14 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 
 - Visitors arrive from a CV link, LinkedIn, GitHub, or a shared message, on laptops during work hours and on phones.
 - Five bands (sections) with stations (pages): ME (About, Photos, Story), WORK (Elancer, Jawla, Stack: what he built into Elancer, with links to the code), SECURITY (Research), POETRY & WRITING (one page of his poem cover designs), CONTACT (one page: email, GitHub, LinkedIn). Since 2026-12-01.
-- Music: a "What I listen to" playlist, bottom-right: the original track, then nine songs Ahmed chose, each turning the site its own colour while it plays (built 2026-11-27). It is tried as the site opens; where the browser refuses, the visitor's first click or tap starts it. It fades in from silence, at 40% volume at first; the speaker is the volume knob. The music plays through the radio: clean when tuned, filtered with static while the dial moves.
+- Music: a "What I listen to" playlist, bottom-right: the original track, then nine songs Ahmed chose, each turning the site its own colour while it plays (built 2026-11-27). The site opens with the radio switched off and a TURN ON button: that press is the click browsers ask for, so the radio and the first song come on together (2026-12-02); on later pages the music is tried as they open, and otherwise the first click or tap starts it. It fades in from silence, at 40% volume at first; the speaker is the volume knob. The music plays through the radio: clean when tuned, filtered with static while the dial moves.
 - Excluded for now: gaming channel content, a log/updates feed, a CTF hunt.
 
 ## Capabilities and Constraints
 
 - English at launch; architecture ready for a full Arabic (RTL) version later.
 - Static only: no backend, no database, no accounts, no tracking.
-- Audio plays only where the browser allows it: tried at open, otherwise the first click or tap starts the music.
+- Audio plays only where the browser allows it: the power button on the first page of a visit, then tried at open, otherwise the first click or tap starts the music.
 - Coursework answers are never published before deadlines; lab write-ups only from labs on Ahmed's own machines.
 - Undecided: the security list, whether the poems themselves go online, a Buy Me a Coffee page, the current track's source and credit line, code licence.
 
@@ -65,4 +65,4 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 
 ## Accessibility & Inclusion
 
-Real HTML text under any canvas; full keyboard tuning; a reduced-motion version (still wall, instant tuning, no decode scramble); sound before a click or tap only where the browser allows it, fading in from silence (otherwise the first click or tap starts the music; it never starts from the keyboard alone, and a pause is respected for the session); WCAG AA contrast for all real text (unlit ghost segments are decorative and aria-hidden); captions or a text description for any audio content.
+Real HTML text under any canvas; full keyboard tuning; a reduced-motion version (still wall, instant tuning, no decode scramble); sound only after the visitor turns the radio on (the power button, by mouse, finger or key) or, on later pages, where the browser allows it, fading in from silence (otherwise the first click or tap starts the music; other keys never start it, and a pause is respected for the session); WCAG AA contrast for all real text (unlit ghost segments are decorative and aria-hidden); captions or a text description for any audio content.

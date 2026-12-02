@@ -44,7 +44,7 @@ src/
   lib/sound.ts             pure sound and player math (per-frame sound targets, marquee, time, the volume ring and LCD readout, fades); tests in sound.test.ts
   lib/ui.ts                interface strings in one place (Arabic-ready)
   data/tracks.ts           the playlist in playing order (title, artist, file, colours); songs Ahmed approved only (docs/CONTENT.md, Music); a git-ignored tracks.local.ts may list local files for development
-  scripts/main.ts          client entry: state, one rAF loop that sleeps when idle and while the tab is hidden, and the power-on (the radio opens switched off and tunes in to the page's station; on the first page of a visit, the full power-up with a segment test)
+  scripts/main.ts          client entry: state, one rAF loop that sleeps when idle and while the tab is hidden, and the power-on (the radio opens switched off and tunes in to the page's station; the first page of a visit waits for its power button, then the full power-up with a segment test)
   scripts/state.ts         the one shared state object (tuner writes, everything else reads)
   scripts/tuner.ts         inputs (knob, dial drag, wheel, keys, links, back/forward), easing, AFC, lock
   scripts/dial.ts          moves the SVG scale: needle, lit row, marks, preset keys, seek links
@@ -62,13 +62,14 @@ src/
   components/Radio.astro   the radio object at rest (LCD, dial scale SVG, links, speaker grille built at build time), its phone head unit and the docked LCD
   components/Program.astro LED wall (dot grid, canvas, mask), stage head, panel, footer hint and player
   components/Player.astro  music player markup and the song list (a popover), rendered only when tracks.ts lists a song
-  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact, poem (unused) (+ PanelHead, Lede, Pic, Actions)
+  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact (+ PanelHead, Lede, Pic, Actions)
   pages/index.astro        home (ME · ABOUT)
   pages/[...slug].astro    every other station
   pages/404.astro          "NO SIGNAL"
   styles/global.css        design tokens, @font-face for DSEG, segment readout classes
   styles/panel.css         panel layout styles (global, scoped under .view; container queries)
-public/fonts/              DSEG7/DSEG14 Classic Bold woff2 + SIL OFL licence (keep the licence file)
+public/fonts/              DSEG7 Classic Bold woff2 + SIL OFL licence (keep the licence file), RadioDot.woff2 (the LCD's dot-matrix letters)
+tools/make-radiodot.py     builds RadioDot.woff2 from the wall's glyphs in src/scripts/ledfont.ts (Python, fonttools + brotli)
 public/papers/             the research PDF RESEARCH links to (Ahmed's own, published at his request)
 docs/                      plan, design contract, reference mock, content inventory, decisions
 .github/workflows/         ci.yml (every push), deploy.yml (manual only)
@@ -99,7 +100,7 @@ Client modules load from one `<script>` in `RadioLayout.astro` (entry `src/scrip
 - Respect `prefers-reduced-motion`: instant tuning, no decode scramble, still wall, no image pixel-resolve.
 
 ### Behaviour and performance
-- The music is tried as the page opens, where the browser allows sound before a gesture (Ahmed, 2026-11-28); otherwise it starts on the visitor's first click or tap anywhere on the page (2026-11-27), never from a key press alone, and not again in a session once they pause it; it fades in from silence, and the next song follows when one ends.
+- The first page of a visit opens with the radio switched off and a power button in the panel (Ahmed, 2026-12-02): its press (mouse, finger, or Enter or Space on the button itself, an explicit choice) turns the radio on and starts the first song together, and so does a click or tap anywhere else; any other key turns the radio on without the music. On later pages the music is tried as the page opens, where the browser allows sound before a gesture (2026-11-28); otherwise it starts on the visitor's first click or tap anywhere on the page (2026-11-27), never from a key press alone, and not again in a session once they pause it. It fades in from silence, and the next song follows when one ends.
 - Every station is reachable by plain links and by keyboard (1–5 bands, arrow keys, knob as `role="slider"`).
 - Tuning to a station updates the URL with `history.pushState` to its real page; back/forward retunes the dial.
 - Canvas loops pause when the tab is hidden and when nothing changes; target 60 fps on a mid-range laptop and a stable frame rate on mid-range phones.
