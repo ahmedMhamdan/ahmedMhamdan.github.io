@@ -1,9 +1,11 @@
 // The "What I listen to" player (FR-08) and the volume on the radio. It exists only when
 // src/data/tracks.ts lists a song. With several songs it is a playlist: previous, next, the list above the
 // player, and the next song starts when one ends (after the last, the first).
-// When the page opens it tries to start the first song, silent at first (Ahmed, 2026-11-28). Most browsers
-// refuse until the visitor has clicked or tapped, and then the music starts on the first click or tap
-// anywhere on the page. A key press alone never starts it (it would talk over a screen reader), a press on
+// The first page of a visit waits, switched off, for its power button (main.ts; Ahmed, 2026-12-02): that
+// press starts the first song, by mouse, finger or key, as the radio comes on. On a later page it tries to
+// start the first song as the page opens, silent at first (Ahmed, 2026-11-28). Most browsers refuse until
+// the visitor has clicked or tapped, and then the music starts on the first click or tap anywhere on the
+// page. A key press alone never starts it (it would talk over a screen reader), a press on
 // the player itself is left to that button, and once the visitor pauses, nothing starts by itself again in
 // this session. The first song of a visit comes up from silence over 4 s while the volume ring fills; a
 // pause eases out and a resume eases in.
@@ -49,7 +51,14 @@ const remember = (store: Store, key: string, value: string | null) => {
   }
 };
 
-export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioState, sound: Sound, wake: () => void) {
+export function createPlayer(
+  player: HTMLElement,
+  radio: HTMLElement,
+  s: RadioState,
+  sound: Sound,
+  wake: () => void,
+  waiting = false,
+) {
   const a = s.audio;
   const media = need<HTMLAudioElement>(player, 'audio');
   const play = need<HTMLButtonElement>(player, '[data-play]');
@@ -394,7 +403,15 @@ export function createPlayer(player: HTMLElement, radio: HTMLElement, s: RadioSt
     select(index, false);
     playSong(index);
   }
-  if (recall('sessionStorage', PAUSED_KEY) !== '1') void open();
+  // The power button (main.ts): its press is the gesture, so its click starts the song even from a key.
+  // Nothing is tried before it; a press elsewhere on the page starts the music as on any first click.
+  if (waiting) {
+    arm(true);
+    document.querySelector('[data-power-button]')?.addEventListener('click', () => {
+      arm(false);
+      if (!loaded) playSong(index);
+    });
+  } else if (recall('sessionStorage', PAUSED_KEY) !== '1') void open();
 
   player.hidden = false;
 

@@ -8,6 +8,12 @@
 // for TEST_MS), the dial's backlight warming up (global.css) and the wall opening from a line (wall.ts).
 // A press or a key meanwhile goes straight to the station. Not with reduced motion, nor where CSS cannot
 // tell that scripts run (then there is no "off" to start from).
+// The power button (Ahmed, 2026-12-02): with music on the site, the first page of a visit stays switched off
+// (data-await) and its panel shows a power button instead. Browsers play sound only after a click or tap, so
+// that press both turns the radio on and starts the first song (player.ts): they come on together, for every
+// visitor. A press anywhere else does the same (on the radio itself it skips the power-up and goes straight
+// to the station); a key turns the radio on without the music, which then waits for a click or tap as on
+// any other page. With reduced motion the radio comes on at once.
 import { LO, type StationInfo } from '../lib/dial';
 import { createAudio } from './audio';
 import { createDial } from './dial';
@@ -51,8 +57,18 @@ function start() {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const s = createState(data.stations, data.current, motion.matches);
   const root = document.documentElement;
-  const boot = !s.reduceMotion && matchMedia('(scripting: enabled)').matches;
-  const full = boot && firstOfVisit();
+  const scripting = matchMedia('(scripting: enabled)').matches;
+  const first = scripting && firstOfVisit();
+  const boot = !s.reduceMotion && scripting;
+  const full = boot && first;
+  // Sound and the player exist only when the page has a player (a track in src/data/tracks.ts).
+  const player = program.querySelector<HTMLElement>('[data-player]');
+  const prompt = program.querySelector<HTMLElement>('[data-power-prompt]');
+  const waiting = first && !!player && !!prompt;
+  if (waiting) {
+    root.dataset.await = '';
+    prompt.hidden = false;
+  }
   if (boot) {
     // Below the station, but nearer to it than to the station under it, so it is the one that comes in.
     const home = s.current.freq;
@@ -74,9 +90,7 @@ function start() {
   };
 
   const step = createTuner(radio, s, wake);
-  // Sound and the player exist only when the page has a player (a track in src/data/tracks.ts).
   // The audio renders first: the cone and the wall read the music it measures.
-  const player = program.querySelector<HTMLElement>('[data-player]');
   const sound = player ? createAudio(need(player, 'audio'), s) : null;
   const renders: ((dt: number, now: number) => boolean)[] = [
     ...(sound ? [sound.render] : []),
@@ -85,7 +99,7 @@ function start() {
     createPanel(program, s),
     createDock(radio, program, s),
     createWall(program, s, wake),
-    ...(player && sound ? [createPlayer(player, radio, s, sound, wake)] : []),
+    ...(player && sound ? [createPlayer(player, radio, s, sound, wake, waiting)] : []),
   ];
 
   // Photos open large on a press (no frames of their own: the browser animates them).
@@ -113,45 +127,79 @@ function start() {
   last = performance.now();
   frame(last);
 
-  if (!boot) root.dataset.power = 'on';
-  else {
-    let timer = 0;
-    const on = (skipped: boolean) => {
-      clearTimeout(timer);
-      if (root.dataset.power === 'on') return;
-      root.dataset.power = 'on';
-      if (full && !skipped) s.wakeAt = performance.now();
-      // Tune in, unless the visitor already took the dial.
-      if (s.booting) {
-        s.target = s.current.freq;
-        s.lastMove = performance.now();
-      }
-      wake();
-    };
-    // Counted from when the LCD's font is there, so the segment test is seen on a slow connection too.
-    const font = new Promise((r) => window.setTimeout(r, FONT_WAIT_MS));
-    void Promise.race([document.fonts.ready, font]).then(() => {
-      if (root.dataset.power === 'on') return;
-      timer = window.setTimeout(() => {
-        if (!full) return on(false);
-        root.dataset.power = 'test';
-        timer = window.setTimeout(() => on(false), TEST_MS);
-      }, POWER_MS);
-    });
-    // A press or a key: on at once, and at the station (unless that press took the dial elsewhere).
-    const skip = () => {
-      done();
-      on(true);
-      if (s.booting) s.f = s.target = s.current.freq;
-      wake();
-    };
-    const done = () => {
-      removeEventListener('pointerdown', skip, true);
-      removeEventListener('keydown', skip, true);
-    };
+  let timer = 0;
+  const on = (skipped: boolean) => {
+    clearTimeout(timer);
+    if (root.dataset.power === 'on') return;
+    root.dataset.power = 'on';
+    if (full && !skipped) s.wakeAt = performance.now();
+    // Tune in, unless the visitor already took the dial.
+    if (s.booting) {
+      s.target = s.current.freq;
+      s.lastMove = performance.now();
+    }
+    wake();
+  };
+  /** The full power-up's segment test, then on (at once on a later page of the visit). */
+  const powerUp = () => {
+    if (!full) return on(false);
+    root.dataset.power = 'test';
+    timer = window.setTimeout(() => on(false), TEST_MS);
+  };
+  // A press or a key during the power-up: on at once, and at the station (unless that press took the dial
+  // elsewhere).
+  const skip = () => {
+    done();
+    on(true);
+    if (s.booting) s.f = s.target = s.current.freq;
+    wake();
+  };
+  const done = () => {
+    removeEventListener('pointerdown', skip, true);
+    removeEventListener('keydown', skip, true);
+  };
+  const skippable = () => {
     addEventListener('pointerdown', skip, true);
     addEventListener('keydown', skip, true);
     setTimeout(done, SKIP_UNTIL_MS);
+  };
+
+  if (waiting) {
+    const button = need<HTMLButtonElement>(prompt, '[data-power-button]');
+    // The button, or a press on the page: the power-up. A press on the radio, or a key: straight to the
+    // station. Each happens once.
+    const turnOn = (straight: boolean) => {
+      if (!('await' in root.dataset)) return;
+      delete root.dataset.await;
+      prompt.hidden = true;
+      removeEventListener('pointerdown', press, true);
+      removeEventListener('keydown', key, true);
+      if (!boot) root.dataset.power = 'on';
+      else if (straight) skip();
+      else {
+        powerUp();
+        skippable();
+      }
+      wake();
+    };
+    const press = (e: PointerEvent) => turnOn(!!(e.target as Element | null)?.closest?.('[data-radio]'));
+    const key = (e: KeyboardEvent) => {
+      // Moving the focus is not turning on; the button's own Enter or Space comes back as its click.
+      if (e.key === 'Tab' || e.key === 'Shift' || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target === button && (e.key === 'Enter' || e.key === ' ')) return;
+      turnOn(true);
+    };
+    button.addEventListener('click', () => turnOn(false));
+    addEventListener('pointerdown', press, true);
+    addEventListener('keydown', key, true);
+  } else if (!boot) root.dataset.power = 'on';
+  else {
+    // Counted from when the LCD's font is there, so the segment test is seen on a slow connection too.
+    const font = new Promise((r) => window.setTimeout(r, FONT_WAIT_MS));
+    void Promise.race([document.fonts.ready, font]).then(() => {
+      if (root.dataset.power !== 'on') timer = window.setTimeout(powerUp, POWER_MS);
+    });
+    skippable();
   }
 }
 

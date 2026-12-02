@@ -1,7 +1,6 @@
 // Pure sound and player math shared by the client audio (src/scripts/audio.ts, player.ts), the player
 // markup and the tests (sound.test.ts). Numbers: docs/design/direction.md, "Sound". No DOM, no Astro imports.
 import { TUNING } from './dial.ts';
-import { seg14 } from './tuning.ts';
 
 export const SOUND = {
   volume: 0.4, // default volume (Ahmed, 2026-11-28), until the visitor sets one
@@ -116,12 +115,17 @@ export function fadeLevel(f: Fade, t: number): number {
 export const introShown = (ms: number) => clamp01(ms / FADE.introMs);
 
 /**
- * The marquee: 12 fourteen-segment cells of the track title, `step` cells along. Letters, digits, space,
- * "." and "-" only; a "." lights the decimal point of the cell before it, so it takes no cell of its own.
- * B is drawn with the 8 (seg14).
+ * The marquee: 12 dot-matrix cells of the track title, `step` cells along. Letters, digits, space and
+ * - ' ( ) + , & ? / (square brackets become round ones); a "." is a point after the cell before it, so it
+ * takes no cell of its own. Anything else is left out.
  */
 export function marqueeCells(title: string, step: number): string {
-  const text = seg14(`   ${title.toUpperCase().replace(/[^A-Z0-9 .-]/g, '')}   `);
+  const text = `   ${title
+    .toUpperCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/\[/g, '(')
+    .replace(/\]/g, ')')
+    .replace(/[^A-Z0-9 .\-'()+,&?/]/g, '')}   `;
   const cells = (text.match(/[^.]\.?|\./g) ?? []).map((c) => (c === '.' ? '!.' : c.replace(' ', '!')));
   const n = cells.length;
   if (!n) return '!'.repeat(SOUND.marqueeCells);

@@ -140,13 +140,17 @@ describe('marqueeCells', () => {
   it('starts with three blank cells, as in the mock', () => {
     assert.equal(marqueeCells(title, 0), '!!!YOU!GOT!A');
   });
-  it('gives the decimal point no cell of its own and drops other punctuation', () => {
-    assert.equal(marqueeCells(title, 20), 'FINISH.!LETS!');
+  it('gives the decimal point no cell of its own and keeps the apostrophe', () => {
+    assert.equal(marqueeCells(title, 20), "FINISH.!LET'S");
     assert.equal(marqueeCells(title, 20).replace(/\./g, '').length, 12);
   });
+  it('turns square brackets round and drops what the dot matrix cannot draw', () => {
+    assert.equal(marqueeCells('ADTurnUp - palace [no drums]', 11), '!-!PALACE!(N');
+    assert.equal(marqueeCells('a_b*c', 3), 'ABC!!!!!!ABC');
+  });
   it('wraps around, also for short titles', () => {
-    assert.equal(marqueeCells('ab', 0), '!!!A8!!!!!!A');
-    assert.equal(marqueeCells('ab', 3), 'A8!!!!!!A8!!');
+    assert.equal(marqueeCells('ab', 0), '!!!AB!!!!!!A');
+    assert.equal(marqueeCells('ab', 3), 'AB!!!!!!AB!!');
     assert.equal(marqueeCells('ab', 8), marqueeCells('ab', 0));
     assert.equal(marqueeCells('', 3), '!!!!!!!!!!!!');
   });

@@ -251,7 +251,7 @@
     0 0 0 4px var(--panel-bg);
 }
 .view .story .when {
-  font-family: var(--font-seg14);
+  font-family: var(--font-dot);
   font-size: 22px;
   padding-top: 2px;
   text-align: end;
@@ -461,27 +461,6 @@
   color: var(--quiet);
   padding-top: 4px;
   white-space: nowrap;
-}
-
-/* poem */
-.view .poem-title {
-  font-weight: 600;
-  font-size: 2rem;
-  line-height: 1.1;
-  color: var(--text);
-  margin: 6px 0 16px;
-}
-.view .verse p {
-  font-style: italic;
-  font-weight: 300;
-  font-size: 1.55rem;
-  line-height: 1.6;
-  color: var(--text);
-  white-space: pre-line;
-  max-width: 40ch;
-}
-.view .verse p + p {
-  margin-top: 1em;
 }
 
 /* contact */

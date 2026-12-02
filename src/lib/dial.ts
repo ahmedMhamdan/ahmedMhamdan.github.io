@@ -41,6 +41,8 @@ export interface StationInfo {
   logo?: true;
   /** ME band: the words the LED wall scrolls (absent: the site name). */
   wall?: string;
+  /** The LED wall's scene for this station, in place of a billboard or the band's animation. */
+  scene?: 'camera';
 }
 
 /** Tuner behaviour constants (reference mock; docs/design/direction.md, "Tuning model"). */

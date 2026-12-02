@@ -149,6 +149,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     // At the end of the dial: say goodbye once (the knob, when it has focus, says it in its value text).
     if (s.end !== end) {
       end = s.end;
+      root.toggleAttribute('data-at-end', end);
       if (end && !document.activeElement?.matches('[data-knob]')) status.textContent = `${ui.endOfDial}. ${ui.goodbye}`;
     }
 

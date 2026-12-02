@@ -9,11 +9,10 @@ import { BAND_IDS, bandRange } from './lib/dial';
 //   case     optional image (with screenshots under it, from `gallery`) + heading, lede, actions, text, facts (meta row)
 //   list     optional image + heading, body text and optional labelled rows (facts), each maybe a link
 //   covers   heading, lede, actions and pictures shown whole, at their own shapes, in rows of one height
-//   poem     poem title + verse (the Markdown body)
 //   contact  heading + one large link row per way to reach Ahmed (facts)
 //   story    heading, lede and chapters along a signal line: a year in LED cells, a label, text, a photo
 //   projects heading, lede and pieces of work side by side (projects): status, title, text, facts, a link
-export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact', 'story', 'covers', 'projects'] as const;
+export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'contact', 'story', 'covers', 'projects'] as const;
 
 // One Markdown file per station: src/content/stations/<band>/<slug>.md
 // The entry id (e.g. "me/about") is also the page URL (/me/about/). A band with one station may serve it at
@@ -24,7 +23,7 @@ const stations = defineCollection({
     z
       .object({
         band: z.enum(BAND_IDS),
-        // Label shown in the 14-segment display: at most 9 cells, capitals, digits and spaces only.
+        // Label shown in the LCD's dot-matrix cells: at most 9 cells, capitals, digits and spaces only.
         key: z.string().max(9).regex(/^[A-Z0-9 ]+$/),
         freq: z.number().min(88).max(108),
         title: z.string(),
@@ -44,6 +43,8 @@ const stations = defineCollection({
         billboard: image().optional(),
         /** A logo on a transparent ground: the LED wall shows it whole, lit where it is drawn. */
         logo: image().optional(),
+        /** The LED wall plays this scene while the station is tuned, in place of a billboard or the band's animation. */
+        scene: z.enum(['camera']).optional(),
         // An image belongs here but has not been supplied: renders an empty, marked frame.
         imagePending: z.boolean().default(false),
         // Contact stations link out; other stations may link to source or a live demo.
@@ -113,6 +114,9 @@ const stations = defineCollection({
         }
         if (s.imageCaption && !s.image) {
           ctx.addIssue({ code: 'custom', message: 'imageCaption needs an image.' });
+        }
+        if (s.scene && (s.billboard || s.logo)) {
+          ctx.addIssue({ code: 'custom', message: 'a scene replaces the billboard: use one or the other.' });
         }
         if (s.billboard && s.logo) {
           ctx.addIssue({ code: 'custom', message: 'use either billboard or logo, not both.' });

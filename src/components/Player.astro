@@ -1,6 +1,6 @@
 ---
 // The "What I listen to" player from the reference mock (FR-08): play/pause, the song as a 12-cell
-// fourteen-segment marquee, elapsed time, and the DIAL FX toggle. With more than one song it is a playlist:
+// dot-matrix marquee, elapsed time, and the DIAL FX toggle. With more than one song it is a playlist:
 // previous, next, and a list of the songs that opens above the player (a popover), each with its colour.
 // Rendered only when src/data/tracks.ts lists a song, and hidden until src/scripts/player.ts wires it (it
 // needs the script). No audio loads before the music starts. On phones, which show no speaker, the list
@@ -33,7 +33,7 @@ const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8z"></path></svg>
   </button>
   <div class="ptxt">
-    <span class="seg s14 marq" aria-hidden="true"
+    <span class="seg dot marq" aria-hidden="true"
       ><span class="g">~~~~~~~~~~~~</span><span class="l" data-marquee>{marqueeCells(first.marquee, 0)}</span></span
     >
     <span class="pcap">
@@ -135,7 +135,7 @@ const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
     gap: 3px;
   }
   .marq {
-    font-family: var(--font-seg14);
+    font-family: var(--font-dot);
     font-size: 16px;
     letter-spacing: 0.04em;
   }

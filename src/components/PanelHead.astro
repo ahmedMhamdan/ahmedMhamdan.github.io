@@ -14,6 +14,6 @@ const kicker = data.kicker ?? `${bandLabel(data.band)} · ${data.key}`;
 ---
 
 <p class="k">{kicker}</p>
-<h1 id="station-title" class:list={[data.layout === 'poem' ? 'poem-title' : 'big']}>
+<h1 id="station-title" class="big">
   {heading ?? data.title}{data.tag && <span class="draft">{data.tag}</span>}
 </h1>

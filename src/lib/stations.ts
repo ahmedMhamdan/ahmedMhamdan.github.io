@@ -89,6 +89,7 @@ export function pageTitle(s: Station) {
  * Other stations show their band animation.
  */
 export function billboardImage(s: Station) {
+  if (s.data.scene) return undefined;
   if (s.data.logo) return s.data.logo;
   if (s.data.billboard) return s.data.billboard;
   if (s.data.layout === 'case') return s.data.image;
@@ -113,5 +114,6 @@ export async function stationInfo(s: Station): Promise<StationInfo> {
     billboard: image && (await getImage({ src: image, width: BILLBOARD_WIDTH, format: 'webp' })).src,
     logo: s.data.logo ? true : undefined,
     wall: s.data.wall,
+    scene: s.data.scene,
   };
 }

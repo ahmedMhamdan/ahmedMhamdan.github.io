@@ -5,7 +5,6 @@ freq: 98.0
 title: Research
 layout: projects
 kicker: SECURITY · RESEARCH
-placeholder: true # Ahmed to approve the words
 # Ahmed, 2026-12-02: the review is finished and its PDF goes online (public/papers/); the graduation project
 # is in progress (proposal stage, from his project folder on 2026-12-01). Nothing here claims a result.
 projects:

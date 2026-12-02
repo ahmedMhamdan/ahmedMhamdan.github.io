@@ -5,7 +5,7 @@ freq: 90.0
 title: Photos
 layout: gallery
 kicker: ME · PHOTOS
-wall: SNAPSHOTS
+scene: camera
 gallery:
   - image: ../../../assets/stations/me/photos/ucas-2021.jpg
     alt: Ahmed in a black face mask and round glasses, looking to the side, in a hall full of people on red chairs.

@@ -26,7 +26,7 @@ const f = station.data.freq;
 const activeRow = bandIndex(station.data.band);
 const { prev, next } = neighbours(stations, station.id);
 
-// Seven/fourteen-segment text: "!" is a blank cell the same width as a lit one.
+// Seven-segment digits and dot-matrix letters: "!" is a blank cell the same width as a lit one.
 const digits = freqCells(f);
 const alpha = keyCells(station.data.key);
 
@@ -85,10 +85,10 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
       <div class="lcd">
         <p class="sr-only" data-lcd-text>{ui.tunedTo} {freqText(f)} {ui.mhz}: {spokenName(station)}</p>
         <span class="fm" aria-hidden="true">{ui.fm}</span>
-        <span class="seg digits" aria-hidden="true"><span class="g">188.8</span><span class="l">{digits}</span></span>
+        <span class="seg digits" aria-hidden="true"><span class="g" data-ghost="188.8"></span><span class="l">{digits}</span></span>
         <span class="mhz" aria-hidden="true">{ui.mhz}</span>
         <div class="stat" aria-hidden="true">
-          <span class="seg s14 alpha"><span class="g">~~~~~~~~~</span><span class="l">{alpha}</span></span>
+          <span class="seg dot alpha"><span class="g">~~~~~~~~~</span><span class="l">{alpha}</span></span>
           <div class="meters">
             <span class="lamp on" data-lamp="tuned">{ui.tuned}</span>
             <span class="lamp amber" data-lamp="afc">{ui.afc}</span>
@@ -209,8 +209,8 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
     <button class="mlcd" type="button" data-dock-top>
       <span class="sr-only">{ui.backToDial}</span>
       <span class="fm" aria-hidden="true">{ui.fm}</span>
-      <span class="seg md" aria-hidden="true"><span class="g">188.8</span><span class="l" data-dock-freq>{digits}</span></span>
-      <span class="seg s14 ma" aria-hidden="true"><span class="g">~~~~~~~~~</span><span class="l" data-dock-key>{alpha}</span></span>
+      <span class="seg md" aria-hidden="true"><span class="g" data-ghost="188.8"></span><span class="l" data-dock-freq>{digits}</span></span>
+      <span class="seg dot ma" aria-hidden="true"><span class="g">~~~~~~~~~</span><span class="l" data-dock-key>{alpha}</span></span>
       <i class="mlamp on" aria-hidden="true" data-dock-lamp></i>
     </button>
     <a class="seek" data-seek="next" href={stationPath(next.id)} aria-label={`${ui.nextStation}: ${spokenName(next)}`}>
@@ -430,7 +430,7 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
     gap: 12px;
   }
   .alpha {
-    font-family: var(--font-seg14);
+    font-family: var(--font-dot);
     font-size: 22px;
     letter-spacing: 0.04em;
   }
@@ -1071,7 +1071,7 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
       font-size: 22px;
     }
     .ma {
-      font-family: var(--font-seg14);
+      font-family: var(--font-dot);
       font-size: 15px;
       letter-spacing: 0.04em;
     }

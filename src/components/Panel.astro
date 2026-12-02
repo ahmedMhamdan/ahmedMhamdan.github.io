@@ -7,7 +7,6 @@ import PanelContact from './PanelContact.astro';
 import PanelCovers from './PanelCovers.astro';
 import PanelGallery from './PanelGallery.astro';
 import PanelList from './PanelList.astro';
-import PanelPoem from './PanelPoem.astro';
 import PanelProjects from './PanelProjects.astro';
 import PanelStory from './PanelStory.astro';
 
@@ -23,7 +22,6 @@ const layout = station.data.layout;
 {layout === 'gallery' && <PanelGallery station={station} />}
 {layout === 'case' && <PanelCase station={station} />}
 {layout === 'list' && <PanelList station={station} />}
-{layout === 'poem' && <PanelPoem station={station} />}
 {layout === 'contact' && <PanelContact station={station} />}
 {layout === 'story' && <PanelStory station={station} />}
 {layout === 'covers' && <PanelCovers station={station} />}

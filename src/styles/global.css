@@ -6,9 +6,10 @@
   src: url('/fonts/DSEG7Classic-Bold.woff2') format('woff2');
   font-display: block;
 }
+/* The LCD's letters: a 5×7 dot matrix with the LED wall's glyphs (tools/make-radiodot.py, 2026-12-02). */
 @font-face {
-  font-family: 'DSEG14';
-  src: url('/fonts/DSEG14Classic-Bold.woff2') format('woff2');
+  font-family: 'RadioDot';
+  src: url('/fonts/RadioDot.woff2') format('woff2');
   font-display: block;
 }
 
@@ -50,7 +51,7 @@
 
   --font-ui: 'Barlow Semi Condensed', system-ui, sans-serif;
   --font-seg7: 'DSEG7', ui-monospace, monospace;
-  --font-seg14: 'DSEG14', ui-monospace, monospace;
+  --font-dot: 'RadioDot', ui-monospace, monospace;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
@@ -124,8 +125,8 @@ button {
   transform: none;
 }
 
-/* Seven/fourteen-segment readout: ghost cells under lit cells.
-   Ghost "~" lights every segment; "!" is a blank cell of the same width. */
+/* LCD readouts, seven-segment digits or dot-matrix letters: ghost cells under lit cells.
+   Ghost "~" lights every segment or dot; "!" is a blank cell of the same width. */
 .seg {
   position: relative;
   display: inline-block;
@@ -138,14 +139,18 @@ button {
 .seg .g {
   color: var(--ghost);
 }
+/* The frequency's ghost cells are drawn by CSS, not text: while the radio is off they are the only digits on
+   screen, and contrast checkers would measure the unlit segments as text (they are decoration). */
+.seg .g[data-ghost]::before {
+  content: attr(data-ghost);
+}
 .seg .l {
   position: absolute;
   inset: 0;
   color: var(--lit);
 }
-/* Fourteen-segment cells have twice the segments, diagonals included: at full ghost strength the empty
-   cells read as broken letters, so their ghosts are dimmer. */
-.seg.s14 .g {
+/* A dot-matrix cell's 35 ghost dots at full ghost strength read as a grid over the letters: dimmer. */
+.seg.dot .g {
   color: color-mix(in srgb, var(--ghost) 45%, transparent);
 }
 
@@ -264,6 +269,23 @@ button {
   100% {
     filter: brightness(1);
   }
+}
+
+/* Waiting for the power button (src/scripts/main.ts: the first page of a visit, with music; Ahmed
+   2026-12-02): the radio stays switched off until the visitor turns it on, whatever their motion setting, and
+   nothing comes on by itself. After the rules above, which they override. */
+html[data-await] :is(.lcd, .mlcd) :is(.l, .fm, .meters, .mlamp),
+html[data-await] .wall canvas {
+  opacity: 0;
+  animation: none;
+}
+html[data-await] .dialwin {
+  filter: brightness(0.3);
+  animation: none;
+}
+html[data-await] .panel .static {
+  visibility: hidden;
+  animation: none;
 }
 
 /* Windows High Contrast (forced colours): the radio, its docked LCD and the player are drawn objects

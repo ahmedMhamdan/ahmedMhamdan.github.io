@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 
 <Base title="No signal · Ahmed Hamdan" description="Nothing is broadcasting on this frequency.">
   <main class="nosig">
-    <p class="seg s14 readout" aria-hidden="true"><span class="g">~~~~~~~~~</span><span class="l">NO!SIGNAL</span></p>
+    <p class="seg dot readout" aria-hidden="true"><span class="g">~~~~~~~~~</span><span class="l">NO!SIGNAL</span></p>
     <h1>Nothing is broadcasting here.</h1>
     <p><a href="/">Back to the dial</a></p>
   </main>
@@ -20,7 +20,7 @@ import Base from '../layouts/Base.astro';
     text-align: center;
   }
   .readout {
-    font-family: var(--font-seg14);
+    font-family: var(--font-dot);
     font-size: clamp(28px, 7vw, 56px);
     margin-inline: auto;
   }

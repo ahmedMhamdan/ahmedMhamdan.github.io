@@ -53,9 +53,16 @@ export const ui = {
   endKicker: 'END OF THE DIAL',
   endHeading: 'Thanks for tuning in',
   endText: 'Hope to see you again.',
-  // DSEG14 draws D and B poorly (GOODBYE reads "GOOJ8YE"), so the LCD says SEE YOU.
+  // The LCD's key cells at the end of the dial (Ahmed confirmed SEE YOU, 2026-12-02).
   endKey: 'SEE YOU',
   endOfDial: 'End of the dial',
+  // The first page of a visit opens with the radio switched off and this in the panel (src/scripts/main.ts,
+  // Ahmed 2026-12-02): pressing it is the click browsers ask for before they play sound, so the radio and the
+  // first song come on together.
+  powerKicker: 'RADIO OFF',
+  powerHeading: 'Turn on the radio',
+  powerText: 'The music comes on with it. You can pause it any time.',
+  powerButton: 'Turn on',
   // Music player (shown only when src/data/tracks.ts lists a track) and the volume (the speaker, or a row
   // of LEDs in the song list on phones).
   listen: 'What I listen to',

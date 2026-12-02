@@ -3,7 +3,8 @@
 // The wall's unlit dot grid is a CSS background, so the page looks complete without JavaScript;
 // the wall script (src/scripts/wall.ts) lights dots on the canvas above it.
 // Every other station's panel ships as an inert <template>, so the tuner swaps panels without a fetch.
-// The music player sits in the footer only when src/data/tracks.ts lists a track.
+// The music player sits in the footer only when src/data/tracks.ts lists a track. With music, the panel also
+// holds the power button the first page of a visit opens with (src/scripts/main.ts); hidden until then.
 import { tracks } from '../data/tracks';
 import { bandLabel, freqText, type Station } from '../lib/stations';
 import { ui } from '../lib/ui';
@@ -32,6 +33,22 @@ const others = stations.filter((s) => s.id !== station.id);
       <section class="view" id="content" tabindex="0" aria-labelledby="station-title">
         <Panel station={station} />
       </section>
+      {
+        tracks.length > 0 && (
+          <div class="power" data-power-prompt hidden>
+            <p class="k">{ui.powerKicker}</p>
+            <h1>{ui.powerHeading}</h1>
+            <p class="txt">{ui.powerText}</p>
+            <button type="button" class="on" data-power-button>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v8" />
+                <path d="M6.6 6.4a8 8 0 1 0 10.8 0" />
+              </svg>
+              {ui.powerButton}
+            </button>
+          </div>
+        )
+      }
       <canvas class="static" width="200" height="120" aria-hidden="true"></canvas>
     </div>
     <footer class="foot">
@@ -153,6 +170,84 @@ const others = stations.filter((s) => s.id !== station.id);
   .view:focus-visible {
     outline-offset: -4px;
   }
+  /* The end of the dial (Ahmed, 2026-12-02): the panel steps aside and the LED wall's goodbye takes the whole
+     stage down to the footer (wall.ts). Its words stay in the panel for screen readers. Phones keep the
+     panel: their wall is a strip above it. */
+  :global(html[data-at-end]) .panel {
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  :global(html[data-at-end]) .view :global(.end) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* The power button (main.ts): while the radio waits for it, it stands in the panel instead of the station,
+     whose words come in at the first lock after it. Its heading is the page's h1 meanwhile (the station's is
+     out of view, and of the accessibility tree, until then); without the script it never shows. The panel's heading and text sizes; the lit button is the
+     panel's rubber button, a size up. */
+  :global(html[data-await]) .view {
+    display: none;
+  }
+  .power {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 8px;
+    min-height: 100%;
+    padding: 28px 32px;
+    text-align: center;
+  }
+  .power[hidden] {
+    display: none;
+  }
+  .power h1 {
+    font-weight: 600;
+    font-size: 2.6rem;
+    line-height: 1.02;
+    color: var(--text);
+    text-wrap: balance;
+  }
+  .power .txt {
+    font-size: 1.15rem;
+    line-height: 1.55;
+    color: #d8ccc5;
+  }
+  .on {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    margin-top: 16px;
+    padding: 0 26px;
+    border-radius: 6px;
+    background: var(--lit);
+    box-shadow:
+      0 3px 0 var(--lit-edge),
+      0 5px 10px rgba(0, 0, 0, 0.5);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #140806;
+    cursor: pointer;
+  }
+  .on:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--lit-edge);
+  }
+  .on svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
   /* Static over the panel while the signal is weak (the tuner draws it; transparent at rest). */
   .static {
     position: absolute;
@@ -257,6 +352,34 @@ const others = stations.filter((s) => s.id !== station.id);
       height: auto;
       overflow: visible;
       padding: 22px 18px 26px;
+    }
+    .power {
+      gap: 6px;
+      padding: 24px 18px 28px;
+    }
+    .power h1 {
+      font-size: 2.1rem;
+    }
+    .power .txt {
+      font-size: 1.05rem;
+      line-height: 1.45;
+    }
+    .on {
+      margin-top: 12px;
+    }
+    :global(html[data-at-end]) .panel {
+      background: color-mix(in srgb, var(--panel-bg) 96%, transparent);
+      box-shadow:
+        inset 0 0 0 1px var(--rule),
+        0 -6px 24px rgba(0, 0, 0, 0.35);
+    }
+    :global(html[data-at-end]) .view :global(.end) {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
     }
     .foot {
       justify-content: center;
