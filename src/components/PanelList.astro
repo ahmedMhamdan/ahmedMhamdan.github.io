@@ -1,8 +1,10 @@
 ---
-// list: heading, text and optional rows with right-aligned category labels (facts). With an image (a
+// list: heading, text and optional rows with right-aligned category labels (facts). A row with an `href`
+// is a link (out of the site, in a new tab: STACK's rows open the code they describe). With an image (a
 // logo, for example) the picture stands beside the words, as in case.
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
+import { ui } from '../lib/ui';
 import Actions from './Actions.astro';
 import PanelHead from './PanelHead.astro';
 import Pic from './Pic.astro';
@@ -33,8 +35,18 @@ const { Content } = await render(station);
         <ul class="list">
           {data.facts.map((f) => (
             <li>
-              {f.value}
-              <span>{f.label}</span>
+              {f.href ? (
+                <a href={f.href} target="_blank" rel="noopener">
+                  {f.value}
+                  <span class="sr-only"> ({ui.newTab})</span>
+                  <span>{f.label}</span>
+                </a>
+              ) : (
+                <>
+                  {f.value}
+                  <span>{f.label}</span>
+                </>
+              )}
             </li>
           ))}
         </ul>

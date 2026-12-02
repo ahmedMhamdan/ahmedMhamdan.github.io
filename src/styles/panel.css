@@ -62,8 +62,10 @@
   margin-top: 20px;
 }
 .view .act {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 44px;
   padding: 0 18px;
   border-radius: 6px;
@@ -91,6 +93,20 @@
 .view .act:active:not([disabled]) {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #0a0908;
+}
+/* Out of the site, in a new tab: a small arrow after the words (drawn, so screen readers skip it; they hear
+   "opens in a new tab"). STACK's rows carry it after their label. */
+.view .act.out::after,
+.view .list a > span:last-child::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6H7.6V3.4L1.5 9.5.5 8.5 6.6 2.4H3z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6H7.6V3.4L1.5 9.5.5 8.5 6.6 2.4H3z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 .view .act[disabled] {
   opacity: 0.55;
@@ -136,15 +152,15 @@
   color: var(--quiet);
 }
 
-/* gallery */
-.view .grid4 {
+/* gallery: rows of three (Ahmed, 2026-12-01) */
+.view .grid3 {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-top: 14px;
 }
-.view .grid4 figcaption {
+.view .grid3 figcaption {
   margin-top: 6px;
   font-size: 0.95rem;
   color: var(--quiet);
@@ -292,6 +308,25 @@
   color: var(--text);
 }
 
+/* covers: each picture whole, at its own shape, in rows of one height that fill the width. A picture grows
+   by its aspect ratio (--ar), so every picture in a row ends up the same height; the last row keeps the
+   others' height instead of stretching (the ::after takes its spare room). */
+.view .covers {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.view .covers > li {
+  flex: var(--ar) 1 calc(var(--ar) * 150px);
+  min-width: 0;
+}
+.view .covers::after {
+  content: '';
+  flex: 999 1 0;
+}
+
 /* list */
 .view .list {
   list-style: none;
@@ -306,6 +341,27 @@
   border-bottom: 1px solid var(--rule);
   font-size: 1.15rem;
   color: var(--text);
+}
+/* A row that links out (STACK: the file in the code): the whole row is the link. */
+.view .list a {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.view .list a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.view .list a > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: max-content;
 }
 .view .list li span {
   font-weight: 700;
@@ -361,14 +417,30 @@
   color: var(--quiet);
   white-space: nowrap;
 }
-.view .crow.on {
-  color: var(--lit);
+/* What the row shows (the address, the profile) in its own case, after the name; it may wrap on a phone. */
+.view .crow .cto {
+  font-weight: 500;
+  font-size: 1rem;
+  letter-spacing: 0;
+  color: var(--label);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: end;
 }
 .view a.crow:hover {
-  color: #fff;
+  color: var(--lit);
+}
+.view a.crow:hover .cto {
+  color: var(--text);
 }
 .view .contact + .txt {
   margin-top: 16px;
+  color: var(--quiet);
+}
+/* The goodbye: the words the LED wall shows at the end of the dial. */
+.view .bye {
+  margin-top: 22px;
+  font-size: 1.05rem;
   color: var(--quiet);
 }
 
@@ -479,8 +551,11 @@
   .view .about > div > :not(.k, h1) {
     order: 2;
   }
-  .view .grid4 {
+  .view .grid3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .view .covers > li {
+    flex-basis: calc(var(--ar) * 100px);
   }
   /* One column: the line and the dots move to the start edge, the year sits over its chapter. */
   .view .story > li {

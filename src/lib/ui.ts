@@ -42,9 +42,12 @@ export const ui = {
   idleTextTouch: 'Let go near a station and it locks in.',
   placeholder: 'PLACEHOLDER',
   contactHeading: 'Reply on this frequency',
-  contactAddress: 'ADDRESS',
-  contactProfile: 'PROFILE',
-  contactToConfirm: 'TO CONFIRM',
+  // A link out of the site opens a new tab, so the radio and the music keep playing.
+  newTab: 'opens in a new tab',
+  // The end of the dial (CONTACT): the line under the ways to reach Ahmed, and the same words on the LED
+  // wall after the goodbye eyes (src/scripts/wall.ts), in two parts.
+  goodbye: 'Thanks for tuning in. Hope to see you again.',
+  goodbyeWall: ['THANKS FOR TUNING IN', 'HOPE TO SEE YOU AGAIN'],
   // Music player (shown only when src/data/tracks.ts lists a track) and the volume (the speaker, or a row
   // of LEDs in the song list on phones).
   listen: 'What I listen to',

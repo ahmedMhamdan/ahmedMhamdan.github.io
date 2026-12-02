@@ -25,7 +25,4 @@ gallery:
   - image: ../../../assets/stations/me/photos/goofing-around.jpg
     alt: A close selfie of Ahmed, in round glasses, and a friend, looking up at the camera.
     caption: Goofing around
-  - image: ../../../assets/stations/me/photos/black-party.jpg
-    alt: Ahmed with a group of friends, all dressed in black, in a room with an arched doorway.
-    caption: "A friend's party before the wedding. Don't ask why we're all wearing black."
 ---

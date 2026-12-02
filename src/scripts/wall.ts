@@ -1,7 +1,8 @@
 // The LED wall (FR-07): a dot matrix behind the program area that answers the signal.
 // Each band has its own animation; a station with an image shows it as an LED billboard; noise and
 // flickering neighbour columns fill the gaps between stations; the pointer and every lock send ripples;
-// while music plays, its spectrum stands along the foot of the stage.
+// while music plays, its spectrum stands along the foot of the stage. At the end of the dial (CONTACT, the
+// last station), tuned to by hand, a pair of LED eyes says goodbye once a visit.
 // Numbers: docs/design/direction.md, "LED wall".
 // Drawing: the unlit dots are the CSS background of .program. The canvas has one pixel per LED; CSS scales
 // it up 8× without smoothing and a CSS mask cuts each cell down to its 5×5 dot, so a frame is one
@@ -24,8 +25,12 @@ const STILL_T = [0, 3, 3, 3, 3]; // reduced motion: animation time of the still 
 const MAX_RIPPLES = 12;
 const RIPPLE_GROWTH = 0.045; // cells per ms
 const SPECTRUM_BINS = 48; // the lowest analyser bins (up to about 8 kHz), spread across the width
-const SPECTRUM_V = 0.4;
+const SPECTRUM_V = 0.35;
 const WAKE_MS = 420; // the full power-up: the wall opens from a line across the stage's middle
+const BYE_KEY = 'radio-goodbye'; // sessionStorage: the goodbye has played in this visit
+const EYES_S = 4.4; // the goodbye's eyes: open, look around, blink, smile
+const WORDS_HOLD_S = 2.4; // each half of the goodbye's words, when it fits the wall without moving
+const WORDS_SPEED = 30; // cells per second, when it has to scroll (a phone's narrow strip)
 
 // Packed RGB as ImageData stores it (little-endian ABGR, as in every browser): --amber. The LED colour
 // (--lit) comes from the state: the playing song's, gliding over GLIDE_MS like the CSS colours.
@@ -67,7 +72,8 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   if (!ctx) return () => false;
 
   // Grid, in cells: W × H, of which the top STG rows are the stage above the panel. The stage head (when
-  // shown) covers the rows above TOP; the music's bars stand in the last SPEC rows of the stage.
+  // shown) covers the rows above TOP; the music's bars stand in the last SPEC rows of the stage (6 on a
+  // laptop, fewer on a phone's strip).
   let W = 0;
   let H = 0;
   let STG = 0;
@@ -91,6 +97,9 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   let rnd: () => number = Math.random;
   const ripples: Ripple[] = [];
   let lastRipple = 0;
+  let pointer = { x: 0, y: 0, at: -Infinity }; // the pointer over the wall, in cells (the goodbye's eyes follow it)
+  let lastLock = ''; // the station locked before this one (the goodbye needs one: the visitor tuned there)
+  let byeAt = -1; // performance.now() when the goodbye began, or -1
   let litHex = s.lit;
   let lit = rgbOf(litHex);
   let litFrom = lit;
@@ -125,7 +134,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     const nh = Math.floor(h / P);
     STG = Math.max(4, Math.min(nh, Math.floor((stage - STAGE_GAP) / P)));
     TOP = head > 0 ? Math.ceil(head / P) + 1 : 1;
-    SPEC = STG >= 30 ? 4 : STG >= 18 ? 3 : 2;
+    SPEC = Math.min(6, Math.max(2, Math.floor(STG / 4)));
     dirty = true;
     if (nw === W && nh === H) return;
     W = nw;
@@ -326,6 +335,10 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   program.addEventListener(
     'pointermove',
     (e) => {
+      if (byeAt >= 0) {
+        const r = box.getBoundingClientRect();
+        pointer = { x: (e.clientX - r.left) / P, y: (e.clientY - r.top) / P, at: performance.now() };
+      }
       if (e.timeStamp - lastRipple < 140) return;
       lastRipple = e.timeStamp;
       fromPointer(e, 0.45, 9);
@@ -337,15 +350,116 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (!(e.target as Element | null)?.closest?.('a, button, input, [tabindex], .panel')) fromPointer(e, 1, 40);
   });
 
-  // ---- the music: thin amber bars (one LED wide, one apart) in the stage's last SPEC rows ----
-  // Quiet bins light nothing, so there is no solid floor line; the bars stay lighter than the words.
+  // ---- the music: solid amber bars up to SPEC rows tall, standing on the stage's last row (Ahmed asked for
+  // them back as they first were, 2026-12-01); lighter than the words ----
   function spectrum() {
     const bins = s.audio.bins;
     if (bins.length < SPECTRUM_BINS) return;
-    for (let x = 0; x < W; x += 2) {
-      const h = Math.min(SPEC, Math.floor((bins[Math.floor((x / W) * SPECTRUM_BINS)] / 255) * (SPEC + 0.5)));
+    for (let x = 0; x < W; x++) {
+      const h = Math.round((bins[Math.floor((x / W) * SPECTRUM_BINS)] / 255) * SPEC);
       for (let y = 0; y < h; y++) put(amber, x, STG - 1 - y, SPECTRUM_V);
     }
+  }
+
+  // ---- the goodbye (Ahmed, 2026-12-01): at the end of the dial a pair of LED eyes opens, looks around (and
+  // at the pointer), blinks and smiles; then the words "THANKS FOR TUNING IN", "HOPE TO SEE YOU AGAIN", each
+  // held still where it fits the wall, else scrolled once. All between the stage head and the music's bars.
+  // Reduced motion: the eyes open and still, then the words that fit, still. ----
+  let bye: { key: string; words: (DotText & { y0: number; x0: number; dur: number })[] } | null = null;
+  function byeWords(still: boolean) {
+    const key = `${W}|${STG}|${TOP}|${SPEC}|${still}`;
+    if (bye?.key !== key) {
+      const room = STG - SPEC - 1 - TOP;
+      const words = ui.goodbyeWall.map((text) => {
+        // The largest size that fits the room and the width; at 1x the words may scroll instead.
+        let k = Math.max(1, Math.min(3, Math.floor(room / 7)));
+        while (k > 1 && dotText(text, k).w > W - 4) k--;
+        const d = dotText(text, k);
+        const fits = d.w <= W - 2;
+        const dur = fits ? WORDS_HOLD_S : still ? 0 : (d.w + W) / WORDS_SPEED;
+        return { ...d, y0: Math.max(0, TOP + Math.floor((room - d.h) / 2)), x0: fits ? Math.floor((W - d.w) / 2) : W, dur };
+      });
+      bye = { key, words };
+    }
+    return bye.words;
+  }
+  /** The goodbye at time t (s) since it began; false once it is over. */
+  function goodbye(t: number, still: boolean): boolean {
+    if (t < EYES_S) {
+      eyes(still ? 1 : t);
+      return true;
+    }
+    let u = t - EYES_S;
+    for (const d of byeWords(still)) {
+      if (u < d.dur) {
+        const x0 = d.x0 < W ? d.x0 : Math.round(W - u * WORDS_SPEED);
+        for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) if (d.m[y * d.w + x]) put(red, x0 + x, d.y0 + y, 1);
+        return true;
+      }
+      u -= d.dur;
+    }
+    return false;
+  }
+  /** Two lit, rounded eyes with a dark glint, centred on the stage; at t (s) since the goodbye began. */
+  function eyes(t: number) {
+    const room = STG - SPEC - 1 - TOP;
+    const eh = Math.max(4, Math.round(room * 0.82));
+    const ew = Math.max(3, Math.round(eh * 0.7));
+    const gap = Math.max(3, Math.round(ew * 1.1));
+    const cy = TOP + (room - 1) / 2;
+    // Open from a line, then look left, right and at the pointer (when it moved lately), blink twice, smile.
+    const open = Math.min(1, t / 0.45);
+    let lx = t > 0.7 && t < 1.4 ? -1 : t > 1.6 && t < 2.3 ? 1 : 0;
+    let ly = 0;
+    if (t > 2.4 && t < 3.5 && performance.now() - pointer.at < 1500) {
+      lx = Math.max(-1, Math.min(1, (pointer.x - W / 2) / (W / 3)));
+      ly = Math.max(-1, Math.min(1, (pointer.y - cy) / Math.max(4, room)));
+    }
+    const blink = (t > 2.45 && t < 2.6) || (t > 3.4 && t < 3.55);
+    const smile = t >= 3.75;
+    const dx = Math.round(lx * ew * 0.45);
+    const dy = Math.round(ly * room * 0.08);
+    for (const side of [-1, 1]) {
+      const ex = Math.round(W / 2 + side * (gap / 2 + ew / 2) - ew / 2) + dx;
+      if (smile) {
+        // A happy arc, like ^: the top of a ring, two LEDs thick (one on a small wall).
+        const R = ew / 2;
+        const th = eh > 8 ? 2 : 1;
+        for (let c = 0; c < ew; c++) {
+          const u = c + 0.5 - R;
+          const top = Math.round(cy - Math.sqrt(Math.max(0, R * R - u * u)) * 0.9 + R * 0.35);
+          for (let k = 0; k < th; k++) put(red, ex + c, top + k, 1);
+        }
+        continue;
+      }
+      const h = blink ? 1 : Math.max(1, Math.round(eh * open));
+      const top = Math.round(cy - h / 2) + dy;
+      const r = Math.min(2, Math.floor(Math.min(ew, h) / 3)); // corner radius in cells
+      const glint = h >= 6 ? Math.max(1, Math.round(ew / 5)) : 0;
+      // The glint: a dark square near the top, towards the middle of the face.
+      const gx = side < 0 ? ew - 1 - glint - 1 : 1;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < ew; x++) {
+          const cxr = x < r ? r - x : x >= ew - r ? x - (ew - 1 - r) : 0;
+          const cyr = y < r ? r - y : y >= h - r ? y - (h - 1 - r) : 0;
+          if (cxr * cxr + cyr * cyr > r * r) continue;
+          if (glint && x >= gx && x < gx + glint && y >= 1 && y < 1 + glint) continue;
+          put(red, ex + x, top + y, 1);
+        }
+    }
+  }
+  /** Once a visit. Without storage, once a page. */
+  let byeSeen = false;
+  function firstGoodbye() {
+    if (byeSeen) return false;
+    byeSeen = true;
+    try {
+      if (sessionStorage.getItem(BYE_KEY)) return false;
+      sessionStorage.setItem(BYE_KEY, '1');
+    } catch {
+      // storage blocked: once on this page
+    }
+    return true;
   }
 
   // ---- power-up (main.ts): only a band of the stage shows, opening from one bright line across its middle;
@@ -375,8 +489,15 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     const weight = s.locked ? 1 : s.strength * 0.6;
     // The image starts loading as the dial approaches; until it is ready the band animation stands in.
     const bb = st.billboard && s.strength > 0 ? billboard(st.billboard, !!st.logo) : null;
-    if (s.locked && bb) drawBillboard(bb, weight, now, still);
-    else bands[st.row](time, weight);
+    if (!(s.locked && byeAt >= 0 && goodbye((now - byeAt) / 1000, still))) {
+      // (the goodbye, while it lasts, stands in for the band animation)
+      if (byeAt >= 0) {
+        byeAt = -1;
+        dirty = true;
+      }
+      if (s.locked && bb) drawBillboard(bb, weight, now, still);
+      else bands[st.row](time, weight);
+    }
     noise(s.locked ? 0 : 1 - weight);
     if (still) return;
     drawRipples(now);
@@ -432,6 +553,14 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (s.locked !== locked) {
       locked = s.locked;
       revealAt = -1;
+      // The goodbye: the visitor tuned to the last station from another one (not the page they opened on).
+      const end = s.stations[s.stations.length - 1];
+      if (!locked || locked.id !== end.id) byeAt = -1;
+      else if (lastLock && lastLock !== end.id && firstGoodbye()) {
+        byeAt = now;
+        bye = null;
+      }
+      if (locked) lastLock = locked.id;
       // The signal arrives from the radio's side of the wall (the right side in a right-to-left page).
       if (locked && motion && visible) ripple(document.dir === 'rtl' ? W - 1 : 0, H * 0.45, now, 0.9, W * 0.9);
     }
@@ -439,7 +568,10 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
 
     if (!motion) {
       // One still frame for this station (or this spot on the dial), redrawn only when it changes.
-      const key = `${s.near.id}|${s.locked ? 'locked' : s.f.toFixed(2)}`;
+      // During the goodbye, a new still frame for the eyes and for each half of the words.
+      const bt = byeAt >= 0 ? (now - byeAt) / 1000 : -1;
+      const phase = bt < 0 ? -1 : bt < EYES_S ? 0 : 1 + Math.floor((bt - EYES_S) / WORDS_HOLD_S);
+      const key = `${s.near.id}|${s.locked ? 'locked' : s.f.toFixed(2)}|${phase}`;
       if (key === stillKey && !dirty) return false;
       stillKey = key;
       dirty = false;
@@ -449,7 +581,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       compose(STILL_T[s.near.row], now, true);
       rnd = Math.random;
       paint();
-      return gliding;
+      return gliding || byeAt >= 0;
     }
     stillKey = '';
 
@@ -459,10 +591,11 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     drawnAt = now;
     t += step / 1000;
 
-    // Everything fades out over a few frames, except the ME words: they are redrawn whole every frame, so
-    // a letter that moves on leaves no trail of dim dots (the stage's rows above the music's bars).
+    // Everything fades out over a few frames, except the ME words and the goodbye: they are redrawn whole
+    // every frame, so a letter or an eye that moves on leaves no trail of dim dots (the stage's rows above
+    // the music's bars).
     const d = Math.pow(DECAY, step / FRAME_MS);
-    const crisp = s.near.row === 0 && !s.near.billboard ? (STG - SPEC) * W : 0;
+    const crisp = (s.near.row === 0 && !s.near.billboard) || byeAt >= 0 ? (STG - SPEC) * W : 0;
     for (let i = 0; i < N; i++) {
       const r = i < crisp ? 0 : red[i] * d;
       const a = amber[i] * d;

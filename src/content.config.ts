@@ -7,14 +7,16 @@ import { BAND_IDS, bandRange } from './lib/dial';
 //   about    portrait + heading, lede, facts, actions
 //   gallery  heading + grid of photos with captions
 //   case     optional image (with screenshots under it, from `gallery`) + heading, lede, actions, text, facts (meta row)
-//   list     optional image + heading, body text and optional labelled rows (facts)
+//   list     optional image + heading, body text and optional labelled rows (facts), each maybe a link
+//   covers   heading, lede, actions and pictures shown whole, at their own shapes, in rows of one height
 //   poem     poem title + verse (the Markdown body)
-//   contact  heading + one large link row per CONTACT station
+//   contact  heading + one large link row per way to reach Ahmed (facts)
 //   story    heading, lede and chapters along a signal line: a year in LED cells, a label, text, a photo
-export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact', 'story'] as const;
+export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact', 'story', 'covers'] as const;
 
 // One Markdown file per station: src/content/stations/<band>/<slug>.md
-// The entry id (e.g. "me/about") is also the page URL (/me/about/).
+// The entry id (e.g. "me/about") is also the page URL (/me/about/). A band with one station may serve it at
+// the band's own URL with a `slug` in its frontmatter (`slug: contact` is /contact/).
 const stations = defineCollection({
   loader: glob({ base: './src/content/stations', pattern: '**/*.md' }),
   schema: ({ image }) =>
@@ -44,9 +46,10 @@ const stations = defineCollection({
         imagePending: z.boolean().default(false),
         // Contact stations link out; other stations may link to source or a live demo.
         href: z.string().optional(),
-        // Label/value pairs: the facts list (about), the meta row (case) or the rows (list).
-        facts: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
-        // Buttons. `to` is a station id ("contact/email"), `href` an external URL.
+        // Label/value pairs: the facts list (about), the meta row (case), the rows (list) or the ways to reach
+        // Ahmed (contact). With `href`, a list or contact row is a link (one out of the site opens a new tab).
+        facts: z.array(z.object({ label: z.string(), value: z.string(), href: z.url().optional() })).default([]),
+        // Buttons. `to` is a station id ("contact", "work/elancer"), `href` an external URL (a new tab).
         // With neither, the button shows disabled (not available yet).
         actions: z
           .array(
@@ -71,8 +74,8 @@ const stations = defineCollection({
             }),
           )
           .default([]),
-        // Photos for the gallery layout, or the screenshots under a case study's image. An entry without an
-        // image is a marked empty frame.
+        // Photos for the gallery layout, pictures for the covers layout, or the screenshots under a case
+        // study's image. An entry without an image is a marked empty frame.
         gallery: z
           .array(z.object({ image: image().optional(), alt: z.string().optional(), caption: z.string() }))
           .default([]),
@@ -102,6 +105,9 @@ const stations = defineCollection({
         s.actions.forEach((a, i) => {
           if (a.to && a.href) ctx.addIssue({ code: 'custom', message: `actions[${i}]: use either to or href, not both.` });
         });
+        if (s.layout === 'covers' && !s.gallery.length) {
+          ctx.addIssue({ code: 'custom', message: 'the covers layout needs pictures in gallery.' });
+        }
         if (s.layout === 'story' && !s.chapters.length) {
           ctx.addIssue({ code: 'custom', message: 'the story layout needs chapters.' });
         }

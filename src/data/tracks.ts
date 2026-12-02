@@ -26,6 +26,10 @@ const published: Track[] = [
   { title: "u weren't here i really miss you (slowed x reverb)", artist: 'cult member', src: '/audio/cult-member-u-werent-here.mp3', color: { lit: '#ff6f9f', ground: '#170b11' } },
   { title: 'MEANINGFUL LOVE (TikTok version)', artist: 'SILO', src: '/audio/silo-meaningful-love.mp3', color: { lit: '#a8f060', ground: '#0d130a' } },
   { title: "He's My Man", artist: 'Luvcat', src: '/audio/luvcat-hes-my-man.mp3', color: { lit: '#ff3b5c', ground: '#16090c' } },
+  // Added on 2026-12-01 (Ahmed's choice, same terms as the seven above).
+  { title: 'palace [no drums] (slowed + reverb)', artist: 'ADTurnUp', src: '/audio/adturnup-palace.mp3', color: { lit: '#5ff0a8', ground: '#08140f' } },
+  { title: 'SPILL YOUR TIME (Best Part Extended)', artist: 'KatzPascale', src: '/audio/katzpascale-spill-your-time.mp3', color: { lit: '#f070e0', ground: '#160a15' } },
+  { title: 'Without you [Instrumental] (Slowed)', artist: 'Strawberry Guy', src: '/audio/strawberry-guy-without-you.mp3', color: { lit: '#8fd8ff', ground: '#08111a' } },
 ];
 
 // Development only: a git-ignored tracks.local.ts beside this file may list local, git-ignored files

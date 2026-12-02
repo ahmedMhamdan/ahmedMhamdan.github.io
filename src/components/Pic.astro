@@ -9,7 +9,8 @@ import { ui } from '../lib/ui';
 interface Props {
   image?: ImageMetadata;
   alt?: string;
-  shape: 'tall' | 'wide' | 'shot';
+  /** The frame: 4:5, 2:1, a screenshot's 16:10, or the image's own shape (`free`, never cropped). */
+  shape: 'tall' | 'wide' | 'shot' | 'free';
   /** Rendered width in CSS pixels at the reference layout; used for responsive sizes. */
   width: number;
   /** Opens large when pressed, with this caption under it. */
@@ -20,6 +21,8 @@ interface Props {
 const FULL_WIDTH = 1400;
 
 const { image, alt, shape, width, zoom } = Astro.props;
+// A free frame takes the picture's own shape, so nothing is cropped.
+const ratio = shape === 'free' && image ? `aspect-ratio:${image.width} / ${image.height}` : undefined;
 const full = image && zoom ? await getImage({ src: image, width: Math.min(image.width, FULL_WIDTH), format: 'webp' }) : undefined;
 ---
 
@@ -32,12 +35,13 @@ const full = image && zoom ? await getImage({ src: image, width: Math.min(image.
       data-w={image.width}
       data-h={image.height}
       data-caption={zoom.caption}
+      style={ratio}
     >
       <span class="sr-only">{ui.openPhoto}: </span>
       <Image src={image} alt={alt ?? ''} widths={[width, width * 2]} sizes={`${width}px`} />
     </button>
   ) : image ? (
-    <div class:list={['pic', shape]}>
+    <div class:list={['pic', shape]} style={ratio}>
       <Image src={image} alt={alt ?? ''} widths={[width, width * 2]} sizes={`${width}px`} />
     </div>
   ) : (

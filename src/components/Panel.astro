@@ -4,6 +4,7 @@ import type { Station } from '../lib/stations';
 import PanelAbout from './PanelAbout.astro';
 import PanelCase from './PanelCase.astro';
 import PanelContact from './PanelContact.astro';
+import PanelCovers from './PanelCovers.astro';
 import PanelGallery from './PanelGallery.astro';
 import PanelList from './PanelList.astro';
 import PanelPoem from './PanelPoem.astro';
@@ -11,10 +12,9 @@ import PanelStory from './PanelStory.astro';
 
 interface Props {
   station: Station;
-  stations: Station[];
 }
 
-const { station, stations } = Astro.props;
+const { station } = Astro.props;
 const layout = station.data.layout;
 ---
 
@@ -23,5 +23,6 @@ const layout = station.data.layout;
 {layout === 'case' && <PanelCase station={station} />}
 {layout === 'list' && <PanelList station={station} />}
 {layout === 'poem' && <PanelPoem station={station} />}
-{layout === 'contact' && <PanelContact station={station} stations={stations} />}
+{layout === 'contact' && <PanelContact station={station} />}
 {layout === 'story' && <PanelStory station={station} />}
+{layout === 'covers' && <PanelCovers station={station} />}

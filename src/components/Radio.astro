@@ -115,7 +115,17 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
                   <a class="bandkey" href={first ? stationPath(first.id) : undefined}>
                     <span class="sr-only">{ui.band} </span>
                     <b>{i + 1}</b>
-                    <span>{b.label}</span>
+                    {/* "POETRY & WRITING": the two words one over the other; a screen reader hears the "&". */}
+                    {b.label.includes(' & ') ? (
+                      <span class="two">
+                        {b.label.split(' & ')[0]}
+                        <span class="sr-only"> & </span>
+                        <br />
+                        {b.label.split(' & ')[1]}
+                      </span>
+                    ) : (
+                      <span>{b.label}</span>
+                    )}
                   </a>
                   <ul class="track">
                     {stations
@@ -510,6 +520,9 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
     font-size: 12px;
     letter-spacing: 0.14em;
     color: var(--quiet);
+  }
+  .bandkey span.two {
+    line-height: 1.05;
   }
   .row.on .bandkey b {
     color: var(--lit);

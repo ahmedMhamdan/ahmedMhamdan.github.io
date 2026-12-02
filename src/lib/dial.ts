@@ -9,7 +9,8 @@ export const BANDS = [
   { id: 'me', label: 'ME' },
   { id: 'work', label: 'WORK' },
   { id: 'security', label: 'SECURITY' },
-  { id: 'poetry', label: 'POETRY' },
+  // On the dial, a two-word label stands on two lines: POETRY over WRITING (Ahmed, 2026-12-01).
+  { id: 'poetry', label: 'POETRY & WRITING' },
   { id: 'contact', label: 'CONTACT' },
 ] as const;
 

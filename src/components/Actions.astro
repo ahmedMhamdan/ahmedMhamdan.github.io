@@ -1,7 +1,9 @@
 ---
 // Panel buttons. `to` links to another station's page (the tuner intercepts it from Phase 2),
-// `href` links out, and an action with neither is shown disabled until its target exists.
+// `href` links out in a new tab (so the radio and the music keep playing; marked ↗, and said to screen
+// readers), and an action with neither is shown disabled until its target exists.
 import { stationPath, type Station } from '../lib/stations';
+import { ui } from '../lib/ui';
 
 interface Props {
   actions: Station['data']['actions'];
@@ -19,8 +21,9 @@ const { actions } = Astro.props;
             {a.label}
           </a>
         ) : a.href ? (
-          <a class:list={['act', { lit: a.primary }]} href={a.href} rel="noopener">
+          <a class:list={['act', 'out', { lit: a.primary }]} href={a.href} target="_blank" rel="noopener">
             {a.label}
+            <span class="sr-only"> ({ui.newTab})</span>
           </a>
         ) : (
           <button class:list={['act', { lit: a.primary }]} type="button" disabled>

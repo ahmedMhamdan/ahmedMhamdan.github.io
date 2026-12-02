@@ -30,7 +30,7 @@ const others = stations.filter((s) => s.id !== station.id);
     </div>
     <div class="panel">
       <section class="view" id="content" tabindex="0" aria-labelledby="station-title">
-        <Panel station={station} stations={stations} />
+        <Panel station={station} />
       </section>
       <canvas class="static" width="200" height="120" aria-hidden="true"></canvas>
     </div>
@@ -42,7 +42,7 @@ const others = stations.filter((s) => s.id !== station.id);
   {
     others.map((s) => (
       <template data-panel={s.id}>
-        <Panel station={s} stations={stations} />
+        <Panel station={s} />
       </template>
     ))
   }
@@ -99,8 +99,10 @@ const others = stations.filter((s) => s.id !== station.id);
     height: 100%;
     display: grid;
     /* The panel comes first: it keeps about 436px, and the stage takes the rest of the height, from the
-       phone's 144px strip up to 300px (300px from 840px tall; 190px on a 1536×730 laptop window). */
-    grid-template-rows: clamp(144px, 100dvh - 540px, 300px) minmax(0, 1fr) minmax(104px, auto);
+       phone's 144px strip up to 300px (300px from 816px tall; 214px on a 1536×730 laptop window). The
+       footer is the slim player's 52px plus its padding (2026-12-01: the room for the music's taller bars
+       came from the player, not the panel). */
+    grid-template-rows: clamp(144px, 100dvh - 516px, 300px) minmax(0, 1fr) minmax(80px, auto);
     padding: 0 48px;
   }
   .stagehead {
@@ -197,10 +199,10 @@ const others = stations.filter((s) => s.id !== station.id);
       padding: 24px 22px;
     }
   }
-  /* A stage under 240px (desktop under 780px tall, tablet under 696px) is a strip, as on phones, and like
+  /* A stage under 240px (desktop under 756px tall, tablet under 696px) is a strip, as on phones, and like
      phones it has no stage head: the wall's scrolling words would run into its text, and the LCD and the
      panel already name the station. Hidden, not removed, so the panel keeps its grid row. */
-  @media (min-width: 960px) and (max-height: 779px), (max-width: 959px) and (max-height: 695px) {
+  @media (min-width: 960px) and (max-height: 755px), (max-width: 959px) and (max-height: 695px) {
     .stagehead {
       visibility: hidden;
     }

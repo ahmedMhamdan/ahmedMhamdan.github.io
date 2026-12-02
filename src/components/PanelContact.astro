@@ -1,6 +1,7 @@
 ---
-// contact: one large row per CONTACT station; the tuned one is lit.
-// Rows without a confirmed destination are plain text, never a dead link.
+// contact: one large row per way to reach Ahmed (the station's facts: name, what it shows, where it goes),
+// then the goodbye line, the same words the LED wall shows at the end of the dial. A row out of the site
+// opens a new tab, so the radio and the music keep playing; email opens the visitor's mail app.
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
 import { ui } from '../lib/ui';
@@ -8,29 +9,28 @@ import PanelHead from './PanelHead.astro';
 
 interface Props {
   station: Station;
-  stations: Station[];
 }
 
-const { station, stations } = Astro.props;
+const { station } = Astro.props;
 const { Content } = await render(station);
-const rows = stations.filter((s) => s.data.band === 'contact');
-const label = (href: string) => (href.startsWith('mailto:') ? ui.contactAddress : ui.contactProfile);
+const out = (href: string) => /^https?:/.test(href);
 ---
 
 <PanelHead station={station} heading={ui.contactHeading} />
 <ul class="contact">
   {
-    rows.map((s) => (
+    station.data.facts.map((f) => (
       <li>
-        {s.data.href ? (
-          <a class:list={['crow', { on: s.id === station.id }]} href={s.data.href} rel="me noopener">
-            {s.data.title}
-            <span>{label(s.data.href)}</span>
+        {f.href ? (
+          <a class="crow" href={f.href} rel={out(f.href) ? 'me noopener' : undefined} target={out(f.href) ? '_blank' : undefined}>
+            {f.label}
+            <span class="cto">{f.value}</span>
+            {out(f.href) && <span class="sr-only"> ({ui.newTab})</span>}
           </a>
         ) : (
-          <span class:list={['crow', { on: s.id === station.id }]}>
-            {s.data.title}
-            <span>{ui.contactToConfirm}</span>
+          <span class="crow">
+            {f.label}
+            <span class="cto">{f.value}</span>
           </span>
         )}
       </li>
@@ -38,3 +38,4 @@ const label = (href: string) => (href.startsWith('mailto:') ? ui.contactAddress 
   }
 </ul>
 {station.body?.trim() && <div class="txt"><Content /></div>}
+<p class="bye">{ui.goodbye}</p>

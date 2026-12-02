@@ -2,7 +2,7 @@
 import RadioLayout from '../layouts/RadioLayout.astro';
 import { getStations, HOME_ID, pageTitle } from '../lib/stations';
 
-// One real, static HTML page per station: /work/elancer/, /poetry/poem-i/, ...
+// One real, static HTML page per station: /work/elancer/, /poetry/, /contact/, ...
 // The home station (me/about) lives at "/" instead.
 export async function getStaticPaths() {
   const stations = await getStations();
