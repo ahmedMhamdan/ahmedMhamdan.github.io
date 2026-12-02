@@ -460,12 +460,16 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Trials from a scratch copy, shown at 1536×730: two letter fonts for the LCD, the end of the dial without the panel, a camera for PHOTOS, three music strips, two ways to start the music. He chose the dot matrix and the power button and approved the rest; the goodbye's eyes were made smaller at his word.
   - Built: the RadioDot dot-matrix letters (DSEG14 removed; `tools/make-radiodot.py`); the end of the dial across the whole wall, the panel out of the way (phones keep it); PHOTOS' camera (`scene: camera`); the equaliser; the power button on the first page of a visit.
   - Checks: `npm run check` 0 errors, 0 warnings, 0 hints; `npm test` 51/51; `npm run build` 10 pages; the client script 21.8 KB gzip. Browser suites: tuner 37/37, phone 34/34, tablet 28/28, zoom 18/18, a11y 28/28, right-to-left 85/85, the wall run, the sound run, the end-of-dial run, CSP 6/6, axe 0 violations; new: the power button 16/16 (with the browser's real autoplay rules) and axe on the switched-off page, 0 violations on desktop and phone.
-  - Not committed or deployed yet.
+  - Pushed to `main` at Ahmed's request: the code (`6605447`) and the docs (`5ff46a4`); CI passed.
+  - Deployed without allow_placeholders, the first time the gate passed on its own (run 46967982581 on `5ff46a4`).
+  - Live check passed:
+    - The nine stations answer 200; the old station URLs and the 404 page answer 404; RadioDot.woff2 is served and DSEG14 is gone. The client script is the same as the local build.
+    - Against the live site: CSP 6/6, the end-of-dial run 4/4, the power button 16/16 (the browser's real autoplay rules), axe on the switched-off page 0 violations (desktop and phone).
 
 ### Closure Checklist
 
 - [ ] Phases 1–6 accepted by Ahmed
-- [ ] Zero placeholders; deploy gate passes without override
+- [x] Zero placeholders; deploy gate passes without override (2026-12-02, run 46967982581)
 - [ ] Live site verified (Lighthouse budgets, axe, links, share preview)
 - [ ] Music published only with confirmed rights, or omitted (Ahmed chose on 2026-11-21, 2026-11-27 and 2026-12-01 to publish the excerpt and full songs, nine since 2026-12-02, accepting the takedown risk)
 - [ ] Code licence decided
