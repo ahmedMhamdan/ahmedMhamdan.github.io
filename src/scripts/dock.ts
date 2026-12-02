@@ -61,7 +61,7 @@ export function createDock(radio: HTMLElement, program: HTMLElement, s: RadioSta
   let current = s.current;
 
   return function render(): boolean {
-    const settled = !!s.locked && !s.dragging && s.f === s.target;
+    const settled = (!!s.locked || s.end) && !s.dragging && s.f === s.target;
     if (!settled && !holding && phone.matches && height) {
       panel.style.minHeight = `${height}px`;
       holding = true;

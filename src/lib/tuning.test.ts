@@ -1,13 +1,15 @@
 // Unit tests for the tuning math. Run: npm test (Node runs TypeScript directly).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { HI, LO, TUNING, clampFreq, rowOf } from './dial.ts';
+import { END, HI, LO, MIN_SPACING, TUNING, assertSpacing, clampFreq, rowOf } from './dial.ts';
 import {
   FRAME_MS,
   afcGliding,
   afcPending,
   afcPull,
+  afcTarget,
   angleDelta,
+  atEnd,
   antennaAngle,
   ease,
   freqCells,
@@ -101,6 +103,29 @@ describe('AFC', () => {
     assert.ok(!afcGliding(91.0, 92.9, 92.9)); // still far away
     assert.ok(!afcGliding(92.9, 92.9, 92.9)); // arrived
     assert.ok(!afcGliding(92.7, 93.1, 92.9)); // target is not a station
+  });
+});
+
+describe('the end of the dial', () => {
+  it('sits at the top of the dial, clear of the last station', () => {
+    assert.equal(END, HI);
+    const at = (freq: number) => ({ id: String(freq), data: { freq } });
+    assert.doesNotThrow(() => assertSpacing([at(106), at(END - 1)]));
+    assert.throws(() => assertSpacing([at(106), at(END - MIN_SPACING / 2)]), /end of the dial/);
+  });
+  it('pulls the dial like a station when it is nearer than the nearest one', () => {
+    assert.equal(afcTarget(106, 107.8), END);
+    assert.equal(afcTarget(106, 106.3), 106);
+    assert.equal(afcTarget(106, 106.99), 106);
+    const rest = { dragging: false, restMs: 500 };
+    assert.equal(afcPull({ ...rest, f: 107.8, target: 107.8, near: afcTarget(106, 107.8) }), END);
+    assert.equal(afcPull({ ...rest, f: 107.5, target: 107.5, near: afcTarget(106, 107.5) }), null); // out of range
+  });
+  it('locks within 0.06 MHz of the end', () => {
+    assert.ok(atEnd(END));
+    assert.ok(atEnd(END - 0.05));
+    assert.ok(!atEnd(END - 0.06));
+    assert.ok(!atEnd(106));
   });
 });
 

@@ -1,0 +1,50 @@
+---
+// projects: heading and lede, then pieces of work side by side (one column in a narrow panel). Each has its
+// status by a dot, lit when finished and hollow while in progress (as STORY's NEXT), a title (with a long
+// formal title under it), a few words, a meta row and a link out (a new tab, so the radio keeps playing).
+import type { Station } from '../lib/stations';
+import { ui } from '../lib/ui';
+import Lede from './Lede.astro';
+import PanelHead from './PanelHead.astro';
+
+interface Props {
+  station: Station;
+}
+
+const { station } = Astro.props;
+const { data } = station;
+---
+
+<PanelHead station={station} />
+{data.lede && <Lede text={data.lede} />}
+<ul class="projects">
+  {
+    data.projects.map((p) => (
+      <li>
+        <p class:list={['status', { done: p.done }]}>{p.status}</p>
+        <h2>{p.title}</h2>
+        {p.formal && <p class="formal">{p.formal}</p>}
+        <p class="ptxt">{p.text}</p>
+        {/* The meta row and the link share a line where they fit. */}
+        <div class="pfoot">
+          {p.facts.length > 0 && (
+            <dl class="meta">
+              {p.facts.map((f) => (
+                <div>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {p.link && (
+            <a class="inl out more" href={p.link.href} target="_blank" rel="noopener">
+              {p.link.label}
+              <span class="sr-only"> ({ui.newTab})</span>
+            </a>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ul>

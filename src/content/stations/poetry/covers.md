@@ -3,14 +3,12 @@
 slug: poetry
 band: poetry
 key: COVERS
-freq: 102.1
+freq: 102.0
 title: Poetry & Writing
 layout: covers
-lede: These are the covers I designed for my poems. The poems behind them aren't online. Want to read one? Buy me a coffee, or better, hire me.
-actions:
-  - { label: Hire me, to: contact, primary: true }
-  # Goes to CONTACT until Ahmed has a Buy Me a Coffee page.
-  - { label: Buy me a coffee, to: contact }
+# The two calls to action are words in the lede, not buttons (Ahmed, 2026-12-02). "Buy me a coffee" tunes to
+# CONTACT until Ahmed has a Buy Me a Coffee page; then it takes that page's URL.
+lede: These are the covers I designed for my poems. The poems behind them aren't online. Want to read one? [Buy me a coffee](contact), or better, [hire me](contact).
 # Ahmed's cover designs, in his order. Some are built on other people's pictures; he accepts the takedown
 # risk (docs/CONTENT.md, "Poetry & Writing"). The caption is the poem's title.
 gallery:

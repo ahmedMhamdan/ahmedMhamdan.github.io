@@ -1,6 +1,6 @@
 // Pure tuning math shared by the client tuner (src/scripts/) and its tests (tuning.test.ts).
 // Numbers: docs/design/direction.md, "Tuning model". No DOM, no Astro imports, so Node can run the tests directly.
-import { LO, TUNING } from './dial.ts';
+import { END, LO, TUNING } from './dial.ts';
 
 export interface Tunable {
   freq: number;
@@ -20,6 +20,12 @@ export function nearest<T extends Tunable>(stations: readonly T[], f: number): T
 export const strengthAt = (distance: number) => Math.max(0, 1 - distance / TUNING.strengthSpan);
 
 export const isLocked = (distance: number) => distance < TUNING.lockWithin;
+
+/** Where AFC may pull the dial: the nearest station's frequency, or the end of the dial when that is nearer. */
+export const afcTarget = (station: number, f: number) => (Math.abs(END - f) < Math.abs(station - f) ? END : station);
+
+/** The dial is locked on the end of the dial (the goodbye). */
+export const atEnd = (f: number) => isLocked(Math.abs(END - f));
 
 /** f after one frame of easing toward target, at the same speed on 60 Hz and 120 Hz screens. */
 export function ease(f: number, target: number, dtMs: number): number {

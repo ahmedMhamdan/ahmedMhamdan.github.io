@@ -1,7 +1,7 @@
 ---
 band: work
 key: STACK
-freq: 95.4
+freq: 95.0
 title: Laravel and React, in Elancer
 layout: list
 image: ../../../assets/stations/work/stack/logos.png
@@ -37,5 +37,4 @@ facts:
     href: https://github.com/ahmedMhamdan/Elancer/tree/main/tests/Feature
 actions:
   - { label: Source, href: 'https://github.com/ahmedMhamdan/Elancer' }
-placeholder: true # Ahmed to approve the words
 ---

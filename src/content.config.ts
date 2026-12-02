@@ -12,7 +12,8 @@ import { BAND_IDS, bandRange } from './lib/dial';
 //   poem     poem title + verse (the Markdown body)
 //   contact  heading + one large link row per way to reach Ahmed (facts)
 //   story    heading, lede and chapters along a signal line: a year in LED cells, a label, text, a photo
-export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact', 'story', 'covers'] as const;
+//   projects heading, lede and pieces of work side by side (projects): status, title, text, facts, a link
+export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'poem', 'contact', 'story', 'covers', 'projects'] as const;
 
 // One Markdown file per station: src/content/stations/<band>/<slug>.md
 // The entry id (e.g. "me/about") is also the page URL (/me/about/). A band with one station may serve it at
@@ -31,6 +32,7 @@ const stations = defineCollection({
         kicker: z.string().optional(),
         /** ME band only: the words the LED wall scrolls while the station is tuned (default: the site name). */
         wall: z.string().max(40).optional(),
+        // Words may be links: "[hire me](contact)" tunes to a station, any other target opens a new tab.
         lede: z.string().optional(),
         // Small amber tag after the heading, for example "DRAFT LIST".
         tag: z.string().optional(),
@@ -74,6 +76,22 @@ const stations = defineCollection({
             }),
           )
           .default([]),
+        // Pieces of work for the projects layout, side by side when there is room. `done` lights the status
+        // dot (finished); without it the dot is hollow (in progress). The link opens a new tab.
+        projects: z
+          .array(
+            z.object({
+              status: z.string(),
+              done: z.boolean().default(false),
+              title: z.string(),
+              /** A long formal title, under the short one. */
+              formal: z.string().optional(),
+              text: z.string(),
+              facts: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+              link: z.object({ label: z.string(), href: z.string() }).optional(),
+            }),
+          )
+          .default([]),
         // Photos for the gallery layout, pictures for the covers layout, or the screenshots under a case
         // study's image. An entry without an image is a marked empty frame.
         gallery: z
@@ -107,6 +125,9 @@ const stations = defineCollection({
         });
         if (s.layout === 'covers' && !s.gallery.length) {
           ctx.addIssue({ code: 'custom', message: 'the covers layout needs pictures in gallery.' });
+        }
+        if (s.layout === 'projects' && !s.projects.length) {
+          ctx.addIssue({ code: 'custom', message: 'the projects layout needs projects.' });
         }
         if (s.layout === 'story' && !s.chapters.length) {
           ctx.addIssue({ code: 'custom', message: 'the story layout needs chapters.' });

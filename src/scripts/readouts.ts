@@ -1,12 +1,13 @@
 // Everything on the radio that reads the signal: the LCD (frequency, station key, TUNED and AFC
 // lamps, 10-bar meter), the knob's rotation and slider value, the antenna's spring and tip, the
 // stage head over the wall, and the LCD's text for screen readers. Also the speaker cone, which
-// pulses with the music (FR-10), and the volume in the LCD's key cells while it turns. DOM is touched
-// only on change.
-import { BANDS, TUNING, type StationInfo } from '../lib/dial';
+// pulses with the music (FR-10), and the volume in the LCD's key cells while it turns. At the end of the dial
+// the radio reads as tuned, with GOODBYE in the key cells. DOM is touched only on change.
+import { BANDS, END, TUNING, type StationInfo } from '../lib/dial';
 import {
   FRAME_MS,
   antennaAngle,
+  atEnd,
   freqCells,
   isLocked,
   keyCells,
@@ -48,7 +49,7 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
   let keyText = '';
   let keyAt = -Infinity;
   let showingVolume = false;
-  let locked: StationInfo | null | undefined;
+  let locked: StationInfo | 'end' | null | undefined;
   let valueText = '';
   let spring: Spring = { a: 0, v: 0 };
   let springTime = 0;
@@ -57,9 +58,11 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
   let coneScale = 1;
 
   const tunedText = (st: StationInfo) => `${st.freq.toFixed(1)} ${ui.mhz}, ${st.name}`;
+  const endText = `${END.toFixed(1)} ${ui.mhz}, ${ui.endOfDial}`;
 
   return function render(dt: number, now: number): boolean {
-    const searching = !s.locked && !s.reduceMotion;
+    const on = !!s.locked || s.end;
+    const searching = !on && !s.reduceMotion;
 
     const f = freqCells(s.f);
     if (f !== shownF) {
@@ -72,34 +75,42 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
 
     // The slider reports where the user set it (the target), not every step of the glide.
     const near = nearest(s.stations, s.target);
-    const vt = isLocked(Math.abs(near.freq - s.target)) ? tunedText(near) : `${s.target.toFixed(1)} ${ui.mhz}`;
+    const vt = atEnd(s.target)
+      ? endText
+      : isLocked(Math.abs(near.freq - s.target))
+        ? tunedText(near)
+        : `${s.target.toFixed(1)} ${ui.mhz}`;
     if (vt !== valueText) {
       valueText = vt;
       knob.setAttribute('aria-valuenow', s.target.toFixed(1));
       knob.setAttribute('aria-valuetext', vt);
     }
 
-    tuned.classList.toggle('on', !!s.locked);
-    dockLamp?.classList.toggle('on', !!s.locked);
+    tuned.classList.toggle('on', on);
+    dockLamp?.classList.toggle('on', on);
     afc.classList.toggle('on', s.afc);
 
-    const n = meterBars(s.strength, !!s.locked, s.reduceMotion ? 0 : Math.random());
+    const n = meterBars(s.end ? 1 : s.strength, on, s.reduceMotion ? 0 : Math.random());
     if (n !== lit) {
       lit = n;
       bars.forEach((el, i) => el.classList.toggle('on', i < n));
     }
 
-    const lockChanged = s.locked !== locked;
+    const signal = s.end ? 'end' : s.locked;
+    const lockChanged = signal !== locked;
     if (lockChanged) {
-      locked = s.locked;
-      antenna.classList.toggle('rx', !!locked);
-      lcdText.textContent = locked
-        ? `${ui.tunedTo} ${locked.freq.toFixed(1)} ${ui.mhz}: ${locked.name}`
-        : ui.searchingText;
+      locked = signal;
+      antenna.classList.toggle('rx', on);
+      lcdText.textContent =
+        locked === 'end'
+          ? `${ui.tunedTo} ${endText}`
+          : locked
+            ? `${ui.tunedTo} ${locked.freq.toFixed(1)} ${ui.mhz}: ${locked.name}`
+            : ui.searchingText;
       if (locked) {
         const b = document.createElement('b');
-        b.textContent = `${BANDS[locked.row].label} · ${locked.key}`;
-        stagehead.replaceChildren(b, ` · ${locked.freq.toFixed(1)} ${ui.mhz}`);
+        b.textContent = locked === 'end' ? ui.endKicker : `${BANDS[locked.row].label} · ${locked.key}`;
+        stagehead.replaceChildren(b, ` · ${(locked === 'end' ? END : locked.freq).toFixed(1)} ${ui.mhz}`);
       } else stagehead.textContent = ui.searching;
     }
 
@@ -112,7 +123,9 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
       const k = keyCells(
         volume
           ? volumeReadout(s.audio.volume)
-          : keyReadout(s.near.key, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random),
+          : s.end
+            ? ui.endKey
+            : keyReadout(s.near.key, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random),
       );
       if (k !== keyText) {
         alpha.textContent = keyText = k;

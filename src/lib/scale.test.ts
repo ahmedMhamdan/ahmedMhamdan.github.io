@@ -1,8 +1,8 @@
 // Unit tests for the dial scale geometry. Run: npm test.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { HI, LO, rowOf } from './dial.ts';
-import { H, W, freqAtPoint, markAt, needleX } from './scale.ts';
+import { END, HI, LO, rowOf } from './dial.ts';
+import { H, W, endArrow, freqAtPoint, markAt, needleX } from './scale.ts';
 
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
@@ -21,6 +21,11 @@ describe('scale', () => {
     const hit = freqAtPoint(m.x + 2.5, m.y + 3);
     assert.equal(hit.row, 1);
     close(hit.freq, 92.9, 1e-2);
+  });
+  it('puts the end arrow past the last row, where a press reads as the end of the dial', () => {
+    const [x, y] = endArrow().slice(1).split(/[ L]/).map(Number);
+    assert.ok(x > needleX(END) && x + 5 < W, 'beside the needle at the end, inside the window');
+    assert.deepEqual(freqAtPoint(x + 2.5, y + 3), { row: 4, freq: END });
   });
   it('clamps points outside the scale to the nearest row and track end', () => {
     assert.deepEqual(freqAtPoint(-50, -50), { row: 0, freq: LO });

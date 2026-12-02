@@ -1,7 +1,8 @@
 // The content panel (FR-06) and the page around it (FR-05).
 // On lock: the station's panel swaps in from its <template>, its rows slide in one after another, its
 // [data-decode] text resolves out of random characters and its images resolve from big pixels. Between
-// stations: static over the panel, then the idle panel. When the dial settles: URL, title and announcement.
+// stations: static over the panel, then the idle panel. At the end of the dial, past the last station: the
+// goodbye's words, clear of static. When the dial settles: URL, title and announcement.
 // Power-on (main.ts): the panel's rows stay hidden (global.css) until the first lock, then glitch in, and
 // the kicker and the heading decode too.
 // Reduced motion: the panel swaps at once, with no slide, decode, pixel resolve or moving static.
@@ -12,6 +13,7 @@ import { ui } from '../lib/ui';
 import { need, type RadioState } from './state';
 
 const IDLE = 'idle';
+const END = 'end';
 const DECODE_MS = 600;
 const GLYPHS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const RESOLVE_STEPS = [40, 26, 16, 10, 6, 3]; // block sizes in px, 95 ms apart
@@ -54,6 +56,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   let shown = s.booting ? '' : s.current.id;
   if (!s.booting) root.dataset.tuned = '';
   let current: StationInfo = s.current;
+  let end = false;
   let decodes: Decode[] = [];
   let opacity = 0;
   const ctx = canvas.getContext('2d');
@@ -132,14 +135,22 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     const animate = !s.reduceMotion;
     if (s.locked) {
       if (shown !== s.locked.id) show(s.locked.id, now, animate);
+    } else if (s.end) {
+      if (shown !== END) show(END, now, animate);
     } else if (s.strength < 0.15 && shown !== IDLE && !s.booting) show(IDLE, now, false);
     if (decodes.length) decode(now);
 
     // Static: reddish noise, stronger the weaker the signal; still with reduced motion.
-    const op = s.locked ? 0 : Math.min(0.9, (1 - s.strength) * 0.95);
+    const op = s.locked || s.end ? 0 : Math.min(0.9, (1 - s.strength) * 0.95);
     const changed = op !== opacity;
     if (changed) canvas.style.opacity = (opacity = op).toFixed(2);
     if (op > 0.02 && (animate || changed)) drawStatic();
+
+    // At the end of the dial: say goodbye once (the knob, when it has focus, says it in its value text).
+    if (s.end !== end) {
+      end = s.end;
+      if (end && !document.activeElement?.matches('[data-knob]')) status.textContent = `${ui.endOfDial}. ${ui.goodbye}`;
+    }
 
     if (s.current !== current) {
       current = s.current;

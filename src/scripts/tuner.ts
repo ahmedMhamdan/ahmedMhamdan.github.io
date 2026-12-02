@@ -3,13 +3,15 @@
 // a tap on the track tunes to the nearest station in that row), wheel on the dial window and knob,
 // keys 1–5 and ← →, the knob as a slider, every station link (band keys, marks, preset keys, seek,
 // panel actions), and the browser's back and forward buttons. Numbers: docs/design/direction.md,
-// "Tuning model".
-import { HI, LO, TUNING, clampFreq, rowOf } from '../lib/dial';
+// "Tuning model". The end of the dial (the arrow past the last station) tunes and locks like a station.
+import { BANDS, END, HI, LO, TUNING, clampFreq, rowOf } from '../lib/dial';
 import { H, W, freqAtPoint } from '../lib/scale';
 import {
   afcGliding,
   afcPending,
   afcPull,
+  afcTarget,
+  atEnd,
   ease,
   isLocked,
   nearest,
@@ -126,9 +128,11 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
       }
       if ((e.target as Element).closest('a')) return;
       const { row, freq } = pointAt(e);
-      let best: (typeof stations)[number] | undefined;
-      for (const st of stations) if (st.row === row && (!best || Math.abs(st.freq - freq) < Math.abs(best.freq - freq))) best = st;
-      if (best) tuneTo(best.freq);
+      let best: number | undefined;
+      for (const st of stations) if (st.row === row && (best === undefined || Math.abs(st.freq - freq) < Math.abs(best - freq))) best = st.freq;
+      // On the last row, the end of the dial is one more place to tune to (its arrow).
+      if (row === BANDS.length - 1) best = best === undefined ? END : afcTarget(best, freq);
+      if (best !== undefined) tuneTo(best);
     },
     true,
   );
@@ -143,7 +147,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
   knob.addEventListener('wheel', wheel, { passive: false });
 
   // The knob as a slider: arrows ±0.1 MHz on a 0.1 grid, Page Up/Down next/previous station,
-  // Home/End the first and last station.
+  // Home the first station, End the end of the dial (the slider's maximum: the goodbye).
   knob.addEventListener('keydown', (e) => {
     const step = (d: number) => tuneTo(Math.round((s.target + d) * 10) / 10);
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step(TUNING.keyStep);
@@ -151,7 +155,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
     else if (e.key === 'PageUp') seek(1);
     else if (e.key === 'PageDown') seek(-1);
     else if (e.key === 'Home') tuneTo(stations[0].freq);
-    else if (e.key === 'End') tuneTo(stations[stations.length - 1].freq);
+    else if (e.key === 'End') tuneTo(END);
     else return;
     e.preventDefault();
   });
@@ -198,17 +202,22 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
     if (!s.dragging) s.f = s.reduceMotion ? s.target : ease(s.f, s.target, dt);
 
     const near = nearest(stations, s.f);
-    const afc = { f: s.f, target: s.target, dragging: s.dragging, restMs: now - s.lastMove, near: near.freq };
+    // AFC pulls onto the nearest station, or onto the end of the dial when that is nearer.
+    const to = afcTarget(near.freq, s.f);
+    const afc = { f: s.f, target: s.target, dragging: s.dragging, restMs: now - s.lastMove, near: to };
     const pull = afcPull(afc);
     if (pull !== null) s.target = pull;
-    s.afc = pull !== null || afcGliding(s.f, s.target, near.freq);
+    s.afc = pull !== null || afcGliding(s.f, s.target, to);
 
     const wasLocked = s.locked;
+    const wasEnd = s.end;
     s.near = near;
     s.dist = Math.abs(near.freq - s.f);
     s.strength = strengthAt(s.dist);
     s.locked = isLocked(s.dist) ? near : null;
-    if (s.dragging && s.locked && s.locked !== wasLocked && 'vibrate' in navigator) navigator.vibrate(LOCK_BUZZ_MS);
+    s.end = atEnd(s.f);
+    const arrived = (s.locked && s.locked !== wasLocked) || (s.end && !wasEnd);
+    if (s.dragging && arrived && 'vibrate' in navigator) navigator.vibrate(LOCK_BUZZ_MS);
     s.row = rowOf(s.f);
     s.df = s.f - prevF;
     // Settled on a station: it becomes the page (URL, title, announcement), and any power-on is over.

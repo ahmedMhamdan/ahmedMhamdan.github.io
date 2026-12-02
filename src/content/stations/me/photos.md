@@ -1,7 +1,7 @@
 ---
 band: me
 key: PHOTOS
-freq: 90.1
+freq: 90.0
 title: Photos
 layout: gallery
 kicker: ME · PHOTOS

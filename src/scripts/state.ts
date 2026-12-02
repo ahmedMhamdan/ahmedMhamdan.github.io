@@ -39,6 +39,8 @@ export interface RadioState {
   strength: number;
   /** Station inside the lock window this frame, or null between stations. */
   locked: StationInfo | null;
+  /** The dial is locked on the end of the dial (src/lib/dial.ts, END), past the last station: the goodbye. */
+  end: boolean;
   /** AFC lamp. */
   afc: boolean;
   /** Band row under the needle, 0–4. */
@@ -71,6 +73,7 @@ export function createState(stations: StationInfo[], currentId: string, reduceMo
     dist: 0,
     strength: 1,
     locked: current,
+    end: false,
     afc: false,
     row: current.row,
     df: 0,

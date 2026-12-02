@@ -44,10 +44,18 @@ export const ui = {
   contactHeading: 'Reply on this frequency',
   // A link out of the site opens a new tab, so the radio and the music keep playing.
   newTab: 'opens in a new tab',
-  // The end of the dial (CONTACT): the line under the ways to reach Ahmed, and the same words on the LED
-  // wall after the goodbye eyes (src/scripts/wall.ts), in two parts.
+  // The line under the ways to reach Ahmed (CONTACT), and the same words on the LED wall after the goodbye
+  // eyes at the end of the dial (src/scripts/wall.ts), in two parts.
   goodbye: 'Thanks for tuning in. Hope to see you again.',
   goodbyeWall: ['THANKS FOR TUNING IN', 'HOPE TO SEE YOU AGAIN'],
+  // The end of the dial, past the last station (src/lib/dial.ts, END): its panel, the LCD's key cells, the
+  // stage head, and what screen readers hear.
+  endKicker: 'END OF THE DIAL',
+  endHeading: 'Thanks for tuning in',
+  endText: 'Hope to see you again.',
+  // DSEG14 draws D and B poorly (GOODBYE reads "GOOJ8YE"), so the LCD says SEE YOU.
+  endKey: 'SEE YOU',
+  endOfDial: 'End of the dial',
   // Music player (shown only when src/data/tracks.ts lists a track) and the volume (the speaker, or a row
   // of LEDs in the song list on phones).
   listen: 'What I listen to',

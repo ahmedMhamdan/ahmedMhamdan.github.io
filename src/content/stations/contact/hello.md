@@ -3,8 +3,8 @@
 # for publication on 2026-12-01.
 slug: contact
 band: contact
-key: HELLO
-freq: 106.3
+key: REACH ME
+freq: 106.0
 title: Contact
 layout: contact
 kicker: CONTACT

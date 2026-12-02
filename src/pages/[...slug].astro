@@ -1,6 +1,6 @@
 ---
 import RadioLayout from '../layouts/RadioLayout.astro';
-import { getStations, HOME_ID, pageTitle } from '../lib/stations';
+import { getStations, HOME_ID, pageTitle, plainLede } from '../lib/stations';
 
 // One real, static HTML page per station: /work/elancer/, /poetry/, /contact/, ...
 // The home station (me/about) lives at "/" instead.
@@ -17,7 +17,7 @@ const { data } = station;
 
 <RadioLayout
   title={pageTitle(station)}
-  description={data.lede ?? `${data.kicker ?? data.band} · Ahmed Hamdan, cybersecurity graduate and full-stack developer.`}
+  description={data.lede ? plainLede(data.lede) : `${data.kicker ?? data.band} · Ahmed Hamdan, cybersecurity graduate and full-stack developer.`}
   station={station}
   stations={stations}
 />

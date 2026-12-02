@@ -1,12 +1,14 @@
 ---
-// covers: heading, lede and actions, then pictures shown whole, never cropped (a cover's lettering runs to
-// its edges), in rows of one height that fill the width: each picture grows by its own aspect ratio. A press
-// opens one large, as photos do, with its caption (the poem's title) under it.
+// covers: heading, lede (Poetry & Writing's calls to action are linked words in it) and actions, then pictures
+// shown whole, never cropped (a cover's lettering runs to its edges), in rows of one height that fill the
+// width: each picture grows by its own aspect ratio. A press opens one large, as photos do, with its caption
+// (the poem's title) under it.
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
 import Actions from './Actions.astro';
 import PanelHead from './PanelHead.astro';
 import Pic from './Pic.astro';
+import Lede from './Lede.astro';
 
 interface Props {
   station: Station;
@@ -22,7 +24,7 @@ const ratio = (g: (typeof data.gallery)[number]) => (g.image ? g.image.width / g
 ---
 
 <PanelHead station={station} />
-{data.lede && <p class="lede" data-decode>{data.lede}</p>}
+{data.lede && <Lede text={data.lede} />}
 <Actions actions={data.actions} />
 {station.body?.trim() && <div class="txt"><Content /></div>}
 <ul class="covers">

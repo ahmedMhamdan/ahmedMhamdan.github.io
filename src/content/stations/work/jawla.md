@@ -1,7 +1,7 @@
 ---
 band: work
 key: JAWLA
-freq: 94.1
+freq: 94.0
 title: Jawla
 layout: case
 kicker: WORK · JAWLA
@@ -23,7 +23,6 @@ facts:
   - { label: Status, value: Live }
 actions:
   - { label: Play a round, href: 'https://jawla-h6nk.onrender.com/', primary: true }
-placeholder: true # Ahmed to approve the words and confirm the stack and the status
 ---
 
 Jawla means "round" in Arabic. Two teams share one screen and take turns picking questions from a board of categories, worth 200, 400 and 600 points, and the board keeps the score. It's my startup, and I'm building it with a friend.

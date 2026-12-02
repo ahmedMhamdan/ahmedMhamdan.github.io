@@ -1,5 +1,6 @@
-// The dial window and the keys around it: the needle, ticks and station marks on the SVG scale,
-// the lit band row, the pressed preset key, the locked station mark, and the seek links.
+// The dial window and the keys around it: the needle, ticks and station marks on the SVG scale (and the
+// arrow at the end of the dial), the lit band row, the pressed preset key, the locked station mark, and the
+// seek links.
 // The scale stays the SVG rendered with the page (src/lib/scale.ts); the script only moves it.
 import { BANDS, type StationInfo } from '../lib/dial';
 import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, needlePaths, needleX } from '../lib/scale';
@@ -16,6 +17,8 @@ export function createDial(radio: HTMLElement, s: RadioState) {
   const marks = byId<SVGRectElement>('[data-mark]', 'data-mark');
   const links = byId<HTMLAnchorElement>('[data-station]', 'data-station');
   const needle = need<SVGGElement>(radio, '[data-needle]');
+  const arrow = need<SVGPathElement>(radio, '[data-end]');
+  const lastRow = BANDS.length - 1;
   const [needleOut, needleIn] = [...needle.children];
   const needles = BANDS.map((_, i) => needlePaths(i));
   // The radio's seek links and the docked LCD's (phones).
@@ -26,6 +29,7 @@ export function createDial(radio: HTMLElement, s: RadioState) {
   let row = -1;
   let x = NaN;
   let locked: StationInfo | null | undefined;
+  let end: boolean | undefined;
   let current: StationInfo | undefined;
 
   return function render(): boolean {
@@ -43,6 +47,11 @@ export function createDial(radio: HTMLElement, s: RadioState) {
     if (nx !== x) {
       x = nx;
       needle.setAttribute('transform', `translate(${nx} 0)`);
+    }
+
+    if (rowChanged || s.end !== end) {
+      end = s.end;
+      arrow.style.fill = end ? MARK_LOCK : row === lastRow ? MARK_ON : MARK_OFF;
     }
 
     if (rowChanged || s.locked !== locked) {

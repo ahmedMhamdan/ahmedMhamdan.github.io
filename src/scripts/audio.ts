@@ -55,7 +55,7 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
   let wave = new Uint8Array(0);
   const sent: Partial<Record<Key, number>> = {};
   let speed = 0; // MHz per 60 Hz frame, smoothed
-  let locked = s.locked;
+  let locked: RadioState['locked'] | 'end' = s.locked;
 
   function build(ctx: AudioContext) {
     const volume = ctx.createGain();
@@ -144,7 +144,7 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
         if (!AC) return;
         ac = new AC();
         build(ac);
-        locked = s.locked;
+        locked = s.end ? 'end' : s.locked;
         a.ready = true;
       }
       wakeContext();
@@ -189,16 +189,18 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
       speed = speed * keep + (dt > 0 ? (Math.abs(s.df) * FRAME_MS) / dt : 0) * (1 - keep);
       if (speed < 1e-5) speed = 0;
 
-      if (s.locked !== locked) {
-        locked = s.locked;
+      // The end of the dial sounds like a station: the lock click, and the music clean.
+      const signal = s.end ? 'end' : s.locked;
+      if (signal !== locked) {
+        locked = signal;
         if (locked && a.fx && ac.state === 'running') click(ac);
       }
 
       const t = ac.currentTime;
       const targets = soundTargets({
-        strength: s.strength,
-        dist: s.dist,
-        locked: !!s.locked,
+        strength: s.end ? 1 : s.strength,
+        dist: s.end ? 0 : s.dist,
+        locked: !!signal,
         moving: movingFrom(speed),
         fx: a.fx,
       });

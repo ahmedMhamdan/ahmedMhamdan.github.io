@@ -1,7 +1,7 @@
 ---
 band: work
 key: ELANCER
-freq: 92.7
+freq: 93.0
 title: Elancer
 layout: case
 kicker: WORK · ELANCER
@@ -25,7 +25,6 @@ facts:
 actions:
   - { label: Try the demo, href: 'https://elancer.onrender.com/login', primary: true }
   - { label: Source, href: 'https://github.com/ahmedMhamdan/Elancer' }
-placeholder: true # Ahmed to approve the words
 ---
 
 Clients post projects and freelancers send proposals. The two sides talk in messages, the client hires, and the contract is paid through the site. Every page works in English and Arabic, right to left included, in light and dark. The demo lets you try all of it as a client, a freelancer or an admin, with sample data and a test payment provider.

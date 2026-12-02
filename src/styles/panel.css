@@ -33,6 +33,18 @@
   color: var(--text);
   text-underline-offset: 3px;
 }
+/* Linked words (a lede's calls to action, a project's link): in the LED colour, underlined, never buttons
+   (Ahmed, 2026-12-02). Each song's colour is AA as text on the panel (src/data/tracks.ts). */
+.view a.inl {
+  color: var(--lit);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.view a.inl:hover {
+  color: var(--text);
+}
 
 /* about: facts list */
 .view .facts {
@@ -97,6 +109,7 @@
 /* Out of the site, in a new tab: a small arrow after the words (drawn, so screen readers skip it; they hear
    "opens in a new tab"). STACK's rows carry it after their label. */
 .view .act.out::after,
+.view a.inl.out::after,
 .view .list a > span:last-child::after {
   content: '';
   flex: none;
@@ -107,6 +120,11 @@
     center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6H7.6V3.4L1.5 9.5.5 8.5 6.6 2.4H3z'/%3E%3C/svg%3E")
     center / contain no-repeat;
+}
+.view a.inl.out::after {
+  display: inline-block;
+  margin-inline-start: 6px;
+  vertical-align: 0.05em;
 }
 .view .act[disabled] {
   opacity: 0.55;
@@ -261,6 +279,78 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   width: 190px;
+}
+
+/* projects: pieces of work side by side, each under a rule, its status by a dot: lit when finished,
+   hollow while in progress (as STORY's NEXT). One column in a narrow panel. */
+.view .projects {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 26px 40px;
+  margin-top: 14px;
+  max-width: 1100px;
+}
+.view .projects > li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.view .projects .status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+.view .projects .status::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--lit);
+}
+.view .projects .status.done::before {
+  background: var(--lit);
+}
+.view .projects h2 {
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  color: var(--text);
+  text-wrap: balance;
+}
+.view .projects .formal {
+  font-style: italic;
+  font-weight: 300;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--label);
+}
+.view .projects .ptxt {
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: #d8ccc5;
+  max-width: 62ch;
+}
+.view .projects .pfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 30px;
+  margin-top: 4px;
+}
+.view .projects .meta {
+  margin-top: 0;
+}
+.view .projects .more {
+  font-size: 1.1rem;
+  line-height: 1.6;
 }
 
 /* case: the picture, with its screenshots in a row under it, beside the words (also list with a logo) */
@@ -465,6 +555,10 @@
 .view .idle .big {
   margin: 0;
   color: var(--quiet);
+}
+/* The end of the dial: the same plate, with the goodbye's words in the text colour. */
+.view .end .big {
+  color: var(--text);
 }
 
 /* Tuner motion (src/scripts/panel.ts). After a panel swap its rows (the kicker, the heading, the lede, the

@@ -1,7 +1,7 @@
 ---
 band: me
 key: STORY
-freq: 91.4
+freq: 91.0
 title: Where I come from, where I'm going
 layout: story
 kicker: ME · STORY
@@ -13,7 +13,7 @@ chapters:
     text: I grew up in Gaza, and it's still home. Power cuts are part of life here, so I save my work often and plan around them.
   - when: '2021'
     title: Cybersecurity at UCAS
-    text: 'I started studying cybersecurity at UCAS, the University College of Applied Sciences in Gaza. Ethical hacking, wireless security and digital forensics taught me to look at a system the way an attacker would. With my team I researched AI-assisted detection of SQL injection and XSS. I''ve graduated, and our graduation project is finished: “Hybrid Fusion of Rule-Based and Machine-Learning Checks for Poisoning-Resilient Updates of an SSF-Based Continual-Learning Network Intrusion Detection System, with LLM-Generated SOC Report”.'
+    text: 'I started studying cybersecurity at UCAS, the University College of Applied Sciences in Gaza. Ethical hacking, wireless security and digital forensics taught me to look at a system the way an attacker would. With my team I wrote a systematic review of AI-assisted SQL injection and XSS detection. Our graduation project is in progress: “Hybrid Fusion of Rule-Based and Machine-Learning Checks for Poisoning-Resilient Updates of an SSF-Based Continual-Learning Network Intrusion Detection System, with LLM-Generated SOC Reports”.'
     image: ../../../assets/stations/me/photos/ucas-2021.jpg
     alt: Ahmed in a black face mask and round glasses, looking to the side, in a hall full of people on red chairs.
   - when: '2023'

@@ -10,7 +10,7 @@ export const HOME_ID = 'me/about';
 
 export const stationPath = (id: string) => (id === HOME_ID ? '/' : `/${id}/`);
 
-/** All stations in dial order (low to high frequency). Fails the build on bad spacing or broken action targets. */
+/** All stations in dial order (low to high frequency). Fails the build on bad spacing or broken action and link targets. */
 export async function getStations(): Promise<Station[]> {
   const stations = assertSpacing(await getCollection('stations'));
   const ids = new Set(stations.map((s) => s.id));
@@ -18,9 +18,33 @@ export async function getStations(): Promise<Station[]> {
     for (const a of s.data.actions) {
       if (a.to && !ids.has(a.to)) throw new Error(`Station "${s.id}": action "${a.label}" points to unknown station "${a.to}".`);
     }
+    for (const p of ledeParts(s.data.lede ?? '')) {
+      if (p.to && !p.to.includes('/') && !p.to.includes(':') && !ids.has(p.to))
+        throw new Error(`Station "${s.id}": the lede links "${p.text}" to unknown station "${p.to}".`);
+    }
   }
   return stations;
 }
+
+// A lede may link some of its words, Markdown style: "[hire me](contact)" tunes to a station (by its id),
+// "[the study](/papers/x.pdf)" or "[x](https://...)" opens in a new tab, so the radio keeps playing.
+const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+/** A lede as plain text and links, in order. */
+export function ledeParts(lede: string): { text: string; to?: string }[] {
+  const parts: { text: string; to?: string }[] = [];
+  let at = 0;
+  for (const m of lede.matchAll(LINK)) {
+    if (m.index > at) parts.push({ text: lede.slice(at, m.index) });
+    parts.push({ text: m[1], to: m[2] });
+    at = m.index + m[0].length;
+  }
+  if (at < lede.length) parts.push({ text: lede.slice(at) });
+  return parts;
+}
+
+/** A lede without its link marks, for the page's description. */
+export const plainLede = (lede: string) => lede.replace(LINK, '$1');
 
 export const bandLabel = (band: BandId) => BANDS.find((b) => b.id === band)!.label;
 

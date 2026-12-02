@@ -9,6 +9,7 @@ import type { Station } from '../lib/stations';
 import Actions from './Actions.astro';
 import PanelHead from './PanelHead.astro';
 import Pic from './Pic.astro';
+import Lede from './Lede.astro';
 
 interface Props {
   station: Station;
@@ -45,7 +46,7 @@ const media = Boolean(data.image || data.imagePending);
   }
   <div class="words">
     <PanelHead station={station} />
-    {data.lede && <p class="lede" data-decode>{data.lede}</p>}
+    {data.lede && <Lede text={data.lede} />}
     <Actions actions={data.actions} />
     {station.body?.trim() && <div class="txt"><Content /></div>}
     {

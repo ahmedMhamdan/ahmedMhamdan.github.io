@@ -44,6 +44,16 @@ export function markAt(freq: number) {
 }
 
 /**
+ * The end of the dial (src/lib/dial.ts, END): a small arrow just past the end of the last row's track, level
+ * with the station marks, pointing on. The needle there stands at its base.
+ */
+export function endArrow(): string {
+  const x = TRACK_X + TRACK_W + 3;
+  const y = baseline(BANDS.length - 1) - 19;
+  return `M${n2(x)} ${n2(y - 0.5)}L${n2(x + 5)} ${n2(y + 3)}L${n2(x)} ${n2(y + 6.5)}z`;
+}
+
+/**
  * The frequency under a point of the scale (viewBox units), for drag-to-tune on the dial window:
  * the band row under the point, and the place along that row's track. Points outside the scale
  * clamp to the nearest row and the ends of its track.

@@ -1,0 +1,32 @@
+---
+// A panel's lede. Words marked as links ("[hire me](contact)", src/lib/stations.ts) are links in the LED
+// colour: to a station they tune the radio; anywhere else they open a new tab (marked ↗, said to screen
+// readers). A lede without links decodes out of static on a lock (panel.ts); one with links stays still.
+import { ledeParts, stationPath } from '../lib/stations';
+import { ui } from '../lib/ui';
+
+interface Props {
+  text: string;
+}
+
+const parts = ledeParts(Astro.props.text);
+const linked = parts.some((p) => p.to);
+const station = (to: string) => !to.includes('/') && !to.includes(':');
+---
+
+<p class="lede" {...linked ? {} : { 'data-decode': '' }}>
+  {
+    parts.map((p) =>
+      !p.to ? (
+        p.text
+      ) : station(p.to) ? (
+        <a class="inl" href={stationPath(p.to)}>{p.text}</a>
+      ) : (
+        <a class="inl out" href={p.to} target="_blank" rel="noopener">
+          {p.text}
+          <span class="sr-only"> ({ui.newTab})</span>
+        </a>
+      ),
+    )
+  }
+</p>

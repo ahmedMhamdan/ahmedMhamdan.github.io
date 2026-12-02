@@ -55,6 +55,16 @@ const others = stations.filter((s) => s.id !== station.id);
       </div>
     </div>
   </template>
+  {/* The end of the dial, past the last station (src/lib/dial.ts, END): the goodbye the LED wall plays, in words. */}
+  <template data-panel="end">
+    <div class="idle end">
+      <div class="osd">
+        <p class="k" data-decode>{ui.endKicker}</p>
+        <h1 id="station-title" class="big" data-decode>{ui.endHeading}</h1>
+        <p class="txt" data-decode>{ui.endText}</p>
+      </div>
+    </div>
+  </template>
 </main>
 
 <style>

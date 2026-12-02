@@ -3,7 +3,7 @@
 // tuned and locked to the current station. Works without JavaScript: band keys, station marks,
 // preset keys and seek buttons are plain links. Ghost cells, scale and speaker are aria-hidden.
 import { BANDS, bandIndex, rowPosition } from '../lib/dial';
-import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, W, H, markAt, needlePaths, needleX, tickPath } from '../lib/scale';
+import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, W, H, endArrow, markAt, needlePaths, needleX, tickPath } from '../lib/scale';
 import { SOUND, VOLUME_DOTS, volumeAngle, volumeDot, volumeLit } from '../lib/sound';
 import { freqCells, keyCells, knobAngle } from '../lib/tuning';
 import {
@@ -101,6 +101,8 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
         <svg class="scale" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
           {ticks.map((t) => <path data-ticks d={t.d} style={`fill:${t.on ? TICK_ON : TICK_OFF}`} />)}
           {marks.map((m) => <rect data-mark={m.id} x={m.x} y={m.y} width="5" height="6" style={`fill:${m.fill}`} />)}
+          {/* The end of the dial, past the last station: tuned there, the LED wall says goodbye (src/lib/dial.ts, END). */}
+          <path data-end d={endArrow()} style={`fill:${activeRow === BANDS.length - 1 ? MARK_ON : MARK_OFF}`} />
           <g data-needle transform={`translate(${needleX(f)} 0)`}>
             <path d={needle.outRow} style="fill:var(--needle-out)" />
             <path d={needle.inRow} style="fill:var(--lit)" />

@@ -5,6 +5,12 @@ export const LO = 88; // MHz, left end of band 1
 export const HI = 108; // MHz, right end of band 5
 export const PER = 4; // MHz per band row
 
+/**
+ * The end of the dial (Ahmed, 2026-12-02): a small arrow at the end of the last row, past the last station.
+ * The tuner treats it like a station (AFC pulls onto it, and it locks), and there the LED wall says goodbye.
+ */
+export const END = HI;
+
 export const BANDS = [
   { id: 'me', label: 'ME' },
   { id: 'work', label: 'WORK' },
@@ -72,9 +78,13 @@ export const bandRange = (band: BandId) => {
 /** 0..1 position of a frequency along its band row. */
 export const rowPosition = (freq: number, band: BandId) => (freq - bandRange(band).lo) / PER;
 
-/** Throws at build time if two stations sit too close together. */
+/** Throws at build time if two stations sit too close together, or the last one too close to the end of the dial. */
 export function assertSpacing<T extends { id: string; data: { freq: number } }>(stations: T[]): T[] {
   const sorted = [...stations].sort((a, b) => a.data.freq - b.data.freq);
+  const last = sorted.at(-1);
+  if (last && END - last.data.freq < MIN_SPACING) {
+    throw new Error(`Station "${last.id}" is ${(END - last.data.freq).toFixed(2)} MHz from the end of the dial; minimum is ${MIN_SPACING} MHz.`);
+  }
   for (let i = 1; i < sorted.length; i++) {
     const gap = sorted[i].data.freq - sorted[i - 1].data.freq;
     if (gap < MIN_SPACING) {
