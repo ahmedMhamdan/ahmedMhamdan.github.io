@@ -449,6 +449,12 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Checks: `npm run check` 0 errors, 0 warnings, 0 hints; `npm test` 50/50; `npm run build` 10 pages; the client script 20.0 KB gzip.
   - The browser suites outside the repository, updated for the new frequencies, REACH ME and the end of the dial, pass: tuner 37/37, phone 34/34, tablet 28/28, zoom 18/18, a11y 28/28, right-to-left 85/85, the wall run (the conversation, the goodbye at the end and again on return), the sound run, a new end-of-dial run (a press on the arrow, AFC onto it, the reduced-motion goodbye), CSP 6/6, axe 0 violations on every page, on the player and at the end of the dial.
   - Ahmed approved the screenshots (1536×730 and 390×844), kept "cybersecurity graduate" in the tagline, confirmed his co-authors are fine with the PDF online, and asked to commit, push and deploy. RESEARCH keeps `placeholder: true` until he approves its words in so many words.
+  - Pushed to `main` at Ahmed's request: the PDF in its own commit (`6652153`), then the code with He's My Man's removal (`3bdb2ad`) and the docs (`aa3ab49`). CI passed on each.
+  - Deployed with allow_placeholders (run 46918223162 on `aa3ab49`): RESEARCH is the only station still a placeholder.
+  - Live check passed:
+    - The nine stations answer 200; the old station URLs and the 404 page answer 404. The client script is the same as the local build.
+    - The review's PDF is served at its full size (950,090 bytes, `application/pdf`); He's My Man is no longer served. RESEARCH carries both projects and the PDF link, CONTACT carries REACH ME, and every page carries the end-of-dial arrow.
+    - Against the live site: CSP 6/6 (the photo check needed a wait for the large copy to load over the network; with 600 ms it was not loaded yet, and there was no violation either way) and the end-of-dial run 4/4.
 
 ### Closure Checklist
 
