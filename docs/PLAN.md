@@ -420,6 +420,22 @@ If current code contradicts the plan or a material decision is missing, stop and
     - The 15 stations answer 200 and the 404 page 404, and the client script is the same as the local build.
     - The logos are served, and Elancer's buttons go to the demo and the source.
     - In Edge at 1536×730, a first visit gets the full power-up and a reload the short one, with no CSP violations.
+- **2026-12-01:** Ahmed asked for the changes below. Each one is talked through and shown before it is built; nothing is built yet.
+  - **Links out:** a button that links out (Try the demo, Source, Play a round) opens a new tab, so the radio and the music keep playing. To confirm.
+  - **The music's bars on the wall:** back to their earlier look (before 2026-11-27: solid amber bars up to 6 rows tall). The room comes from a smaller player, never from the panel.
+  - **STORY:** no photo on HOME (the cat stays in PHOTOS). 2021 adds that his team is now working on a second research project, for their graduation. The war chapter gets stronger, sadder words, which Ahmed approves before they ship.
+  - **PHOTOS:** the black-party photo comes out, leaving six.
+  - **LARAVEL and REACT:** the skill lists add little. What replaces them is still to agree.
+  - **SECURITY:** LAB NOTES comes out; RESEARCH stays.
+  - **POETRY becomes "Poetry & Writing":** one station, a gallery of 13 cover designs by Ahmed (no poem texts), with a call to action: buy him a coffee or hire him to read them. His originals are in the git-ignored `private/incoming/poetry/`. Each cover is pushed in its own commit (slow upload).
+  - **CONTACT becomes one station** (email, GitHub, LinkedIn on one page).
+  - **A goodbye on the wall** at the end of the dial: a pair of LED eyes, then a thank-you line. The trigger and the words are still to agree.
+  - **Three more songs**, each in its own commit: ADTurnUp, palace [no drums] (slowed + reverb); KatzPascale, SPILL YOUR TIME (Best Part Extended); Strawberry Guy, Without you [Instrumental] (Slowed). Their colours are still to agree.
+- **2026-12-01 to 2026-12-02:** Ahmed approved every point, gave the words for STORY and the goodbye, the email and LinkedIn to publish, and asked to build, commit, push and deploy for review (`docs/DECISIONS.md`, 2026-12-01).
+  - Built: links out open a new tab; the solid music bars (up to 6 rows) with a 52px desktop player; STORY's new 2021 and war words, no photo on HOME; six photos in rows of three; STACK 95.4 in place of LARAVEL and REACT, with JAWLA at 94.1; LAB NOTES removed; Poetry & Writing (COVERS 102.1 at `/poetry/`, the `covers` layout, 13 covers); Contact (HELLO 106.3 at `/contact/`); the goodbye on the wall; three more songs in mint, orchid and ice blue.
+  - Nine stations, ten pages. The old station URLs now answer 404.
+  - Checks: `npm run check` 0 errors, 0 warnings, 0 hints; `npm test` 46/46; `npm run build` 10 pages; the client script 18.6 KB gzip.
+  - The browser suites outside the repository were updated for the new stations and pass: tuner 36/36, phone 34/34 (one check, the panel's height hold after a seek from the dock, failed once on a cold first run and passed on the next two), tablet 28/28, zoom 18/18, a11y 28/28, right-to-left 85/85, the wall run (with the goodbye's first lock at Contact, then the Morse band), the sound run, CSP 6/6, axe 0 violations on every page and on the player.
 
 ### Closure Checklist
 

@@ -36,7 +36,7 @@ Node >= 22.23.4 (CI uses Node 24). The dev and preview servers bind to `127.0.0.
 ```
 src/
   content.config.ts        station collection schema (band, key, freq, title, ...) with build-time guards
-  content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/"
+  content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/)
   lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, tuning numbers) and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
@@ -51,7 +51,7 @@ src/
   scripts/readouts.ts      LCD (and the docked LCD, and VOLUME while it moves), lamps, meter, knob slider, antenna, stage head, speaker cone
   scripts/dock.ts          phones: the LCD docked at the top once the dial scrolls away, seek follow, the panel's height held between stations
   scripts/panel.ts         panel swap from <template>, decode, pixel resolve, static, idle, URL/title/announcement
-  scripts/wall.ts          LED wall: band animations, billboards, noise, ripples, music spectrum; one canvas pixel per dot, scaled and masked by CSS; its LED colour follows the song
+  scripts/wall.ts          LED wall: band animations, billboards, noise, ripples, music spectrum, the goodbye at the end of the dial; one canvas pixel per dot, scaled and masked by CSS; its LED colour follows the song
   scripts/ledfont.ts       the wall's 5×7 dot-matrix font (1×, or 2×/3× smoothed with Scale2x/Scale3x)
   scripts/audio.ts         Web Audio graph (music through the radio, its fader, static, whistle, lock click) and its per-frame tick; made when the music first plays
   scripts/player.ts        "What I listen to" playlist: tried at open, else started by the first click or tap, with its fades; play/pause, previous/next, the song list, marquee, time, DIAL FX, each song's colours, and the volume in the speaker (and the phone's row)
@@ -62,7 +62,7 @@ src/
   components/Radio.astro   the radio object at rest (LCD, dial scale SVG, links, speaker grille built at build time), its phone head unit and the docked LCD
   components/Program.astro LED wall (dot grid, canvas, mask), stage head, panel, footer hint and player
   components/Player.astro  music player markup and the song list (a popover), rendered only when tracks.ts lists a song
-  components/Panel*.astro  panel layouts: about, story, gallery, case, list, poem, contact (+ PanelHead, Pic, Actions)
+  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, contact, poem (unused) (+ PanelHead, Pic, Actions)
   pages/index.astro        home (ME · ABOUT)
   pages/[...slug].astro    every other station
   pages/404.astro          "NO SIGNAL"
@@ -85,8 +85,8 @@ Client modules load from one `<script>` in `RadioLayout.astro` (entry `src/scrip
 - English at launch. Keep text out of images and canvases so an Arabic (RTL) version can follow: use logical CSS properties (`margin-inline`, `inset-inline-start`) in new CSS.
 
 ### Privacy and safety (public repository)
-- Never commit audio files, unreleased photos, private notes, credentials or `.env` files. `public/audio/` and `*.mp3` are git-ignored on purpose; the exceptions are allowed by name in `.gitignore`: the excerpt Ahmed approved, `public/audio/lock-in.mp3`, and the seven full songs he chose on 2026-11-27 for the playlist, accepting the takedown risk (list in `docs/CONTENT.md`, "Music"). Any other music ships only after Ahmed confirms it. Push each song in its own commit (his upload is slow).
-- Never commit Ahmed's personal email address, phone number, student ID, or local machine paths. Contact details are added only when Ahmed confirms them.
+- Never commit audio files, unreleased photos, private notes, credentials or `.env` files. `public/audio/` and `*.mp3` are git-ignored on purpose; the exceptions are allowed by name in `.gitignore`: the excerpt Ahmed approved, `public/audio/lock-in.mp3`, and the ten full songs he chose on 2026-11-27 and 2026-12-01 for the playlist, accepting the takedown risk (list in `docs/CONTENT.md`, "Music"). Any other music ships only after Ahmed confirms it. Push each song in its own commit (his upload is slow).
+- Never commit Ahmed's phone number, student ID, or local machine paths. Contact details are added only when Ahmed confirms them: he confirmed the email address on the Contact station for publication (2026-12-01); do not use it anywhere else.
 - Lab write-ups only from labs on Ahmed's own machines; no coursework answers before their deadlines; nothing that targets third-party systems.
 - No analytics, trackers, third-party embeds, or external font/CDN requests. Self-host everything.
 

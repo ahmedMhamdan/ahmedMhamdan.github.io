@@ -2,6 +2,44 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-01: Links open a new tab; the music's bars back; STACK, Poetry & Writing and Contact as one station each; the goodbye; three more songs
+
+- **Context:** After seeing the WORK band live, Ahmed asked for a round of changes. They were talked through first (`docs/PLAN.md`, progress log, 2026-12-01), then he approved each point and asked to build, commit, push and deploy them for review. He sent his 13 poem cover designs and three more songs.
+- **Decision:**
+  1. **Links out open a new tab** (Try the demo, Source, Play a round, SEE THE WORK, STACK's code links, GitHub and LinkedIn on Contact), so the radio and the music keep playing. Each carries a small arrow and the hidden words "(opens in a new tab)". The email link opens the mail app as before.
+  2. **The music's bars on the wall** are solid again, as before 2026-11-27: one bar per column, `round(bin / 255 × rows)` tall, up to 6 rows (`min(6, max(2, floor(stage rows / 4)))`).
+     - The room comes from the player, never from the panel. On the desktop the player is 52px tall (was 76): play button 44px, marquee 16px, time 13px.
+     - The program's rows are `clamp(144px, 100dvh − 516px, 300px) | 1fr | ≥ 80px` (was `− 540px` and 104px). On Ahmed's 1536×730 window the stage grows from 190px to 214px and the panel keeps 436px.
+     - The stage head hides on desktop windows under 756px tall (was 780).
+  3. **STORY:** HOME has no photo (the cat stays in PHOTOS). 2021 ends with his graduation: the graduation project is finished, with its full title. The war chapter has Ahmed's own words: "When the war began in October 2023, the streets I grew up in started to disappear. I lost more than I'll write here. I kept studying through all of it. On the worst days, that was the only thing that still looked like a future."
+  4. **PHOTOS:** the black-party photo is out; six photos in rows of three (two in a panel under 600px).
+  5. **STACK 95.4 replaces LARAVEL and REACT.** Their skill lists said little. Each STACK row is something Ahmed built into Elancer: what it does, the tools behind it, and a link to that code on GitHub. Every row was checked against the Elancer repository on 2026-12-01. The Laravel and React logos stand side by side, in the panel and on the wall. STACK stays `placeholder: true` until Ahmed approves the words. JAWLA moves from 93.6 to 94.1 so the WORK row is evenly spaced (92.7, 94.1, 95.4).
+  6. **SECURITY:** LAB NOTES is out; RESEARCH 98.6 is the band's one station.
+  7. **POETRY becomes "Poetry & Writing":** one station, COVERS 102.1, served at `/poetry/`.
+     - It shows Ahmed's 13 cover designs only, in his order; the poems themselves are not online.
+     - The new `covers` layout shows each cover whole, never cropped, in rows of one height that fill the width. A press opens it large, with the poem's title as the caption.
+     - The call to action: "Hire me" and "Buy me a coffee". Both tune to Contact until he has a coffee page.
+     - Ahmed accepts the rights risk of the covers' artwork.
+     - On the dial the band's name stands on two lines, POETRY over WRITING; screen readers hear "POETRY & WRITING".
+  8. **CONTACT becomes one station,** HELLO 106.3, served at `/contact/`: email, GitHub and LinkedIn. The email address is published because Ahmed confirmed it for the contact page (2026-12-01). ABOUT's GET IN TOUCH tunes there.
+  9. **The goodbye at the end of the dial.** When the dial locks on the last station (Contact) after a lock on another one, the first time in a visit (`sessionStorage` `radio-goodbye`), the wall plays:
+     - a pair of LED eyes for 4.4 s: they open from a line, look left and right (and at the pointer if it moved lately), blink twice and smile;
+     - then "THANKS FOR TUNING IN" and "HOPE TO SEE YOU AGAIN", each held 2.4 s where it fits, or scrolled at 30 cells a second on a narrow strip;
+     - then the band's Morse.
+     The same words end the Contact panel as real text: "Thanks for tuning in. Hope to see you again." With reduced motion the eyes and the words are still frames.
+  10. **Three more songs** follow He's My Man: palace [no drums] (slowed + reverb) by ADTurnUp in mint, SPILL YOUR TIME (Best Part Extended) by KatzPascale in orchid, Without you [Instrumental] (Slowed) by Strawberry Guy in ice blue. Each is pushed in its own commit; Ahmed accepts the takedown risk, as for the first seven (`docs/CONTENT.md`, Music).
+  11. **Schema:** a station's frontmatter `slug` sets its URL (a band with one station is served at the band's path); `facts` rows may carry an `href`; a new `covers` layout needs a gallery.
+- **Rationale:**
+  - A new tab keeps the music and the dial where the visitor left them.
+  - STACK proves the skills with code a reader can open; the old lists only named them.
+  - One page each for Poetry & Writing and Contact: there is one thing to show in each.
+  - The goodbye ends the dial the way a radio would sign off, once a visit, so it never gets in the way.
+- **Choices made without asking** (Ahmed can change them): the dial keys COVERS and HELLO, STACK's title "Laravel and React, in Elancer", the URLs `/poetry/` and `/contact/`, the songs' colours (mint `#5ff0a8`, orchid `#f070e0`, ice blue `#8fd8ff`).
+- **Consequences:**
+  - Nine stations, ten pages with the 404. The old station URLs (`/work/laravel/`, `/work/react/`, `/security/lab-notes/`, `/poetry/poem-i|ii|iii/`, `/contact/email|github|linkedin/`) now answer 404.
+  - The client script is 18.6 KB gzip (budget 40).
+  - The browser suites outside the repository were updated for the new stations; the wall run now expects the goodbye on the first lock at Contact.
+
 ## 2026-11-30: ABOUT home again; the full power-up; the WORK band with Elancer, Jawla and the logos
 
 - **Context:** Ahmed asked to swap ABOUT and STORY back, said the site "starts with no animation", and asked for things to move in or glitch. He chose proposal 2 of three: the power-up, with a glitch at the lock. He sent screenshots of Elancer and of Jawla, his startup, and asked for Jawla in its own station beside Elancer. He asked for the demo links on the buttons and for the text to be drafted from his pictures. He sent the Laravel and React logos. Two of the pictures were dropped at his word: Jawla's editorial mockup, whose Arabic is garbled, and Elancer's empty projects page. On 2026-12-01 he did not like the logos on white and left the background to me.

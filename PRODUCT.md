@@ -27,8 +27,8 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 ## Operating Context
 
 - Visitors arrive from a CV link, LinkedIn, GitHub, or a shared message, on laptops during work hours and on phones.
-- Five bands (sections) with stations (pages): ME (Story, Photos, About), WORK (Elancer, Laravel, React), SECURITY (Lab notes, Research; light, Ahmed picks the items later), POETRY (each poem a designed piece), CONTACT (Email, GitHub, LinkedIn).
-- Music: a "What I listen to" playlist, bottom-right: the original track, then seven songs Ahmed chose, each turning the site its own colour while it plays (built 2026-11-27). It is tried as the site opens; where the browser refuses, the visitor's first click or tap starts it. It fades in from silence, at 40% volume at first; the speaker is the volume knob. The music plays through the radio: clean when tuned, filtered with static while the dial moves.
+- Five bands (sections) with stations (pages): ME (About, Photos, Story), WORK (Elancer, Jawla, Stack: what he built into Elancer, with links to the code), SECURITY (Research), POETRY & WRITING (one page of his poem cover designs), CONTACT (one page: email, GitHub, LinkedIn). Since 2026-12-01.
+- Music: a "What I listen to" playlist, bottom-right: the original track, then ten songs Ahmed chose, each turning the site its own colour while it plays (built 2026-11-27). It is tried as the site opens; where the browser refuses, the visitor's first click or tap starts it. It fades in from silence, at 40% volume at first; the speaker is the volume knob. The music plays through the radio: clean when tuned, filtered with static while the dial moves.
 - Excluded for now: gaming channel content, a log/updates feed, a CTF hunt.
 
 ## Capabilities and Constraints
@@ -37,7 +37,7 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 - Static only: no backend, no database, no accounts, no tracking.
 - Audio plays only where the browser allows it: tried at open, otherwise the first click or tap starts the music.
 - Coursework answers are never published before deadlines; lab write-ups only from labs on Ahmed's own machines.
-- Undecided: final project and security list, poem selection (the poems will be pictures), photo set, public email, LinkedIn URL, the current track's source and credit line, code licence.
+- Undecided: the security list, whether the poems themselves go online, a Buy Me a Coffee page, the current track's source and credit line, code licence.
 
 ## Brand Commitments
 
@@ -51,8 +51,8 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 - Elancer: a real bilingual (English/Arabic) Laravel + React freelance marketplace, finished. Source link and screenshots to be supplied.
 - Jawla: Ahmed's startup, his current work (named on ABOUT; details to come from him).
 - Security coursework and labs (advanced ethical hacking, wireless security, digital forensics); team research topic: AI-assisted SQLi/XSS detection. Selection pending.
-- Poems and photos: to be provided by Ahmed.
-- Music: a 3:24 excerpt of one track (source unknown) and seven full songs by other artists that Ahmed chose; he accepts the takedown risk (`docs/CONTENT.md`, "Music").
+- Photos: six of Ahmed's, on PHOTOS. Poems: 13 cover designs by Ahmed, on POETRY & WRITING (the poems are not online).
+- Music: a 3:24 excerpt of one track (source unknown) and ten full songs by other artists that Ahmed chose; he accepts the takedown risk (`docs/CONTENT.md`, "Music").
 - No testimonials, clients, metrics, or awards exist. Do not invent any.
 
 ## Product Principles
