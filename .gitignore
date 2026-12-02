@@ -41,6 +41,7 @@ public/audio/*
 # three more he chose on 2026-12-01, on the same terms
 !public/audio/adturnup-palace.mp3
 !public/audio/katzpascale-spill-your-time.mp3
+!public/audio/strawberry-guy-without-you.mp3
 private/
 # local development track list (points at public/audio/)
 src/data/tracks.local.ts
