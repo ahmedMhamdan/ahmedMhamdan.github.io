@@ -436,6 +436,12 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Nine stations, ten pages. The old station URLs now answer 404.
   - Checks: `npm run check` 0 errors, 0 warnings, 0 hints; `npm test` 46/46; `npm run build` 10 pages; the client script 18.6 KB gzip.
   - The browser suites outside the repository were updated for the new stations and pass: tuner 36/36, phone 34/34 (one check, the panel's height hold after a seek from the dock, failed once on a cold first run and passed on the next two), tablet 28/28, zoom 18/18, a11y 28/28, right-to-left 85/85, the wall run (with the goodbye's first lock at Contact, then the Morse band), the sound run, CSP 6/6, axe 0 violations on every page and on the player.
+  - Pushed to `main` at Ahmed's request: the 13 covers one commit each (`decc032` to `e6e8caa`), the three songs one commit each, each with its line in `.gitignore` (`7b0ce94`, `1964917`, `e2ce338`; the last push dropped once and went through on a retry with a larger HTTP buffer), then the code (`3fa1680`) and the docs (`26f7b2e`). CI passed on every commit.
+  - Deployed with allow_placeholders (run 46867354368 on `26f7b2e`): STACK, ELANCER, JAWLA and RESEARCH stay placeholders until Ahmed approves their words.
+  - Live check passed:
+    - The nine stations answer 200; the old station URLs and the 404 page answer 404. The client script is the same as the local build.
+    - The covers and the three new songs are served at their full sizes; the Contact page carries the email, LinkedIn and the goodbye line.
+    - The CSP run against the live site passes 6/6 (the first try lost two checks to DNS failures on this machine; every file it named answered 200).
 
 ### Closure Checklist
 
