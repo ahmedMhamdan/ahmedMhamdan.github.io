@@ -40,6 +40,7 @@ public/audio/*
 !public/audio/luvcat-hes-my-man.mp3
 # three more he chose on 2026-12-01, on the same terms
 !public/audio/adturnup-palace.mp3
+!public/audio/katzpascale-spill-your-time.mp3
 private/
 # local development track list (points at public/audio/)
 src/data/tracks.local.ts
