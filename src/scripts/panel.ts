@@ -4,7 +4,8 @@
 // stations: static over the panel, then the idle panel. At the end of the dial, past the last station: the
 // goodbye's words, clear of static. When the dial settles: URL, title and announcement.
 // Power-on (main.ts): the panel's rows stay hidden (global.css) until the first lock, then glitch in, and
-// the kicker and the heading decode too.
+// the kicker and the heading decode too. After the power button's hello (2026-12-04) the panel waits until
+// the eyes have gone, then its rows slide in, smoothly, while the plate fades in (Program.astro).
 // Reduced motion: the panel swaps at once, with no slide, decode, pixel resolve or moving static.
 import type { StationInfo } from '../lib/dial';
 import { rgbOf } from '../lib/sound';
@@ -78,7 +79,8 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     if (hadFocus) view.focus({ preventScroll: true });
     root.dataset.tuned = '';
     view.classList.toggle('in', animate);
-    view.classList.toggle('boot', animate && first);
+    // The glitch on a power-up; after the hello, the gentler slide of every other swap.
+    view.classList.toggle('boot', animate && first && !Number.isFinite(s.helloAt));
     decodes = [];
     if (!animate) return view.removeAttribute('aria-busy');
     rows(view);
@@ -134,7 +136,8 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   return function render(_dt: number, now: number): boolean {
     const animate = !s.reduceMotion;
     if (s.locked) {
-      if (shown !== s.locked.id) show(s.locked.id, now, animate);
+      // Not while the wall says hello: the panel comes in once the eyes have gone (main.ts).
+      if (shown !== s.locked.id && !('hello' in root.dataset)) show(s.locked.id, now, animate);
     } else if (s.end) {
       if (shown !== END) show(END, now, animate);
     } else if (s.strength < 0.15 && shown !== IDLE && !s.booting) show(IDLE, now, false);

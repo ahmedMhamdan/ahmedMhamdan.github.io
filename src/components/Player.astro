@@ -146,18 +146,25 @@ const SEEK_DOTS = 31;
   }
   .ptxt {
     position: relative;
+    align-self: stretch;
     display: grid;
+    align-content: center;
     gap: 3px;
   }
   /* The song's name and time open its position: a button laid over them (no text of its own, so its name is
-     just "Song position"). */
+     just "Song position"). Above the LED text (2026-12-04: the segments are positioned and took the clicks),
+     the bar's full height and half the gap on either side, so anywhere on the name and the time opens it. */
   .pseekbtn {
     position: absolute;
-    inset: -4px -6px;
+    z-index: 1;
+    inset: 0 -7px;
     border: 0;
     border-radius: 6px;
     background: none;
     cursor: pointer;
+  }
+  .pseekbtn:hover {
+    background: rgba(255, 255, 255, 0.04);
   }
   /* The song's position: a popover like the list, its name in words, then the elapsed time, a row of LEDs
      lit up to where the song is (the last lit one larger) and the song's length. Drag along it, or use the
@@ -424,10 +431,6 @@ const SEEK_DOTS = 31;
       gap: 5px;
       min-width: 0;
     }
-    /* At least 44px tall for a finger (the name and time are 34px; the bar has room above and below). */
-    .pseekbtn {
-      inset-block: -6px;
-    }
     .marq {
       font-size: 15px;
     }
@@ -442,6 +445,29 @@ const SEEK_DOTS = 31;
     .mini {
       padding-inline: 8px 4px;
       letter-spacing: 0.18em;
+    }
+  }
+  /* Tablet (2026-12-04): the program's column leaves the bar 318–448px, too narrow for the song's name and
+     time beside five buttons (they ran under previous and next). As on a phone, previous and next are in the
+     list; the name and time keep to their column (the name is a ticker, so a few cells less is fine), and
+     where it is still too narrow for the caption, the time stands alone. */
+  @media (min-width: 700px) and (max-width: 959px) {
+    .pstep {
+      display: none;
+    }
+    .ptxt {
+      container-type: inline-size;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* The rows, not the column: the button over them keeps its focus ring. */
+    .marq,
+    .pcap {
+      overflow: hidden;
+    }
+    @container (max-width: 171px) {
+      .pcap > span:first-child {
+        display: none;
+      }
     }
   }
   /* Phone: a slim bar fixed to the bottom of the screen, under the thumb, clear of the home indicator. The

@@ -24,7 +24,7 @@ import { createPanel } from './panel';
 import { createPhotos } from './photos';
 import { createPlayer } from './player';
 import { createReadouts } from './readouts';
-import { HELLO_MS, createState, need } from './state';
+import { ARRIVE_MS, HELLO_MS, createState, need } from './state';
 import { createTuner } from './tuner';
 import { createWall } from './wall';
 
@@ -109,6 +109,9 @@ function start() {
   createPhotos(program, s);
 
   function frame(now: number) {
+    // The first frame is called directly, after the modules may have asked for one while they were made:
+    // drop that request, or it would run a second loop beside this one until the page next went idle.
+    cancelAnimationFrame(raf);
     raf = 0;
     const dt = Math.min(50, Math.max(0, now - last));
     last = now;
@@ -182,11 +185,14 @@ function start() {
       else if (straight) skip();
       else {
         // The hello: the wall's eyes wake up where the sign stood while the radio powers on and tunes in; the
-        // panel stays out of the way until they have smiled.
+        // panel stays out of the way until they have smiled and faded, then arrives (data-arrive: its plate
+        // fades and rises in, its rows slide in, the station's animation fades in on the wall).
         s.helloAt = performance.now();
         root.dataset.hello = '';
         window.setTimeout(() => {
           delete root.dataset.hello;
+          root.dataset.arrive = '';
+          window.setTimeout(() => delete root.dataset.arrive, ARRIVE_MS);
           wake();
         }, HELLO_MS);
         powerUp();

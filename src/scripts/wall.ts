@@ -14,7 +14,7 @@
 import { rgbOf } from '../lib/sound';
 import { ui } from '../lib/ui';
 import { dotText, type DotText } from './ledfont';
-import { HELLO_MS, need, type RadioState } from './state';
+import { ARRIVE_MS, HELLO_MS, need, type RadioState } from './state';
 
 const P = 8; // dot pitch, CSS px (the dot shape itself is the CSS mask in Program.astro)
 const STAGE_GAP = 8; // the stage stops this far above the panel (300 px row → 36 rows; phone strip → 15)
@@ -557,8 +557,10 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
 
   // ---- the hello (Ahmed, 2026-12-03): the power button pressed, the sign flashes and sends a ring, then the
   // goodbye's eyes wake up where it stood, look left and right, blink and smile, while the radio powers on and
-  // tunes in; then the panel comes back. Not with reduced motion. ----
+  // tunes in; then (2026-12-04) the smile fades out, and the panel and the station's animation fade in.
+  // Not with reduced motion. ----
   const HELLO_EYES = { open: 0.3, left: [0.4, 0.7], right: [0.78, 1.08], blinks: [[1.16, 1.26]], smile: 1.4, look: [0, 0] };
+  const HELLO_FADE = [1.8, 2.2]; // the smile fades out between these times (s into the eyes)
   let flashed = false;
   function hello(t: number, now: number) {
     if (t < FLASH_S) {
@@ -571,7 +573,9 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       }
       return;
     }
-    eyes(t - FLASH_S, signBox().cy, HELLO_EYES);
+    const et = t - FLASH_S;
+    const k = Math.min(1, Math.max(0, (et - HELLO_FADE[0]) / (HELLO_FADE[1] - HELLO_FADE[0])));
+    eyes(et, signBox().cy, HELLO_EYES, 1 - k * k * (3 - 2 * k));
   }
 
   // ---- billboards: the station's image as an LED halftone, computed once per image and wall size ----
@@ -778,8 +782,9 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   }
   /** The goodbye's timeline (s): open, look left, look right, at the pointer, blink, smile. */
   const BYE_EYES = { open: 0.45, left: [0.7, 1.4], right: [1.6, 2.3], blinks: [[2.45, 2.6], [3.4, 3.55]], smile: 3.75, look: [2.4, 3.5] };
-  /** Two lit, rounded eyes with a dark glint, centred on the stage (or on row cyAt); at t (s) into timeline T. */
-  function eyes(t: number, cyAt?: number, T = BYE_EYES) {
+  /** Two lit, rounded eyes with a dark glint, centred on the stage (or on row cyAt); at t (s) into timeline T,
+   * at brightness v. */
+  function eyes(t: number, cyAt?: number, T = BYE_EYES, v = 1) {
     const room = STG - SPEC - 1 - TOP;
     const eh = Math.max(4, Math.min(EYES_MAX, Math.round(room * 0.82), cyAt === undefined ? Infinity : Math.round(signBox().R * 2.2)));
     const ew = Math.max(3, Math.round(eh * 0.7));
@@ -806,7 +811,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
         for (let c = 0; c < ew; c++) {
           const u = c + 0.5 - R;
           const top = Math.round(cy - Math.sqrt(Math.max(0, R * R - u * u)) * 0.9 + R * 0.35);
-          for (let k = 0; k < th; k++) put(red, ex + c, top + k, 1);
+          for (let k = 0; k < th; k++) put(red, ex + c, top + k, v);
         }
         continue;
       }
@@ -822,7 +827,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
           const cyr = y < r ? r - y : y >= h - r ? y - (h - 1 - r) : 0;
           if (cxr * cxr + cyr * cyr > r * r) continue;
           if (glint && x >= gx && x < gx + glint && y >= 1 && y < 1 + glint) continue;
-          put(red, ex + x, top + y, 1);
+          put(red, ex + x, top + y, v);
         }
     }
   }
@@ -876,13 +881,14 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (s.audio.playing) spectrum();
   }
 
-  // ---- buffers to canvas: amber over red, alpha = brightness; uploaded only when a pixel changed ----
-  function paint() {
+  // ---- buffers to canvas: amber over red, alpha = brightness (times g: the station fading in after the
+  // hello); uploaded only when a pixel changed ----
+  function paint(g = 1) {
     if (!image) return;
     let changed = false;
     for (let i = 0; i < N; i++) {
-      const a = amber[i];
-      const r = red[i];
+      const a = amber[i] * g;
+      const r = red[i] * g;
       const px = a > OFF ? (alpha(a) | AMBER) >>> 0 : r > OFF ? (alpha(r) | LIT) >>> 0 : 0;
       if (px !== pixels[i]) {
         pixels[i] = px;
@@ -994,7 +1000,9 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     }
     compose(t, now, false);
     if (now - s.wakeAt < WAKE_MS && now - s.helloAt >= HELLO_MS) opening(Math.max(0, now - s.wakeAt) / WAKE_MS);
-    paint();
+    // Just after the hello the station's animation fades in, as the panel arrives (main.ts, data-arrive).
+    const ak = (now - s.helloAt - HELLO_MS) / ARRIVE_MS;
+    paint(ak >= 0 && ak < 1 ? ak * ak * (3 - 2 * ak) : 1);
     return true;
   };
 }

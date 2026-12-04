@@ -3,8 +3,11 @@
 import type { StationInfo } from '../lib/dial';
 import { RADIO_COLOR, SOUND } from '../lib/sound';
 
-/** The hello after the power button (wall.ts draws it; main.ts keeps the panel out of the way meanwhile), ms. */
-export const HELLO_MS = 2100;
+/** The hello after the power button (wall.ts draws it; main.ts keeps the panel out of the way meanwhile), ms.
+ * 2.4 s since 2026-12-04 (was 2.1), so the smile is seen before the eyes fade. */
+export const HELLO_MS = 2400;
+/** After the hello, how long the station's animation takes to fade in on the wall while the panel arrives, ms. */
+export const ARRIVE_MS = 800;
 
 export interface AudioState {
   /** The Web Audio graph exists (made when the music first plays or DIAL FX is pressed, never before). */
