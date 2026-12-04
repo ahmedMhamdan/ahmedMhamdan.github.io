@@ -2,6 +2,14 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-04: The stripes behind the radio move on their own
+
+- **Context:** The stripes' first motion (the whole picture drifting ±7px over 18 s, its light breathing) was too slight to notice; Ahmed asked for the lines to "move subtly" as "an animation in the background", then to commit, push and deploy.
+- **Decision:** each stripe moves on its own: it sways from the top like a hanging tube, its glow ebbs and returns, each on its own period, and a soft light runs down each straight stripe now and then, like current through neon. Still with reduced motion.
+- **Rationale:** stripes moving against each other read as alive where a drift of the whole picture did not, and the sway stays small enough (±5px and ±0.4°) that neighbouring lines never meet.
+- **Choices made without asking** (Ahmed can change them): the sway's size and periods, the ebb (60–100%), the lights' tint, speed and spacing.
+- **Consequences:** only transform and opacity animate, on one layer per stripe, so the blurred lines are drawn once; the stripes' box carries the dimming filter.
+
 ## 2026-12-03: The power sign on the LED wall and the hello; a failing arrow; the song's position; stripes behind the radio
 
 - **Context:** After the deploy of the power button Ahmed asked for the power screen to be made "with the LED strip" and an animation when it is pressed, "like the end"; the end-of-dial arrow more noticeable, flickering "like it's going to fail any moment"; a slider that pops up to control the song; and lines like a reference image (neon stripes with texture) behind the radio. Trials from a scratch copy were shown at 1536×730; he approved all four, asked for the stripes darker (he chose B, 42%, of three filters), for them to move subtly and to be blurry, and asked to build, commit and push.
