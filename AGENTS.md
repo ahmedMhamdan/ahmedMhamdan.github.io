@@ -54,7 +54,7 @@ src/
   scripts/wall.ts          LED wall: band animations, billboards, noise, ripples, music spectrum, the goodbye at the end of the dial; one canvas pixel per dot, scaled and masked by CSS; its LED colour follows the song
   scripts/ledfont.ts       the wall's 5×7 dot-matrix font (1×, or 2×/3× smoothed with Scale2x/Scale3x)
   scripts/audio.ts         Web Audio graph (music through the radio, its fader, static, whistle, lock click) and its per-frame tick; made when the music first plays
-  scripts/player.ts        "What I listen to" playlist: tried at open, else started by the first click or tap, with its fades; play/pause, previous/next, the song list, marquee, time, DIAL FX, each song's colours, and the volume in the speaker (and the phone's row)
+  scripts/player.ts        "What I listen to" playlist: started by the power button or tried at open, else by the first click or tap, with its fades; play/pause, previous/next, the song list, the song's position (a popover of LEDs), marquee, time, DIAL FX, each song's colours, and the volume in the speaker (and the phone's row)
   scripts/rotary.ts        turning a knob by hand (pointer capture, angle deltas): the tuning knob and the speaker
   scripts/photos.ts        photos open large: a modal dialog, the zoom out of and back into the frame, ← → and swipes
   layouts/Base.astro       html shell, fonts, meta
@@ -96,7 +96,7 @@ Client modules load from one `<script>` in `RadioLayout.astro` (entry `src/scrip
 - Impeccable is the design authority for this project. The approved direction is fixed (see `docs/DECISIONS.md`). Port the reference mock; improve craft, not concept.
 - Real text is HTML. Canvas (wall, dial scale, static) is decoration and must be `aria-hidden="true"`.
 - Unlit ghost segments (`--ghost`) are decorative only and always `aria-hidden`. All real text meets WCAG AA (4.5:1 normal, 3:1 large).
-- Minimum text size 12px. No glow shadows on text. One accent (`--lit`), amber (`--amber`) only for lock/AFC/focus.
+- Minimum text size 12px. No glow shadows on text. One accent (`--lit`), amber (`--amber`) only for lock/AFC/focus. The one exception is the dimmed neon stripes behind the radio, which Ahmed asked for (2026-12-03).
 - Respect `prefers-reduced-motion`: instant tuning, no decode scramble, still wall, no image pixel-resolve.
 
 ### Behaviour and performance

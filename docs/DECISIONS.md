@@ -2,6 +2,21 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-03: The power sign on the LED wall and the hello; a failing arrow; the song's position; stripes behind the radio
+
+- **Context:** After the deploy of the power button Ahmed asked for the power screen to be made "with the LED strip" and an animation when it is pressed, "like the end"; the end-of-dial arrow more noticeable, flickering "like it's going to fail any moment"; a slider that pops up to control the song; and lines like a reference image (neon stripes with texture) behind the radio. Trials from a scratch copy were shown at 1536×730; he approved all four, asked for the stripes darker (he chose B, 42%, of three filters), for them to move subtly and to be blurry, and asked to build, commit and push.
+- **Decision:**
+  1. **The power sign** (desktop and tablet): while the radio waits for its power button, the panel steps aside and the LED wall draws a breathing power sign and TURN ON where it stood; the whole area is the button, and "The music comes on with it. You can pause it any time." stays as text under it. Phones keep the plate with its lit button, and their strip shows the sign.
+  2. **The hello:** the press flashes the sign and sends an amber ring across the wall, then the goodbye's eyes wake up where it stood, look left and right, blink and smile (2.1 s in all) while the radio powers on and tunes in; then the panel comes back. Not with reduced motion.
+  3. **The end-of-dial arrow** is bigger (7 × 11), always lit with a slight glow, and flickers like a failing tube on a 4.6 s cycle; steady amber once tuned there; no flicker with reduced motion.
+  4. **The song's position:** a press on the song's name and time opens a popover above the player with the song's title, its elapsed time, a row of 31 LEDs lit up to where it is, and its length; drag along the LEDs (or use the arrow, Page and Home/End keys) to move through the song.
+  5. **Neon stripes behind the radio:** red, amber, green and cyan, blurred (he asked for them "blurry too") under a sharp grain, dimmed to 42% and drifting a few pixels over 18 s while their light breathes. They are the one exception to the single-accent rule.
+- **Rationale:** the power sign keeps the radio's one idea (the wall speaks, not a dialog box), and the hello mirrors the goodbye, so the visit opens and closes with the same eyes.
+- **Choices made without asking** (Ahmed can change them): the sign's size and breathing, the hello's timing (2.1 s), the flicker's pattern, the drift's size and speed, the blur's strength (4 units), 31 LEDs and the keys' steps on the position row.
+- **Consequences:**
+  - `npm test` has 51 tests. The client script is 23.1 KB gzip (budget 40).
+  - axe reports no violations, the switched-off page included; the position button is an empty button laid over the song's name and time, so its name ("Song position") never clashes with the words it covers.
+
 ## 2026-12-02: The LCD's dot-matrix letters; the end of the dial without the panel; PHOTOS' camera; the equaliser; the power button; RESEARCH approved
 
 - **Context:** After the deploy of the end of the dial Ahmed answered the open questions and asked for a round of changes. He sent screenshots of the LCD and the player: the T in ABOUT and PHOTOS, the Y in STORY, the N and R in ELANCER, the K in STACK, the R in RESEARCH, COVERS and REACH ME looked wrong, and the letters of every song should be right. At the end of the dial he wanted the box gone and the animation shown in its place (then, seeing the trial: "the eyes are too big"); on PHOTOS a camera animation instead of the photo; the music's strip "like a wave from down to up"; and the music to start with the site, first track. Trials were shown at 1536×730 from a scratch copy; he chose the dot matrix (B), approved the rest and chose the power button (b).
