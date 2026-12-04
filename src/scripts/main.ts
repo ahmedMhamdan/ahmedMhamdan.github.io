@@ -9,9 +9,11 @@
 // A press or a key meanwhile goes straight to the station. Not with reduced motion, nor where CSS cannot
 // tell that scripts run (then there is no "off" to start from).
 // The power button (Ahmed, 2026-12-02): with music on the site, the first page of a visit stays switched off
-// (data-await) and its panel shows a power button instead. Browsers play sound only after a click or tap, so
-// that press both turns the radio on and starts the first song (player.ts): they come on together, for every
-// visitor. A press anywhere else does the same (on the radio itself it skips the power-up and goes straight
+// (data-await) behind a power button: the LED wall's power sign where the panel stands (2026-12-03; a plate
+// with a button on phones). Browsers play sound only after a click or tap, so that press both turns the radio
+// on and starts the first song (player.ts): they come on together, for every visitor. The press plays the
+// hello: the panel stays out of the way (data-hello) for HELLO_MS while the wall's eyes wake up and the radio
+// powers on and tunes in. A press anywhere else does the same (on the radio itself it skips the power-up and goes straight
 // to the station); a key turns the radio on without the music, which then waits for a click or tap as on
 // any other page. With reduced motion the radio comes on at once.
 import { LO, type StationInfo } from '../lib/dial';
@@ -22,7 +24,7 @@ import { createPanel } from './panel';
 import { createPhotos } from './photos';
 import { createPlayer } from './player';
 import { createReadouts } from './readouts';
-import { createState, need } from './state';
+import { HELLO_MS, createState, need } from './state';
 import { createTuner } from './tuner';
 import { createWall } from './wall';
 
@@ -68,6 +70,7 @@ function start() {
   if (waiting) {
     root.dataset.await = '';
     prompt.hidden = false;
+    s.waiting = true;
   }
   if (boot) {
     // Below the station, but nearer to it than to the station under it, so it is the one that comes in.
@@ -132,7 +135,7 @@ function start() {
     clearTimeout(timer);
     if (root.dataset.power === 'on') return;
     root.dataset.power = 'on';
-    if (full && !skipped) s.wakeAt = performance.now();
+    if (full && !skipped && performance.now() - s.helloAt > 3000) s.wakeAt = performance.now();
     // Tune in, unless the visitor already took the dial.
     if (s.booting) {
       s.target = s.current.freq;
@@ -172,11 +175,20 @@ function start() {
       if (!('await' in root.dataset)) return;
       delete root.dataset.await;
       prompt.hidden = true;
+      s.waiting = false;
       removeEventListener('pointerdown', press, true);
       removeEventListener('keydown', key, true);
       if (!boot) root.dataset.power = 'on';
       else if (straight) skip();
       else {
+        // The hello: the wall's eyes wake up where the sign stood while the radio powers on and tunes in; the
+        // panel stays out of the way until they have smiled.
+        s.helloAt = performance.now();
+        root.dataset.hello = '';
+        window.setTimeout(() => {
+          delete root.dataset.hello;
+          wake();
+        }, HELLO_MS);
         powerUp();
         skippable();
       }

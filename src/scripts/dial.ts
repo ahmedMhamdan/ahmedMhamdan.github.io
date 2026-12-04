@@ -18,7 +18,6 @@ export function createDial(radio: HTMLElement, s: RadioState) {
   const links = byId<HTMLAnchorElement>('[data-station]', 'data-station');
   const needle = need<SVGGElement>(radio, '[data-needle]');
   const arrow = need<SVGPathElement>(radio, '[data-end]');
-  const lastRow = BANDS.length - 1;
   const [needleOut, needleIn] = [...needle.children];
   const needles = BANDS.map((_, i) => needlePaths(i));
   // The radio's seek links and the docked LCD's (phones).
@@ -51,7 +50,8 @@ export function createDial(radio: HTMLElement, s: RadioState) {
 
     if (rowChanged || s.end !== end) {
       end = s.end;
-      arrow.style.fill = end ? MARK_LOCK : row === lastRow ? MARK_ON : MARK_OFF;
+      arrow.style.fill = end ? MARK_LOCK : MARK_ON;
+      arrow.classList.toggle('tuned', end);
     }
 
     if (rowChanged || s.locked !== locked) {

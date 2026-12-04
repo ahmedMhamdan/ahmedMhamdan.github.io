@@ -61,6 +61,35 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
 ---
 
 <header class="stand">
+  {/* Behind the radio (Ahmed, 2026-12-03): four neon stripes sweep down behind it, dimmed and blurred, with a
+      sharp grain over them; they drift a little (CSS below). Decoration only. */}
+  <div class="stripes" aria-hidden="true">
+    <svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <defs>
+        <filter id="stripe-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
+        <filter id="stripe-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" /></filter>
+        <filter id="stripe-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+      </defs>
+      <g fill="none" stroke-linecap="butt">
+        <g filter="url(#stripe-glow)" opacity="0.55" stroke-width="16">
+          <path stroke="#ff2b2b" d="M196 -30L478 560" />
+          <path stroke="#ffb000" d="M172 -30L454 560" />
+          <path stroke="#25d46a" d="M148 -30L430 560" />
+          <path stroke="#38e1e6" d="M124 -30C230 190 300 430 206 740" />
+        </g>
+        <g filter="url(#stripe-soft)" stroke-width="11">
+          <path stroke="#ff3b2e" d="M196 -30L478 560" />
+          <path stroke="#ffb31a" d="M172 -30L454 560" />
+          <path stroke="#2fd873" d="M148 -30L430 560" />
+          <path stroke="#4be6ea" d="M124 -30C230 190 300 430 206 740" />
+        </g>
+      </g>
+      <rect width="400" height="700" filter="url(#stripe-grain)" opacity="0.14" />
+    </svg>
+  </div>
   <div class="radio" data-radio>
     <div class="antenna rx" aria-hidden="true"><span class="tip"></span></div>
     <div class="handle" aria-hidden="true"></div>
@@ -102,7 +131,7 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
           {ticks.map((t) => <path data-ticks d={t.d} style={`fill:${t.on ? TICK_ON : TICK_OFF}`} />)}
           {marks.map((m) => <rect data-mark={m.id} x={m.x} y={m.y} width="5" height="6" style={`fill:${m.fill}`} />)}
           {/* The end of the dial, past the last station: tuned there, the LED wall says goodbye (src/lib/dial.ts, END). */}
-          <path data-end d={endArrow()} style={`fill:${activeRow === BANDS.length - 1 ? MARK_ON : MARK_OFF}`} />
+          <path data-end class="arrow" d={endArrow()} style={`fill:${MARK_ON}`} />
           <g data-needle transform={`translate(${needleX(f)} 0)`}>
             <path d={needle.outRow} style="fill:var(--needle-out)" />
             <path d={needle.inRow} style="fill:var(--lit)" />
@@ -233,6 +262,88 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
     place-items: end center;
     padding-bottom: 24px;
     overflow: hidden;
+  }
+  /* The stripes behind the radio (Ahmed, 2026-12-03): dimmed to 42% (they stay behind the radio's own red),
+     and drifting: a few pixels sideways and back over 18 s while their light breathes over 7 s. Both move
+     the stripes' own layer (transform, opacity), so the browser never repaints them. Still with reduced
+     motion. This is the one place colours other than the LED colour and amber appear. The box clips them
+     to the stand (which lets things overflow on phones), so their 12px overscan never scrolls the page. */
+  .stripes {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .stripes svg {
+    position: absolute;
+    inset: -12px;
+    width: calc(100% + 24px);
+    height: calc(100% + 24px);
+    filter: brightness(0.42) saturate(0.8);
+    will-change: transform, opacity;
+    animation:
+      stripes-drift 18s ease-in-out infinite alternate,
+      stripes-breathe 7s ease-in-out infinite alternate;
+  }
+  @keyframes stripes-drift {
+    from {
+      transform: translate(-7px, -3px);
+    }
+    to {
+      transform: translate(7px, 3px);
+    }
+  }
+  @keyframes stripes-breathe {
+    from {
+      opacity: 0.82;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stripes svg {
+      animation: none;
+    }
+  }
+  /* The end of the dial's arrow (Ahmed, 2026-12-03): bigger (7 × 11), always lit, a touch of glow, and
+     flickering like a tube about to give out (mostly on, two sudden drops and a stutter every 4.6 s); steady
+     amber once the dial is there. Still with reduced motion. */
+  .arrow {
+    filter: drop-shadow(0 0 1.6px var(--lit));
+    animation: failing 4.6s steps(1, end) infinite;
+  }
+  .arrow.tuned {
+    animation: none;
+    filter: drop-shadow(0 0 1.6px var(--amber));
+  }
+  @keyframes failing {
+    0%, 5%, 8.5%, 46%, 50.5%, 77%, 79%, 100% {
+      opacity: 1;
+    }
+    4% {
+      opacity: 0.2;
+    }
+    7% {
+      opacity: 0.45;
+    }
+    45% {
+      opacity: 0.1;
+    }
+    47% {
+      opacity: 0.75;
+    }
+    48.5% {
+      opacity: 0.15;
+    }
+    78% {
+      opacity: 0.4;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arrow {
+      animation: none;
+    }
   }
   /* The radio is a physical object with a left-to-right frequency scale (drawn in fixed
      coordinates above), so it keeps its shape in a right-to-left page; text inside still

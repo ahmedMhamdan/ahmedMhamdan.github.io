@@ -9,6 +9,9 @@
 // the player itself is left to that button, and once the visitor pauses, nothing starts by itself again in
 // this session. The first song of a visit comes up from silence over 4 s while the volume ring fills; a
 // pause eases out and a resume eases in.
+// The song's position (Ahmed, 2026-12-03): the song's name and time open a popover with the song in words, its
+// elapsed time, a row of LEDs lit up to where it is and its length; dragging along the LEDs (or the arrow,
+// Page and Home/End keys on them) moves through the song.
 // The volume: the speaker's centre cap is its knob (turn it anywhere on the speaker), the ring of LEDs on
 // the rim shows the level and pulses with the music, and the LCD shows the number while it turns. Phones,
 // which have no speaker, get a row of LEDs in the song list. It starts at 40% and is remembered across
@@ -284,10 +287,10 @@ export function createPlayer(
 
   // ---- the list: a popover above the player (a sheet above the phone's bar) ----
   const native = typeof list.showPopover === 'function';
-  function place() {
+  function place(el: HTMLElement = list) {
     const r = player.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
-    const st = list.style;
+    const st = el.style;
     st.bottom = `${Math.round(innerHeight - r.top + 8)}px`;
     st.maxHeight = `${Math.max(160, Math.round(r.top - 16))}px`;
     if (r.width >= vw - 1) {
@@ -308,14 +311,14 @@ export function createPlayer(
       listButton?.setAttribute('aria-expanded', 'false');
     }
   };
-  if (native) list.addEventListener('beforetoggle', (e) => (e as ToggleEvent).newState === 'open' && place());
+  if (native) list.addEventListener('beforetoggle', (e) => (e as ToggleEvent).newState === 'open' && place(list));
   else if (listButton) {
     // No popover support: the button shows and hides the list itself.
     list.hidden = true;
     listButton.setAttribute('aria-expanded', 'false');
     listButton.setAttribute('aria-controls', list.id);
     listButton.addEventListener('click', () => {
-      place();
+      place(list);
       list.hidden = !list.hidden;
       listButton.setAttribute('aria-expanded', String(!list.hidden));
     });
@@ -331,6 +334,69 @@ export function createPlayer(
       closeList();
     }),
   );
+
+  // ---- the song's position: a popover of LEDs from the song's name and time ----
+  const seek = player.querySelector<HTMLElement>('[data-seek]');
+  const seekDots = seek ? [...seek.querySelectorAll<HTMLElement>('[data-seek-dots] i')] : [];
+  const seekRow = seek?.querySelector<HTMLElement>('[data-seek-dots]');
+  const seekNow = seek?.querySelector<HTMLElement>('[data-seek-now]');
+  const seekTotal = seek?.querySelector<HTMLElement>('[data-seek-total]');
+  const seekName = seek?.querySelector<HTMLElement>('[data-seek-name]');
+  function showPosition() {
+    if (!seek || !seekRow) return;
+    const d = Number.isFinite(media.duration) ? media.duration : 0;
+    const t = media.currentTime || 0;
+    const n = d ? Math.round((t / d) * (seekDots.length - 1)) : -1;
+    seekDots.forEach((el, i) => {
+      el.classList.toggle('on', i <= n);
+      el.classList.toggle('head', i === n);
+    });
+    if (seekNow) seekNow.textContent = timeCells(t);
+    if (seekTotal) seekTotal.textContent = timeCells(d);
+    if (seekName) seekName.textContent = songs[index]?.dataset.name ?? '';
+    seekRow.setAttribute('aria-valuemax', String(Math.round(d)));
+    seekRow.setAttribute('aria-valuenow', String(Math.round(t)));
+    seekRow.setAttribute('aria-valuetext', `${timeCells(t).replace('!', '')} ${ui.positionOf} ${timeCells(d).replace('!', '')}`);
+  }
+  const seekTo = (t: number) => {
+    if (!Number.isFinite(media.duration)) return;
+    media.currentTime = Math.max(0, Math.min(media.duration - 0.25, t));
+    showPosition();
+  };
+  if (seek && seekRow) {
+    seek.addEventListener('beforetoggle', (e) => {
+      if ((e as ToggleEvent).newState !== 'open') return;
+      place(seek);
+      showPosition();
+    });
+    const along = (e: PointerEvent) => {
+      const f = seekDots[0].getBoundingClientRect();
+      const l = seekDots[seekDots.length - 1].getBoundingClientRect();
+      const x0 = f.left + f.width / 2;
+      const x1 = l.left + l.width / 2;
+      if (x1 !== x0) seekTo(clamp01((e.clientX - x0) / (x1 - x0)) * media.duration);
+    };
+    seekRow.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      seekRow.setPointerCapture(e.pointerId);
+      along(e);
+    });
+    seekRow.addEventListener('pointermove', (e) => {
+      if (seekRow.hasPointerCapture(e.pointerId)) along(e);
+    });
+    seekRow.addEventListener('keydown', (e) => {
+      const t = media.currentTime;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') seekTo(t + 5);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') seekTo(t - 5);
+      else if (e.key === 'PageUp') seekTo(t + 30);
+      else if (e.key === 'PageDown') seekTo(t - 30);
+      else if (e.key === 'Home') seekTo(0);
+      else if (e.key === 'End') seekTo(media.duration);
+      else return;
+      e.preventDefault();
+    });
+    media.addEventListener('loadedmetadata', showPosition);
+  }
 
   // ---- state from the media element ----
   function showState() {
@@ -354,6 +420,7 @@ export function createPlayer(
   media.addEventListener('timeupdate', () => {
     const t = timeCells(media.currentTime);
     if (t !== shownTime) time.textContent = shownTime = t;
+    if (seek?.matches(':popover-open')) showPosition();
   });
 
   // ---- the first click or tap anywhere starts the music ----

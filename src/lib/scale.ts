@@ -50,7 +50,7 @@ export function markAt(freq: number) {
 export function endArrow(): string {
   const x = TRACK_X + TRACK_W + 3;
   const y = baseline(BANDS.length - 1) - 19;
-  return `M${n2(x)} ${n2(y - 0.5)}L${n2(x + 5)} ${n2(y + 3)}L${n2(x)} ${n2(y + 6.5)}z`;
+  return `M${n2(x)} ${n2(y - 2.5)}L${n2(x + 7)} ${n2(y + 3)}L${n2(x)} ${n2(y + 8.5)}z`;
 }
 
 /**

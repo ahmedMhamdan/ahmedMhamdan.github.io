@@ -3,6 +3,9 @@
 import type { StationInfo } from '../lib/dial';
 import { RADIO_COLOR, SOUND } from '../lib/sound';
 
+/** The hello after the power button (wall.ts draws it; main.ts keeps the panel out of the way meanwhile), ms. */
+export const HELLO_MS = 2100;
+
 export interface AudioState {
   /** The Web Audio graph exists (made when the music first plays or DIAL FX is pressed, never before). */
   ready: boolean;
@@ -53,6 +56,10 @@ export interface RadioState {
   reduceMotion: boolean;
   /** The page just opened and the radio is tuning in to its station (main.ts). */
   booting: boolean;
+  /** Switched off, waiting for the power button (the first page of a visit, main.ts). */
+  waiting: boolean;
+  /** performance.now() when the power button was pressed: the wall's hello plays (-Infinity: none). */
+  helloAt: number;
   /** performance.now() when the radio switched on with the full power-up: the wall opens from a line. */
   wakeAt: number;
   /** The LED colour (hex): the playing song's, or the radio's red. The wall and the static draw with it. */
@@ -80,6 +87,8 @@ export function createState(stations: StationInfo[], currentId: string, reduceMo
     current,
     reduceMotion,
     booting: false,
+    waiting: false,
+    helloAt: -Infinity,
     wakeAt: -Infinity,
     lit: RADIO_COLOR.lit,
     audio: { ready: false, playing: false, fx: false, volume: SOUND.volume, volumeAt: -Infinity, level: 0, bins: new Uint8Array(0) },

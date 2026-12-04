@@ -274,9 +274,12 @@ button {
 /* Waiting for the power button (src/scripts/main.ts: the first page of a visit, with music; Ahmed
    2026-12-02): the radio stays switched off until the visitor turns it on, whatever their motion setting, and
    nothing comes on by itself. After the rules above, which they override. */
-html[data-await] :is(.lcd, .mlcd) :is(.l, .fm, .meters, .mlamp),
-html[data-await] .wall canvas {
+html[data-await] :is(.lcd, .mlcd) :is(.l, .fm, .meters, .mlamp) {
   opacity: 0;
+  animation: none;
+}
+html[data-await] .wall canvas {
+  opacity: 1;
   animation: none;
 }
 html[data-await] .dialwin {

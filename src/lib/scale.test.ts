@@ -24,7 +24,7 @@ describe('scale', () => {
   });
   it('puts the end arrow past the last row, where a press reads as the end of the dial', () => {
     const [x, y] = endArrow().slice(1).split(/[ L]/).map(Number);
-    assert.ok(x > needleX(END) && x + 5 < W, 'beside the needle at the end, inside the window');
+    assert.ok(x > needleX(END) && x + 7 < W, 'beside the needle at the end, inside the window');
     assert.deepEqual(freqAtPoint(x + 2.5, y + 3), { row: 4, freq: END });
   });
   it('clamps points outside the scale to the nearest row and track end', () => {

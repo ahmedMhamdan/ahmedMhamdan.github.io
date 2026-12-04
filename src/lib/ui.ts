@@ -63,6 +63,8 @@ export const ui = {
   powerHeading: 'Turn on the radio',
   powerText: 'The music comes on with it. You can pause it any time.',
   powerButton: 'Turn on',
+  // The same on the LED wall, in dots.
+  powerWall: 'TURN ON',
   // Music player (shown only when src/data/tracks.ts lists a track) and the volume (the speaker, or a row
   // of LEDs in the song list on phones).
   listen: 'What I listen to',
@@ -72,6 +74,9 @@ export const ui = {
   previousSong: 'Previous song',
   nextSong: 'Next song',
   playlist: 'Playlist',
+  // The song's position (a popover from the song's name and time).
+  position: 'Song position',
+  positionOf: 'of',
   dialFx: 'DIAL FX',
   volume: 'Volume',
   // Photos opened large (src/scripts/photos.ts).

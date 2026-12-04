@@ -26,18 +26,22 @@ const many = songs.length > 1;
 const ROW_DOTS = 21;
 const rowLit = volumeLit(SOUND.volume, ROW_DOTS);
 const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
+// The song's position (Ahmed, 2026-12-03): a row of LEDs in a popover that opens from the song's name and time.
+const SEEK_DOTS = 31;
 ---
 
 <section class:list={['player', { many }]} aria-label={ui.listen} data-player hidden>
   <button class="pbtn" type="button" data-play aria-label={ui.play}>
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8z"></path></svg>
   </button>
+  <span class="sr-only" data-now>{ui.track}: {first.name}</span>
+  {/* The song's name and time open its position (2026-12-03): a popover with a row of LEDs to drag along. */}
   <div class="ptxt">
+    <button class="pseekbtn" type="button" popovertarget="seek" aria-label={ui.position} data-seek-button></button>
     <span class="seg dot marq" aria-hidden="true"
       ><span class="g">~~~~~~~~~~~~</span><span class="l" data-marquee>{marqueeCells(first.marquee, 0)}</span></span
     >
     <span class="pcap">
-      <span class="sr-only" data-now>{ui.track}: {first.name}</span>
       <span aria-hidden="true">{ui.listen}</span>
       <span class="seg ptime" aria-hidden="true"><span class="g">88:88</span><span class="l" data-time>{timeCells(0)}</span></span>
     </span>
@@ -58,6 +62,16 @@ const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
     )
   }
   <button class="mini" type="button" data-fx aria-pressed="false"><i aria-hidden="true"></i>{ui.dialFx}</button>
+  <div class="pseek" id="seek" popover data-seek>
+    <p class="sname" data-seek-name>{first.name}</p>
+    <div class="srow">
+      <span class="seg stime" aria-hidden="true"><span class="g">88:88</span><span class="l" data-seek-now>{timeCells(0)}</span></span>
+      <span class="sdots" role="slider" tabindex="0" aria-label={ui.position} aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" data-seek-dots
+        >{Array.from({ length: SEEK_DOTS }, () => <i />)}</span
+      >
+      <span class="seg stime" aria-hidden="true"><span class="g">88:88</span><span class="l" data-seek-total>{timeCells(0)}</span></span>
+    </div>
+  </div>
   <div class="plist" id="playlist" popover data-list>
     <div class="pvol" aria-hidden="true" data-pvol>
       <span class="pvl">{ui.volumeLabel}</span>
@@ -131,8 +145,78 @@ const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
     fill: var(--text);
   }
   .ptxt {
+    position: relative;
     display: grid;
     gap: 3px;
+  }
+  /* The song's name and time open its position: a button laid over them (no text of its own, so its name is
+     just "Song position"). */
+  .pseekbtn {
+    position: absolute;
+    inset: -4px -6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }
+  /* The song's position: a popover like the list, its name in words, then the elapsed time, a row of LEDs
+     lit up to where the song is (the last lit one larger) and the song's length. Drag along it, or use the
+     arrow keys, to move through the song. */
+  .pseek {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: min(400px, calc(100vw - 16px));
+    padding: 12px 16px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: #181615;
+    color: var(--text);
+    box-shadow:
+      inset 0 0 0 1px var(--rule),
+      0 18px 40px rgba(0, 0, 0, 0.55);
+  }
+  .pseek::backdrop {
+    background: transparent;
+  }
+  .sname {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .srow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .stime {
+    font-family: var(--font-seg7);
+    font-size: 15px;
+  }
+  .sdots {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .sdots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--lit) 18%, #2c2826);
+  }
+  .sdots i.on {
+    background: var(--lit);
+  }
+  .sdots i.head {
+    width: 10px;
+    height: 10px;
   }
   .marq {
     font-family: var(--font-dot);
@@ -339,6 +423,10 @@ const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
     .ptxt {
       gap: 5px;
       min-width: 0;
+    }
+    /* At least 44px tall for a finger (the name and time are 34px; the bar has room above and below). */
+    .pseekbtn {
+      inset-block: -6px;
     }
     .marq {
       font-size: 15px;

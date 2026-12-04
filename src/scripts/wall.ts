@@ -3,7 +3,8 @@
 // camera scene; noise and flickering neighbour columns fill the gaps between stations; the pointer and every
 // lock send ripples; while music plays, an equaliser stands along the foot of the stage. At the end of the
 // dial (the arrow past the last station) the panel steps aside and a pair of LED eyes says goodbye across the
-// whole wall, and again after a pause while the dial stays there.
+// whole wall, and again after a pause while the dial stays there. While the radio waits for its power button
+// the wall shows a breathing power sign where the panel stands; the press flashes it and the eyes say hello.
 // Numbers: docs/design/direction.md, "LED wall".
 // Drawing: the unlit dots are the CSS background of .program. The canvas has one pixel per LED; CSS scales
 // it up 8× without smoothing and a CSS mask cuts each cell down to its 5×5 dot, so a frame is one
@@ -13,7 +14,7 @@
 import { rgbOf } from '../lib/sound';
 import { ui } from '../lib/ui';
 import { dotText, type DotText } from './ledfont';
-import { need, type RadioState } from './state';
+import { HELLO_MS, need, type RadioState } from './state';
 
 const P = 8; // dot pitch, CSS px (the dot shape itself is the CSS mask in Program.astro)
 const STAGE_GAP = 8; // the stage stops this far above the panel (300 px row → 36 rows; phone strip → 15)
@@ -36,6 +37,8 @@ const WAKE_MS = 420; // the full power-up: the wall opens from a line across the
 const BYE_PAUSE_MS = 1500; // dark between two goodbyes, while the dial stays at the end
 const EYES_S = 4.4; // the goodbye's eyes: open, look around, blink, smile
 const EYES_MAX = 16; // rows: on the whole stage at the end of the dial the eyes stop growing here
+const BREATH_S = 2.4; // the power sign breathes once in this long, and sends a ring at its brightest
+const FLASH_S = 0.18;
 const WORDS_HOLD_S = 2.4; // each half of the goodbye's words, when it fits the wall without moving
 const WORDS_SPEED = 30; // cells per second, when it has to scroll (a phone's narrow strip)
 const SHOT_S = 3.2; // PHOTOS' camera: one photo this often
@@ -106,6 +109,9 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   let pending: { w: number; h: number; stage: number; foot: number; head: number } | null = null;
   let stagePanel = 4; // the stage's rows above the panel
   let stageEnd = 4; // at the end of the dial, where the panel steps aside (desktop, tablet): down to the footer
+  let panelRow = 0; // the panel's top row and the footer's, for what is centred where the panel stands
+  let footRow = 0;
+  let full = false; // the stage runs down to the footer (the end of the dial, the power sign, the hello)
   let visible = true;
   let t = 0; // animation clock, seconds
   let drawnAt = -Infinity;
@@ -157,6 +163,8 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     // The footer inside the wall (not a phone, whose wall is a strip above the panel): at the end of the dial
     // the stage runs down to it.
     stageEnd = foot < h ? Math.max(stagePanel, Math.floor((foot - STAGE_GAP) / P)) : stagePanel;
+    panelRow = Math.floor(stage / P);
+    footRow = foot < h ? Math.floor((foot - STAGE_GAP) / P) : 0;
     TOP = head > 0 ? Math.ceil(head / P) + 1 : 1;
     setStage();
     dirty = true;
@@ -177,7 +185,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
 
   /** The stage's rows, and the music's bars at its foot: the whole wall above the footer at the end of the dial. */
   function setStage() {
-    STG = end ? stageEnd : stagePanel;
+    STG = full ? stageEnd : stagePanel;
     SPEC = Math.min(6, Math.max(2, Math.floor(STG / 4)));
   }
 
@@ -499,6 +507,73 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     }
   }
 
+  // ---- the power sign (Ahmed, 2026-12-03): while the radio waits for its power button, a big LED ⏻ and the
+  // words TURN ON stand where the panel was, breathing, and send a faint ring at their brightest. On a phone
+  // the sign alone, in the strip. ----
+  let breaths = -1;
+  let sign: { key: string; R: number; cx: number; cy: number; words: DotText | null; wy: number } | null = null;
+  /** Where the sign goes and how big: centred in the panel's area above a line of text (desktop, tablet), or
+   * in the strip (phones); TURN ON under it at 2× or 1× where it fits. Computed once per size. */
+  function signBox() {
+    const key = `${W}|${STG}|${TOP}|${SPEC}|${panelRow}|${footRow}`;
+    if (sign?.key === key) return sign;
+    const wide = footRow > panelRow + 8;
+    const top = wide ? panelRow : TOP;
+    const bottom = wide ? footRow - 7 : STG - SPEC - 1; // room under it for the line of text
+    const avail = bottom - top;
+    const R = Math.max(3, Math.min(13, Math.round(avail * 0.27)));
+    const k = avail >= 2 * R + 1 + 3 * 2 + 14 ? 2 : avail >= 2 * R + 1 + 3 + 7 ? 1 : 0;
+    const words = k ? dotText(ui.powerWall, k) : null;
+    const total = 2 * R + 1 + (words ? 3 * k + words.h : 0);
+    const cy = top + Math.floor((avail - total) / 2) + R;
+    return (sign = { key, R, cx: (W - 1) / 2, cy, words, wy: cy + R + 1 + 3 * k });
+  }
+  function powerSign(t: number, still: boolean, now: number, bright = false) {
+    const { R, cx, cy, words, wy } = signBox();
+    const phase = (t / BREATH_S) % 1;
+    const v = still || bright ? 1 : 0.6 + 0.4 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
+    const th = R >= 8 ? 1.1 : 0.6; // the ring's half-thickness
+    const gap = 0.62; // radians either side of straight up
+    for (let y = Math.floor(cy - R - 2); y <= Math.ceil(cy + R + 2); y++)
+      for (let x = Math.floor(cx - R - 2); x <= Math.ceil(cx + R + 2); x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        if (Math.abs(Math.hypot(dx, dy) - R) < th && Math.abs(Math.atan2(dx, -dy)) > gap) put(red, x, y, v);
+      }
+    // The bar: from above the ring's top down to just short of the centre, through the gap.
+    const bw = R >= 8 ? 2 : 1;
+    for (let y = Math.round(cy - R - 1); y <= Math.round(cy - R * 0.2); y++)
+      for (let b = 0; b < bw; b++) put(red, Math.round(cx - (bw - 1) / 2) + b, y, v);
+    if (words) {
+      const x0 = Math.floor((W - words.w) / 2);
+      for (let y = 0; y < words.h; y++) for (let x = 0; x < words.w; x++) if (words.m[y * words.w + x]) put(red, x0 + x, wy + y, v * 0.9);
+    }
+    const n = Math.floor(t / BREATH_S + 0.5);
+    if (!still && !bright && n !== breaths) {
+      breaths = n;
+      if (t > 0.5) ripple(side(cx), cy, now, 0.35, R * 3.2);
+    }
+  }
+
+  // ---- the hello (Ahmed, 2026-12-03): the power button pressed, the sign flashes and sends a ring, then the
+  // goodbye's eyes wake up where it stood, look left and right, blink and smile, while the radio powers on and
+  // tunes in; then the panel comes back. Not with reduced motion. ----
+  const HELLO_EYES = { open: 0.3, left: [0.4, 0.7], right: [0.78, 1.08], blinks: [[1.16, 1.26]], smile: 1.4, look: [0, 0] };
+  let flashed = false;
+  function hello(t: number, now: number) {
+    if (t < FLASH_S) {
+      powerSign(0, false, now, true);
+      if (!flashed) {
+        flashed = true;
+        const { cx, cy } = signBox();
+        ripple(side(cx), cy, now, 1, Math.max(W, H) * 0.8);
+        for (let y = TOP; y < STG - SPEC; y++) for (let x = 0; x < W; x++) put(amber, x, y, 0.25);
+      }
+      return;
+    }
+    eyes(t - FLASH_S, signBox().cy, HELLO_EYES);
+  }
+
   // ---- billboards: the station's image as an LED halftone, computed once per image and wall size ----
   const billboards = new Map<string, Billboard>();
   // A logo is fitted whole between the stage head and the music's bars; a picture covers the stage.
@@ -701,23 +776,25 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (last) draw(last, 0);
     return !!last;
   }
-  /** Two lit, rounded eyes with a dark glint, centred on the stage; at t (s) since the goodbye began. */
-  function eyes(t: number) {
+  /** The goodbye's timeline (s): open, look left, look right, at the pointer, blink, smile. */
+  const BYE_EYES = { open: 0.45, left: [0.7, 1.4], right: [1.6, 2.3], blinks: [[2.45, 2.6], [3.4, 3.55]], smile: 3.75, look: [2.4, 3.5] };
+  /** Two lit, rounded eyes with a dark glint, centred on the stage (or on row cyAt); at t (s) into timeline T. */
+  function eyes(t: number, cyAt?: number, T = BYE_EYES) {
     const room = STG - SPEC - 1 - TOP;
-    const eh = Math.max(4, Math.min(EYES_MAX, Math.round(room * 0.82)));
+    const eh = Math.max(4, Math.min(EYES_MAX, Math.round(room * 0.82), cyAt === undefined ? Infinity : Math.round(signBox().R * 2.2)));
     const ew = Math.max(3, Math.round(eh * 0.7));
     const gap = Math.max(3, Math.round(ew * 1.1));
-    const cy = TOP + (room - 1) / 2;
+    const cy = cyAt ?? TOP + (room - 1) / 2;
     // Open from a line, then look left, right and at the pointer (when it moved lately), blink twice, smile.
-    const open = Math.min(1, t / 0.45);
-    let lx = t > 0.7 && t < 1.4 ? -1 : t > 1.6 && t < 2.3 ? 1 : 0;
+    const open = Math.min(1, t / T.open);
+    let lx = t > T.left[0] && t < T.left[1] ? -1 : t > T.right[0] && t < T.right[1] ? 1 : 0;
     let ly = 0;
-    if (t > 2.4 && t < 3.5 && performance.now() - pointer.at < 1500) {
+    if (t > T.look[0] && t < T.look[1] && performance.now() - pointer.at < 1500) {
       lx = Math.max(-1, Math.min(1, (pointer.x - W / 2) / (W / 3)));
       ly = Math.max(-1, Math.min(1, (pointer.y - cy) / Math.max(4, room)));
     }
-    const blink = (t > 2.45 && t < 2.6) || (t > 3.4 && t < 3.55);
-    const smile = t >= 3.75;
+    const blink = T.blinks.some(([a, b]) => t > a && t < b);
+    const smile = t >= T.smile;
     const dx = Math.round(lx * ew * 0.45);
     const dy = Math.round(ly * room * 0.08);
     for (const side of [-1, 1]) {
@@ -777,6 +854,16 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     const weight = s.locked ? 1 : s.strength * 0.6;
     // The image starts loading as the dial approaches; until it is ready the band animation stands in.
     const bb = st.billboard && s.strength > 0 ? billboard(st.billboard, !!st.logo) : null;
+    const helloT = (now - s.helloAt) / 1000;
+    if (s.waiting) {
+      powerSign(time, still, now);
+      return;
+    }
+    if (!still && helloT < HELLO_MS / 1000) {
+      hello(helloT, now);
+      drawRipples(now);
+      return;
+    }
     if (s.end) {
       // The goodbye stands in for the band animation; once over, it plays again after a pause.
       if (byeAt >= 0 && !goodbye((now - byeAt) / 1000, still)) byeAt = now + BYE_PAUSE_MS;
@@ -845,9 +932,14 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       fired = -1;
       if (locked) arrive();
     }
+    const fullNow = s.end || s.waiting || now - s.helloAt < HELLO_MS;
+    if (fullNow !== full) {
+      full = fullNow;
+      setStage();
+      dirty = true;
+    }
     if (s.end !== end) {
       end = s.end;
-      setStage();
       byeAt = end ? now : -1;
       bye = null;
       dirty = true;
@@ -861,7 +953,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       const bt = byeAt >= 0 ? (now - byeAt) / 1000 : -1;
       const total = byeAt >= 0 ? byeLength(true) : 0;
       const phase = bt < 0 ? -1 : bt >= total ? 'held' : bt < EYES_S ? 0 : 1 + Math.floor((bt - EYES_S) / WORDS_HOLD_S);
-      const key = `${s.near.id}|${s.locked ? 'locked' : s.f.toFixed(2)}|${phase}`;
+      const key = `${s.near.id}|${s.locked ? 'locked' : s.f.toFixed(2)}|${phase}|${s.waiting}`;
       if (key === stillKey && !dirty) return false;
       stillKey = key;
       dirty = false;
@@ -892,7 +984,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     const d = Math.pow(DECAY, step / FRAME_MS);
     const rows = (STG - SPEC) * W;
     const chatting = s.near.row === 4 && !s.end;
-    const crisp = ((s.near.row === 0 || chatting) && !s.near.billboard) || s.near.scene || byeAt >= 0 ? rows : 0;
+    const crisp = ((s.near.row === 0 || chatting) && !s.near.billboard) || s.near.scene || byeAt >= 0 || s.waiting || now - s.helloAt < HELLO_MS ? rows : 0;
     const crispAmber = chatting ? rows : 0;
     for (let i = 0; i < N; i++) {
       const r = i < crisp ? 0 : red[i] * d;
@@ -901,7 +993,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       amber[i] = a < 0.01 ? 0 : a;
     }
     compose(t, now, false);
-    if (now - s.wakeAt < WAKE_MS) opening(Math.max(0, now - s.wakeAt) / WAKE_MS);
+    if (now - s.wakeAt < WAKE_MS && now - s.helloAt >= HELLO_MS) opening(Math.max(0, now - s.wakeAt) / WAKE_MS);
     paint();
     return true;
   };
