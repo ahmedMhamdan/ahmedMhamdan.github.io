@@ -2,6 +2,17 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-04: A smoother arrival after the hello; the song's whole name and time open its position
+
+- **Context:** After the deploy Ahmed asked for the start to be "more smooth": once the face was gone, the page "just renders". He also asked for the song's text in the player to open the song's position, with more area to click.
+- **Decision:**
+  1. **The arrival:** the hello's smile fades out, then the panel's plate fades and rises in, its rows slide in (the gentle slide of every tuning, not the power-up's glitch) while the kicker and heading decode and the picture resolves, and the station's animation fades in on the wall. The panel waits for the end of the hello to show the station, so the arrival is seen instead of finished out of sight. The hello is 2.4 s (was 2.1) so the smile is seen before it fades.
+  2. **The song's position:** the button over the song's name and time now lies above the LED text (it took the clicks before), and covers the bar's full height and half the gaps beside it, with a faint light under the pointer.
+  3. **The tablet player** (700–959px): previous and next move to the list as on a phone, so the name and time have room; they no longer run under the buttons.
+- **Found on the way:** the frame loop could run twice per frame (a frame asked for while the modules were made was orphaned by the first frame, called directly) until the page went idle, which on an animated page is never; it is now cancelled, so the loop runs once per display frame.
+- **Choices made without asking** (Ahmed can change them): the fade and rise timings, the hover light, the tablet's hidden buttons and caption.
+- **Consequences:** the first page's panel is announced and shown 0.3 s later than before; the hidden-tab check (no frames once hidden) holds every time now.
+
 ## 2026-12-04: The stripes behind the radio move on their own
 
 - **Context:** The stripes' first motion (the whole picture drifting ±7px over 18 s, its light breathing) was too slight to notice; Ahmed asked for the lines to "move subtly" as "an animation in the background", then to commit, push and deploy.

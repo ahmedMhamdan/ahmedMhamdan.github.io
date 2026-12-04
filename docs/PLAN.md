@@ -479,6 +479,11 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Pushed to `main`: the code (`7a17d53`) and the docs (`d7171b6`); CI passed.
   - Deployed at Ahmed's request (run 47354539774 on `d7171b6`), with this round's power sign, hello, failing arrow and song position.
   - Live check passed: the nine stations answer 200 and a missing page 404; the home page carries the four stripe layers, three lights, the power sign and the song's position; the client script is the same as the local build. Against the live site: the power button (all passed), axe on the switched-off page 0 violations, CSP 6/6.
+- **2026-12-04 (later):** Ahmed asked for a smoother start ("after the face is gone it just renders") and for the player's song text to open the song's position, with more area to click (`docs/DECISIONS.md`, 2026-12-04, "A smoother arrival after the hello ...").
+  - Built: the smile fades out, then the panel arrives (plate fades and rises, rows slide in, heading decodes, picture resolves, the wall's animation fades in); the hello is 2.4 s. The position button lies above the LED text and covers the bar's height. Tablet player: previous and next in the list, the text kept to its column.
+  - Found and fixed: the frame loop could run twice per frame from the first frame until the page went idle (measured 115 callbacks a second against a 57 fps display before, 59 against 59 after); the hidden-tab check now holds every time.
+  - Checks: `npm run check` clean; `npm test` 51/51; `npm run build` 10 pages. Browser suites: tuner 37/37, tablet 28/28, a11y 28/28, right-to-left 85/85, the sound run, the end-of-dial run, axe 0 violations, CSP 6/6, the power button (all passed), axe on the switched-off page 0 violations; phone 33–34/34, zoom 16–18/18 and the wall run 1–2 checks short on some runs: fixed waits (the URL 3.4 s after a key, the dock, the billboard, PHOTOS' camera, the lock ripple) that miss while Windows' Power saver plan holds the headless browser at 12–15 fps, a different one each run, on the previous build too.
+  - Pushed to `main` at Ahmed's request: the code (`0376384`) and these docs. Not deployed.
 
 ### Closure Checklist
 
