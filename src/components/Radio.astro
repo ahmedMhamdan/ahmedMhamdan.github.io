@@ -58,35 +58,64 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
   return { cx: x.toFixed(1), cy: y.toFixed(1), on: i < lit, tip: i === lit - 1 };
 });
 
+// The neon stripes behind the radio (Ahmed, 2026-12-03): the glow's colour, the line's colour, the path
+// (in a 400 × 700 box sliced over the stand). Each is its own layer, so each sways on its own. The straight
+// ones carry a light that runs down them now and then: a soft streak along the line (at RUN_DEG, the lines'
+// angle), parked above the top, that the CSS slides down the same angle (2026-12-04).
+const RUN_DEG = +((Math.atan2(590, 282) * 180) / Math.PI).toFixed(2);
+const STRIPES = [
+  { glow: '#ff2b2b', line: '#ff3b2e', d: 'M196 -30L478 560', light: '#ffb0a4', run: [148.5, -129] },
+  { glow: '#ffb000', line: '#ffb31a', d: 'M172 -30L454 560', light: '#ffe2a6', run: [124.5, -129] },
+  { glow: '#25d46a', line: '#2fd873', d: 'M148 -30L430 560', light: '#b4f7cd', run: [100.5, -129] },
+  { glow: '#38e1e6', line: '#4be6ea', d: 'M124 -30C230 190 300 430 206 740' },
+];
+
 ---
 
 <header class="stand">
-  {/* Behind the radio (Ahmed, 2026-12-03): four neon stripes sweep down behind it, dimmed and blurred, with a
-      sharp grain over them; they drift a little (CSS below). Decoration only. */}
+  {/* Behind the radio (Ahmed, 2026-12-03): four neon stripes sweep down behind it, dimmed and blurred, each
+      swaying and glowing on its own rhythm, with a still, sharp grain over them (CSS below). Decoration only. */}
   <div class="stripes" aria-hidden="true">
-    <svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <defs>
-        <filter id="stripe-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
-        <filter id="stripe-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" /></filter>
-        <filter id="stripe-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-      </defs>
-      <g fill="none" stroke-linecap="butt">
-        <g filter="url(#stripe-glow)" opacity="0.55" stroke-width="16">
-          <path stroke="#ff2b2b" d="M196 -30L478 560" />
-          <path stroke="#ffb000" d="M172 -30L454 560" />
-          <path stroke="#25d46a" d="M148 -30L430 560" />
-          <path stroke="#38e1e6" d="M124 -30C230 190 300 430 206 740" />
-        </g>
-        <g filter="url(#stripe-soft)" stroke-width="11">
-          <path stroke="#ff3b2e" d="M196 -30L478 560" />
-          <path stroke="#ffb31a" d="M172 -30L454 560" />
-          <path stroke="#2fd873" d="M148 -30L430 560" />
-          <path stroke="#4be6ea" d="M124 -30C230 190 300 430 206 740" />
-        </g>
-      </g>
+    {
+      STRIPES.map((st, i) => (
+        <div class={`s s${i + 1}`}>
+          <svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
+            <filter id={`stripe-glow-${i}`} x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="7" />
+            </filter>
+            <filter id={`stripe-soft-${i}`} x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" />
+            </filter>
+            <g fill="none" stroke-linecap="butt">
+              <path stroke={st.glow} stroke-width="16" opacity="0.55" filter={`url(#stripe-glow-${i})`} d={st.d} />
+              <path stroke={st.line} stroke-width="11" filter={`url(#stripe-soft-${i})`} d={st.d} />
+            </g>
+          </svg>
+          {st.run && (
+            <svg class="run" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
+              <filter id={`stripe-run-${i}`} x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="5" />
+              </filter>
+              <ellipse
+                cx={st.run[0]}
+                cy={st.run[1]}
+                rx="70"
+                ry="6"
+                transform={`rotate(${RUN_DEG} ${st.run[0]} ${st.run[1]})`}
+                fill={st.light}
+                opacity="0.8"
+                filter={`url(#stripe-run-${i})`}
+              />
+            </svg>
+          )}
+        </div>
+      ))
+    }
+    <svg class="grain" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <filter id="stripe-grain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
       <rect width="400" height="700" filter="url(#stripe-grain)" opacity="0.14" />
     </svg>
   </div>
@@ -264,45 +293,98 @@ const dots = Array.from({ length: VOLUME_DOTS }, (_, i) => {
     overflow: hidden;
   }
   /* The stripes behind the radio (Ahmed, 2026-12-03): dimmed to 42% (they stay behind the radio's own red),
-     and drifting: a few pixels sideways and back over 18 s while their light breathes over 7 s. Both move
-     the stripes' own layer (transform, opacity), so the browser never repaints them. Still with reduced
-     motion. This is the one place colours other than the LED colour and amber appear. The box clips them
-     to the stand (which lets things overflow on phones), so their 12px overscan never scrolls the page. */
+     and alive (2026-12-04): each sways from the top like a hanging tube and its glow ebbs, each on its own
+     rhythm, and now and then a light runs down a straight one. Everything moves a stripe's own layer
+     (transform, opacity), so the browser never repaints the blurred lines. Still with reduced motion (the
+     lights stay parked above the top). This is the one place colours other than the LED colour and amber
+     appear. The box clips them to the stand (which lets things overflow on phones), so their 32px overscan
+     never scrolls the page. */
   .stripes {
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
+    filter: brightness(0.42) saturate(0.8);
   }
   .stripes svg {
     position: absolute;
-    inset: -12px;
-    width: calc(100% + 24px);
-    height: calc(100% + 24px);
-    filter: brightness(0.42) saturate(0.8);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .stripes .s {
+    position: absolute;
+    inset: -32px;
+    transform-origin: 50% 0;
     will-change: transform, opacity;
     animation:
-      stripes-drift 18s ease-in-out infinite alternate,
-      stripes-breathe 7s ease-in-out infinite alternate;
+      stripe-sway 12s ease-in-out infinite alternate,
+      stripe-ebb 6s ease-in-out infinite alternate;
   }
-  @keyframes stripes-drift {
+  /* Different periods and starting points, so the four never move as one. */
+  .stripes .s1 {
+    animation-duration: 10.5s, 5.3s;
+    animation-delay: -4s, -1.2s;
+  }
+  .stripes .s2 {
+    animation-duration: 12.8s, 6.7s;
+    animation-delay: -9s, -4.1s;
+  }
+  .stripes .s3 {
+    animation-duration: 11.6s, 5.9s;
+    animation-delay: -2.5s, -2.6s;
+  }
+  .stripes .s4 {
+    animation-duration: 14.2s, 7.6s;
+    animation-delay: -6.5s, -5.3s;
+  }
+  @keyframes stripe-sway {
     from {
-      transform: translate(-7px, -3px);
+      transform: translateX(-5px) rotate(-0.4deg);
     }
     to {
-      transform: translate(7px, 3px);
+      transform: translateX(5px) rotate(0.4deg);
     }
   }
-  @keyframes stripes-breathe {
+  @keyframes stripe-ebb {
     from {
-      opacity: 0.82;
+      opacity: 0.6;
     }
     to {
       opacity: 1;
     }
   }
+  /* The light: 1100px down the lines' angle (64.45°) in half its cycle, from above the top to past the
+     edge, then out of sight until the next. */
+  .stripes .run {
+    overflow: visible;
+    will-change: transform;
+    animation: stripe-run 11s linear infinite;
+  }
+  .stripes .s1 .run {
+    animation-duration: 9.5s;
+    animation-delay: -1s;
+  }
+  .stripes .s2 .run {
+    animation-duration: 13s;
+    animation-delay: -7.5s;
+  }
+  .stripes .s3 .run {
+    animation-duration: 11s;
+    animation-delay: -4s;
+  }
+  @keyframes stripe-run {
+    from {
+      transform: translate(0, 0);
+    }
+    50%,
+    to {
+      transform: translate(474px, 992px);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .stripes svg {
+    .stripes .s,
+    .stripes .run {
       animation: none;
     }
   }
