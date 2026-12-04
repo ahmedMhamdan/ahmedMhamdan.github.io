@@ -476,7 +476,9 @@ If current code contradicts the plan or a material decision is missing, stop and
 - **2026-12-04:** Ahmed asked for the stripes to "move subtly" as "an animation in the background", then to commit, push and deploy (`docs/DECISIONS.md`, 2026-12-04).
   - Built: each stripe in its own layer sways from the top and its glow ebbs, each on its own period, and a soft light runs down each straight stripe now and then (transform and opacity only).
   - Checks: `npm run check` clean; `npm test` 51/51; `npm run build` 10 pages. Browser suites: phone 34/34, zoom 18/18, right-to-left 85/85, tablet 28/28, a11y 28/28, axe 0 violations, CSP 6/6, the wall run, tuner 37/37, the power button (all passed), axe on the switched-off page 0 violations.
-  - Pushed to `main`: the code (`7a17d53`) and these docs.
+  - Pushed to `main`: the code (`7a17d53`) and the docs (`d7171b6`); CI passed.
+  - Deployed at Ahmed's request (run 47354539774 on `d7171b6`), with this round's power sign, hello, failing arrow and song position.
+  - Live check passed: the nine stations answer 200 and a missing page 404; the home page carries the four stripe layers, three lights, the power sign and the song's position; the client script is the same as the local build. Against the live site: the power button (all passed), axe on the switched-off page 0 violations, CSP 6/6.
 
 ### Closure Checklist
 
