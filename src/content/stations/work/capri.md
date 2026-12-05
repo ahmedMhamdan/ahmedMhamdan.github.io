@@ -1,7 +1,7 @@
 ---
 band: work
 key: CAPRI
-freq: 94.8
+freq: 94.6
 title: Capri
 layout: case
 kicker: WORK · CAPRI

@@ -2,7 +2,7 @@
 // The radio object from the reference mock (docs/design/reference/g-radio-wall.html), rendered at rest:
 // tuned and locked to the current station. Works without JavaScript: band keys, station marks,
 // preset keys and seek buttons are plain links. Ghost cells, scale and speaker are aria-hidden.
-import { BANDS, bandIndex, rowPosition } from '../lib/dial';
+import { BANDS, LINES, bandIndex, lineOf, linePosition } from '../lib/dial';
 import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, W, H, endArrow, markAt, needlePaths, needleX, tickPath } from '../lib/scale';
 import { SOUND, VOLUME_DOTS, volumeAngle, volumeDot, volumeLit } from '../lib/sound';
 import { freqCells, keyCells, knobAngle } from '../lib/tuning';
@@ -24,20 +24,22 @@ interface Props {
 const { station, stations } = Astro.props;
 const f = station.data.freq;
 const activeRow = bandIndex(station.data.band);
+const activeLine = lineOf(f);
 const { prev, next } = neighbours(stations, station.id);
 
 // Seven-segment digits and dot-matrix letters: "!" is a blank cell the same width as a lit one.
 const digits = freqCells(f);
 const alpha = keyCells(station.data.key);
 
-// Dial scale (src/lib/scale.ts): ticks, station marks and the needle, tuned to this station.
-const ticks = BANDS.map((_, i) => ({ d: tickPath(i), on: i === activeRow }));
+// Dial scale (src/lib/scale.ts): ticks, station marks and the needle, tuned to this station. The scale has a line
+// per band and two for WORK (src/lib/dial.ts, LINES); the ticks and the needle light up on the station's line.
+const ticks = LINES.map((_, i) => ({ d: tickPath(i), on: i === activeLine }));
 const marks = stations.map((s) => ({
   id: s.id,
   ...markAt(s.data.freq),
   fill: s.id === station.id ? MARK_LOCK : bandIndex(s.data.band) === activeRow ? MARK_ON : MARK_OFF,
 }));
-const needle = needlePaths(activeRow);
+const needle = needlePaths(activeLine);
 const n2 = (v: number) => +v.toFixed(2);
 
 // Speaker grille: rings of holes r = 12…92 step 10, about one hole per 10px, alternate rings offset.
@@ -196,8 +198,10 @@ const grainArt = art(
           {
             BANDS.map((b, i) => {
               const first = firstOfBand(stations, b.id);
+              // A band on two lines (WORK) takes two of the dial's lines: its key between them, its stations on both.
+              const lines = LINES.filter((l) => l.band === i);
               return (
-                <li class:list={['row', { on: i === activeRow }]}>
+                <li class:list={['row', { on: i === activeRow }]} style={lines.length > 1 ? `grid-row:span ${lines.length}` : undefined}>
                   <a class="bandkey" href={first ? stationPath(first.id) : undefined}>
                     <span class="sr-only">{ui.band} </span>
                     <b>{i + 1}</b>
@@ -222,7 +226,7 @@ const grainArt = art(
                             class:list={['stn', { lock: s.id === station.id }]}
                             href={stationPath(s.id)}
                             data-station={s.id}
-                            style={`left:${n2(rowPosition(s.data.freq, s.data.band) * 100)}%`}
+                            style={`left:${n2(linePosition(s.data.freq) * 100)}%;top:calc(${n2((lines.indexOf(LINES[lineOf(s.data.freq)]) / lines.length) * 100)}% + 1px)`}
                             aria-current={s.id === station.id ? 'page' : undefined}
                           >
                             {s.data.key}<span class="sr-only">, {freqText(s.data.freq)} {ui.mhz}</span>
@@ -304,10 +308,11 @@ const grainArt = art(
 </header>
 
 <style>
-  /* Fit the whole radio (722px case + 196px antenna, handle and keys) into the viewport height.
+  /* Fit the whole radio (760.4px case + 196px antenna, handle and keys) into the viewport height. The case
+     was 722px until WORK took a second line on the dial (2026-12-05): the dial is 38.4px taller.
      tan(atan2(a, b)) turns the ratio of two lengths into a plain number, so no fit() script is needed. */
   .stand {
-    --fit: min(1, tan(atan2(100dvh - 30px, 918px)));
+    --fit: min(1, tan(atan2(100dvh - 30px, 956.4px)));
     /* As wide as the scaled radio plus 34px each side (520px at full size), so on a short window the
        radio stays near the left edge and the program gets the width it frees. */
     width: calc(452px * var(--fit) + 68px);
@@ -468,11 +473,11 @@ const grainArt = art(
     direction: ltr;
     position: relative;
     width: 452px;
-    height: 722px;
+    height: 760.4px;
     /* Stays centred even when the column is narrower than the unscaled radio. */
     margin-inline: calc((100% - 452px) / 2);
     /* Takes up only its scaled height, so a short screen never pushes its bottom out of sight. */
-    margin-block-start: calc(722px * (var(--fit) - 1));
+    margin-block-start: calc(760.4px * (var(--fit) - 1));
     transform-origin: bottom center;
     transform: scale(var(--fit));
   }
@@ -577,7 +582,7 @@ const grainArt = art(
       inset 0 -3px 0 rgba(0, 0, 0, 0.35);
     padding: 22px 22px 24px;
     display: grid;
-    grid-template-rows: 144px 204px 30px minmax(0, 1fr);
+    grid-template-rows: 144px 242.4px 30px minmax(0, 1fr);
     gap: 12px;
   }
   .screw {
@@ -733,7 +738,8 @@ const grainArt = art(
     list-style: none;
     height: 100%;
     display: grid;
-    grid-template-rows: repeat(5, minmax(0, 1fr));
+    /* Six equal lines: one per band, two for WORK (src/lib/dial.ts, LINES), as on the scale. */
+    grid-template-rows: repeat(6, minmax(0, 1fr));
   }
   .row {
     display: grid;
@@ -776,7 +782,6 @@ const grainArt = art(
   }
   .stn {
     position: absolute;
-    top: 1px;
     transform: translateX(-50%);
     font-weight: 700;
     font-size: 12px;
@@ -997,7 +1002,7 @@ const grainArt = art(
      each side is the 30px the height fit leaves. */
   @media (max-width: 959px) {
     .stand {
-      --fit: min(1, tan(atan2(100dvh - 30px, 918px)), tan(atan2(50vw - 48px, 452px)));
+      --fit: min(1, tan(atan2(100dvh - 30px, 956.4px)), tan(atan2(50vw - 48px, 452px)));
       width: calc(452px * var(--fit) + 48px);
       place-items: center;
       padding-block: calc(176px * var(--fit) + 15px) 15px;
@@ -1037,7 +1042,7 @@ const grainArt = art(
   }
 
   /* Phone (plan Phase 5; docs/design/reference/phone-mock.html): the radio becomes a head unit across the
-     top of the page: preset keys and a short antenna, the LCD, the five-row dial full width (scaled as one
+     top of the page: preset keys and a short antenna, the LCD, the dial full width (scaled as one
      drawing, so the scale and the labels stay aligned), and the name plate between the seek buttons. No
      handle, speaker (the volume) or tuning knob: the dial is dragged instead, and the volume is a row of
      LEDs in the song list (Player.astro). The page scrolls; the docked LCD and the player bar stay on screen. */
@@ -1205,7 +1210,7 @@ const grainArt = art(
       grid-area: dial;
       /* A box with an aspect ratio does not stretch in a grid by default. */
       width: 100%;
-      aspect-ratio: 408 / 204;
+      aspect-ratio: 408 / 242.4;
       padding: 1.4706% 2.9412%;
     }
     .row {
@@ -1326,12 +1331,6 @@ const grainArt = art(
     }
   }
   /* Very narrow phones: the band names keep clear of the first stations. */
-  /* WORK's five stations fill its row on narrow phones: tighter letters keep its labels apart. */
-  @media (max-width: 389px) {
-    .stn {
-      letter-spacing: 0.02em;
-    }
-  }
   @media (max-width: 359px) {
     .bandkey {
       gap: 4px;
@@ -1340,7 +1339,7 @@ const grainArt = art(
       letter-spacing: 0;
     }
     .stn {
-      letter-spacing: 0;
+      letter-spacing: 0.02em;
     }
   }
   /* Phone on its side: the head unit is the left column and stays put while the program scrolls. */
@@ -1373,6 +1372,17 @@ const grainArt = art(
     }
     .dock:not([hidden]) {
       display: none;
+    }
+    /* The head unit is as wide as the height allows (RadioLayout.astro), 290px across on a 390px-tall phone
+       since the dial took a sixth line (2026-12-05): the subtitle's letters close up to stay clear of the
+       seek buttons. */
+    .plate span {
+      letter-spacing: 0.06em;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 380px) and (pointer: coarse) {
+    .plate span {
+      letter-spacing: 0;
     }
   }
 </style>

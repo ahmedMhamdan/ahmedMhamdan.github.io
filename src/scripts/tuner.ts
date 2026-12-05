@@ -1,10 +1,10 @@
 // Tuning inputs and the per-frame tuning step (FR-04, FR-05).
 // Inputs: knob drag (one turn = 2 MHz), dragging along the dial window (the needle follows the pointer;
-// a tap on the track tunes to the nearest station in that row), wheel on the dial window and knob,
+// a tap on the track tunes to the nearest station on that line), wheel on the dial window and knob,
 // keys 1–5 and ← →, the knob as a slider, every station link (band keys, marks, preset keys, seek,
 // panel actions), and the browser's back and forward buttons. Numbers: docs/design/direction.md,
 // "Tuning model". The end of the dial (the arrow past the last station) tunes and locks like a station.
-import { BANDS, END, HI, LO, TUNING, clampFreq, rowOf } from '../lib/dial';
+import { END, HI, LINES, LO, TUNING, clampFreq, lineOf, rowOf } from '../lib/dial';
 import { H, W, freqAtPoint } from '../lib/scale';
 import {
   afcGliding,
@@ -127,11 +127,11 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
         return;
       }
       if ((e.target as Element).closest('a')) return;
-      const { row, freq } = pointAt(e);
+      const { line, freq } = pointAt(e);
       let best: number | undefined;
-      for (const st of stations) if (st.row === row && (best === undefined || Math.abs(st.freq - freq) < Math.abs(best - freq))) best = st.freq;
-      // On the last row, the end of the dial is one more place to tune to (its arrow).
-      if (row === BANDS.length - 1) best = best === undefined ? END : afcTarget(best, freq);
+      for (const st of stations) if (lineOf(st.freq) === line && (best === undefined || Math.abs(st.freq - freq) < Math.abs(best - freq))) best = st.freq;
+      // On the last line, the end of the dial is one more place to tune to (its arrow).
+      if (line === LINES.length - 1) best = best === undefined ? END : afcTarget(best, freq);
       if (best !== undefined) tuneTo(best);
     },
     true,
@@ -219,6 +219,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
     const arrived = (s.locked && s.locked !== wasLocked) || (s.end && !wasEnd);
     if (s.dragging && arrived && 'vibrate' in navigator) navigator.vibrate(LOCK_BUZZ_MS);
     s.row = rowOf(s.f);
+    s.line = lineOf(s.f);
     s.df = s.f - prevF;
     // Settled on a station: it becomes the page (URL, title, announcement), and any power-on is over.
     if (s.locked && !s.dragging && s.f === s.target) {

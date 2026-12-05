@@ -1,7 +1,7 @@
 ---
 band: work
 key: JARVIS
-freq: 95.6
+freq: 95.4
 title: Jarvis
 layout: case
 kicker: WORK · JARVIS

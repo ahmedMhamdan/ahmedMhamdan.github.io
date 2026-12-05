@@ -1,7 +1,7 @@
 ---
 band: work
 key: STACK
-freq: 93.2
+freq: 93.0
 title: Laravel and React, in Elancer
 layout: list
 image: ../../../assets/stations/work/stack/logos.png

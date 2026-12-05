@@ -22,6 +22,39 @@ export const BANDS = [
 
 export type BandId = (typeof BANDS)[number]['id'];
 
+/**
+ * Bands printed on more than one line of the dial, like a radio's bandspread (Ahmed, 2026-12-05): WORK's
+ * five stations stand on two lines of 2 MHz each, three then two, so their names have room.
+ */
+const SPREAD: Partial<Record<BandId, number>> = { work: 2 };
+
+/** A printed line of the dial scale: its band row (0–4) and the stretch of the dial it shows. */
+export interface DialLine {
+  band: number;
+  lo: number;
+  hi: number;
+}
+
+/** The dial's lines, top to bottom: one per band, two for WORK (six in all). */
+export const LINES: DialLine[] = BANDS.flatMap((b, band) => {
+  const parts = SPREAD[b.id] ?? 1;
+  const lo = LO + band * PER;
+  return Array.from({ length: parts }, (_, i) => ({ band, lo: lo + (i * PER) / parts, hi: lo + ((i + 1) * PER) / parts }));
+});
+
+/** Line of the dial (0–5) under a frequency; 108.0 belongs to the last line. */
+export function lineOf(freq: number): number {
+  let i = 0;
+  while (i < LINES.length - 1 && freq >= LINES[i + 1].lo) i++;
+  return i;
+}
+
+/** 0..1 position of a frequency along its line. */
+export function linePosition(freq: number): number {
+  const { lo, hi } = LINES[lineOf(freq)];
+  return (freq - lo) / (hi - lo);
+}
+
 /** The LED wall's scenes (src/scripts/wall.ts): PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph. */
 export const SCENES = ['camera', 'capri', 'jarvis'] as const;
 export type Scene = (typeof SCENES)[number];
@@ -81,10 +114,7 @@ export const bandRange = (band: BandId) => {
   return { lo, hi: lo + PER };
 };
 
-/** 0..1 position of a frequency along its band row. */
-export const rowPosition = (freq: number, band: BandId) => (freq - bandRange(band).lo) / PER;
-
-/** A gap between two frequencies, rounded to 0.01 MHz so float error (93.2 - 92.4 = 0.7999…) is not a fault. */
+/** A gap between two frequencies, rounded to 0.01 MHz so float error (93.0 - 92.2 = 0.7999…) is not a fault. */
 const gapMHz = (lo: number, hi: number) => Math.round((hi - lo) * 100) / 100;
 
 /** Throws at build time if two stations sit too close together, or the last one too close to the end of the dial. */

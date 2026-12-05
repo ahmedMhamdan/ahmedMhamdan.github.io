@@ -1,8 +1,9 @@
 // The dial window and the keys around it: the needle, ticks and station marks on the SVG scale (and the
 // arrow at the end of the dial), the lit band row, the pressed preset key, the locked station mark, and the
-// seek links.
+// seek links. The band row lights up as a whole (WORK's two lines together); the ticks and the needle's solid
+// part light up on the line under the needle.
 // The scale stays the SVG rendered with the page (src/lib/scale.ts); the script only moves it.
-import { BANDS, type StationInfo } from '../lib/dial';
+import { LINES, type StationInfo } from '../lib/dial';
 import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, needlePaths, needleX } from '../lib/scale';
 import { nextStation, prevStation } from '../lib/tuning';
 import { ui } from '../lib/ui';
@@ -19,13 +20,14 @@ export function createDial(radio: HTMLElement, s: RadioState) {
   const needle = need<SVGGElement>(radio, '[data-needle]');
   const arrow = need<SVGPathElement>(radio, '[data-end]');
   const [needleOut, needleIn] = [...needle.children];
-  const needles = BANDS.map((_, i) => needlePaths(i));
+  const needles = LINES.map((_, i) => needlePaths(i));
   // The radio's seek links and the docked LCD's (phones).
   const seeks = (dir: string) => [...document.querySelectorAll<HTMLAnchorElement>(`a[data-seek="${dir}"]`)];
   const seekPrev = seeks('prev');
   const seekNext = seeks('next');
 
   let row = -1;
+  let line = -1;
   let x = NaN;
   let locked: StationInfo | null | undefined;
   let end: boolean | undefined;
@@ -37,9 +39,12 @@ export function createDial(radio: HTMLElement, s: RadioState) {
       row = s.row;
       rows.forEach((el, i) => el.classList.toggle('on', i === row));
       keys.forEach((el, i) => el.classList.toggle('on', i === row));
-      ticks.forEach((el, i) => (el.style.fill = i === row ? TICK_ON : TICK_OFF));
-      needleOut.setAttribute('d', needles[row].outRow);
-      needleIn.setAttribute('d', needles[row].inRow);
+    }
+    if (s.line !== line) {
+      line = s.line;
+      ticks.forEach((el, i) => (el.style.fill = i === line ? TICK_ON : TICK_OFF));
+      needleOut.setAttribute('d', needles[line].outRow);
+      needleIn.setAttribute('d', needles[line].inRow);
     }
 
     const nx = needleX(s.f);

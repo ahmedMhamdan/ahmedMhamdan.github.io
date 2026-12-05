@@ -1,7 +1,7 @@
 ---
 band: work
 key: JAWLA
-freq: 94.0
+freq: 93.8
 title: Jawla
 layout: case
 kicker: WORK · JAWLA

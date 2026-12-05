@@ -56,7 +56,12 @@ const data = JSON.stringify({ current: station.id, stations: infos }).replace(/<
   @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
     .page {
       position: static;
-      grid-template-columns: minmax(330px, 42%) minmax(0, 1fr);
+      /* The head unit's height follows its width (the dial is 408:242.4), so the column is as wide as the
+         height above the bar allows: the case's other rows, padding and gaps take about 158px, and the
+         dial 242.4/408 of the case's inner width (2026-12-05, when the dial took a sixth line). */
+      grid-template-columns:
+        clamp(280px, calc((100dvh - 230px - env(safe-area-inset-bottom)) * 408 / 242.4 + 30px), 42%)
+        minmax(0, 1fr);
       column-gap: 12px;
     }
   }

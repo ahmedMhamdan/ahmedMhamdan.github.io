@@ -1,7 +1,7 @@
 ---
 band: work
 key: ELANCER
-freq: 92.4
+freq: 92.2
 title: Elancer
 layout: case
 kicker: WORK · ELANCER

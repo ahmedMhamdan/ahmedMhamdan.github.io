@@ -1,6 +1,6 @@
 // The one state object. The tuner writes the signal once per frame; the player and the audio write
 // `audio`; every other module only reads it.
-import type { StationInfo } from '../lib/dial';
+import { lineOf, type StationInfo } from '../lib/dial';
 import { RADIO_COLOR, SOUND } from '../lib/sound';
 
 /** The hello after the power button (wall.ts draws it; main.ts keeps the panel out of the way meanwhile), ms.
@@ -51,6 +51,8 @@ export interface RadioState {
   afc: boolean;
   /** Band row under the needle, 0–4. */
   row: number;
+  /** Line of the dial scale under the needle, 0–5 (WORK is printed on two lines; src/lib/dial.ts, LINES). */
+  line: number;
   /** MHz the dial moved this frame (drives the antenna). */
   df: number;
   /** Station the dial has come to rest on; its page is the one in the address bar. */
@@ -86,6 +88,7 @@ export function createState(stations: StationInfo[], currentId: string, reduceMo
     end: false,
     afc: false,
     row: current.row,
+    line: lineOf(current.freq),
     df: 0,
     current,
     reduceMotion,

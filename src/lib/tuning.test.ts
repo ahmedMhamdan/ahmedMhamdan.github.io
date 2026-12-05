@@ -1,7 +1,7 @@
 // Unit tests for the tuning math. Run: npm test (Node runs TypeScript directly).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { END, HI, LO, MIN_SPACING, TUNING, assertSpacing, clampFreq, rowOf } from './dial.ts';
+import { END, HI, LINES, LO, MIN_SPACING, TUNING, assertSpacing, clampFreq, lineOf, linePosition, rowOf } from './dial.ts';
 import {
   FRAME_MS,
   afcGliding,
@@ -37,6 +37,21 @@ describe('dial', () => {
     assert.equal(rowOf(107.5), 4);
     assert.equal(rowOf(HI), 4);
     assert.equal(rowOf(LO - 1), 0);
+  });
+  it('prints the dial on six lines, WORK on two of 2 MHz each', () => {
+    assert.deepEqual(
+      LINES.map((l) => [l.band, l.lo, l.hi]),
+      [[0, 88, 92], [1, 92, 94], [1, 94, 96], [2, 96, 100], [3, 100, 104], [4, 104, 108]],
+    );
+    assert.equal(lineOf(88), 0);
+    assert.equal(lineOf(93.99), 1);
+    assert.equal(lineOf(94), 2);
+    assert.equal(lineOf(96), 3);
+    assert.equal(lineOf(HI), 5);
+    assert.equal(lineOf(LO - 1), 0);
+    close(linePosition(93), 0.5);
+    close(linePosition(95.4), 0.7);
+    close(linePosition(98), 0.5);
   });
   it('clamps to the dial', () => {
     assert.equal(clampFreq(80), LO);
@@ -115,8 +130,8 @@ describe('the end of the dial', () => {
   });
   it('allows stations exactly the minimum apart, despite float error', () => {
     const at = (freq: number) => ({ id: String(freq), data: { freq } });
-    assert.ok(93.2 - 92.4 < MIN_SPACING); // 0.7999…
-    assert.doesNotThrow(() => assertSpacing([at(92.4), at(93.2), at(94.0), at(94.8), at(95.6)]));
+    assert.ok(93.0 - 92.2 < MIN_SPACING); // 0.7999…
+    assert.doesNotThrow(() => assertSpacing([at(92.2), at(93.0), at(93.8), at(94.6), at(95.4)]));
     assert.throws(() => assertSpacing([at(92.4), at(93.1)]), /apart/);
   });
   it('pulls the dial like a station when it is nearer than the nearest one', () => {
