@@ -4,7 +4,7 @@ Canonical instructions for any coding agent (Codex, Claude Code, others) working
 
 ## What this is
 
-The personal portfolio of **Ahmed Hamdan**, a cybersecurity graduate and full-stack developer (Laravel + React) who also writes poetry. The site is a radio: a full physical radio on the left (seven-segment LED display, a five-row FM dial from 88 to 108 MHz, a tuning knob, a speaker), and a full-bleed LED wall plus content panel on the right. Tuning the dial is the navigation. Each station is a real static page.
+The personal portfolio of **Ahmed Hamdan**, a cybersecurity graduate and full-stack developer (Laravel + React) who also writes poetry. The site is a radio: a full physical radio on the left (seven-segment LED display, a five-band FM dial from 88 to 108 MHz printed on six lines (WORK takes two), a tuning knob, a speaker), and a full-bleed LED wall plus content panel on the right. Tuning the dial is the navigation. Each station is a real static page.
 
 Live URL (after the first manual deploy): https://ahmedmhamdan.github.io
 
@@ -37,7 +37,7 @@ Node >= 22.23.4 (CI uses Node 24). The dev and preview servers bind to `127.0.0.
 src/
   content.config.ts        station collection schema (band, key, freq, title, ...) with build-time guards
   content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/)
-  lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, the end of the dial, tuning numbers), the wall's scenes, and spacing guard
+  lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, the dial's six lines with WORK on two, the end of the dial, tuning numbers), the wall's scenes, and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
   lib/scale.ts             dial scale geometry shared by Radio.astro (build) and scripts/dial.ts and tuner.ts (run time: the needle, the frequency under a pointer); tests in scale.test.ts

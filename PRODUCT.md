@@ -44,7 +44,7 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 - Public name: Ahmed Hamdan. Professional tone. No nickname or call sign anywhere on the site.
 - Describe him as a cybersecurity graduate, never as a student.
 - Gaza appears only in the ME section (About/Story), honestly, never as the headline idea.
-- Direction chosen by Ahmed: a full physical radio on the left in seven-segment LED style (matte case, red LED segments with ghost cells, piano preset keys 1 to 5) using the Family Radio dial: one continuous 88 to 108 MHz dial in five band rows, a segmented needle, a draggable tuning knob, signal meter, auto-lock (AFC), text decoding out of static on lock. On the right, a full-bleed LED wall with a different animation per band, plus a content panel for text, images and poems.
+- Direction chosen by Ahmed: a full physical radio on the left in seven-segment LED style (matte case, red LED segments with ghost cells, piano preset keys 1 to 5) using the Family Radio dial: one continuous 88 to 108 MHz dial in five band rows (WORK's row on two lines since 2026-12-05, three stations then two), a segmented needle, a draggable tuning knob, signal meter, auto-lock (AFC), text decoding out of static on lock. On the right, a full-bleed LED wall with a different animation per band, plus a content panel for text, images and poems.
 
 ## Evidence on Hand
 

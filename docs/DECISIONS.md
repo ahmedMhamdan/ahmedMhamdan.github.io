@@ -2,6 +2,18 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-05: WORK on two lines of the dial, three stations then two
+
+- **Context:** Ahmed found WORK's five names on one line of the dial too many ("5 is a lot") and asked for more space between them, three then two; then to commit, push and deploy.
+- **Decision:** WORK's band (92–96 MHz) is printed on two lines of 2 MHz each, like a radio's bandspread: ELANCER 92.2, STACK 93.0 and JAWLA 93.8 on the first line (10%, 50% and 90% along it), CAPRI 94.6 and JARVIS 95.4 on the second (30% and 70%). The dial is still 88 to 108 MHz with five bands (keys 1–5); the band key WORK stands between its two lines. Every other station keeps its frequency and its place, ABOUT at 89.0 included. On the scale the ticks and the needle's solid part light up on the line under the needle; the band key, the preset key, the names and the marks light up for the whole band. A tap on a line tunes to the nearest station on that line. URLs do not change.
+- **Rationale:** the names stand twice as far apart (40% of a line instead of 20%), so no letter spacing has to give way on phones; the tighter letters below 390px (2026-12-04) are undone. Each line keeps the mock's 38.4px, so the dial is one line taller (242.4px, was 204) and the case 760.4px (was 722). Six lines in the old 204px were tried first: they looked fine, but the names on neighbouring lines came 23.8px apart on a 768px tablet, under the 24px WCAG 2.5.8 asks of small targets (axe failed every tablet page), and less on short laptop windows and 320px phones.
+- **Choices made without asking** (Ahmed can change them): the new frequencies (ELANCER stays where it stood on the dial), the taller dial, the ticks lit on the needle's line rather than on both of WORK's lines.
+- **Consequences:**
+  - On WORK's lines the needle moves twice as fast for the same turn (2 MHz per line), so one turn of the knob crosses a line; the tuning numbers (AFC, lock, spacing) are in MHz and do not change.
+  - The radio scales to fit a window's height, so on a window shorter than about 990px it is about 4% smaller than before (0.732 of full size at 1536×730, was 0.762); on a phone the head unit is 33px taller (the dial 346×206 at 390px). Tablets (fit to half the width) keep their size. On a phone held sideways the head unit's column is now as wide as the height above the player bar allows (290px on an 844×390 phone, was 344px), so the taller dial still fits; the plate's subtitle closes up its letters there (0.06em, 0 at 380px tall or less) to stay 8px clear of the seek buttons.
+  - The names on WORK's lines stand 26px or more apart on a laptop (were 12px) and 15px at 320px (were 3px); neighbouring lines are 26px or more apart at every size checked, 1536×730 to 320×640. With a visitor's wider text spacing (WCAG 1.4.12) nothing on the dial overlaps at 320px (before, WORK's names overlapped below 360px).
+  - `npm test` has 54 tests.
+
 ## 2026-12-05: Lighter while tuning, with no change to the look
 
 - **Context:** Ahmed found the site laggy on his laptop and asked whether his own power-saving setup or the site was to blame. Measured in Chrome with its GPU on his laptop: on his power plan (the processor capped at 15%, about 650 MHz, no turbo) tuning by keys ran at 12–27 fps with key presses answered after up to 1.3 s; on Windows' Balanced plan the same build tuned at a steady 60 fps. Resting on a station ran at 60 fps on both. So his setup is most of it, but the site also did work it did not need to.
