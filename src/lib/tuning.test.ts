@@ -113,6 +113,12 @@ describe('the end of the dial', () => {
     assert.doesNotThrow(() => assertSpacing([at(106), at(END - 1)]));
     assert.throws(() => assertSpacing([at(106), at(END - MIN_SPACING / 2)]), /end of the dial/);
   });
+  it('allows stations exactly the minimum apart, despite float error', () => {
+    const at = (freq: number) => ({ id: String(freq), data: { freq } });
+    assert.ok(93.2 - 92.4 < MIN_SPACING); // 0.7999…
+    assert.doesNotThrow(() => assertSpacing([at(92.4), at(93.2), at(94.0), at(94.8), at(95.6)]));
+    assert.throws(() => assertSpacing([at(92.4), at(93.1)]), /apart/);
+  });
   it('pulls the dial like a station when it is nearer than the nearest one', () => {
     assert.equal(afcTarget(106, 107.8), END);
     assert.equal(afcTarget(106, 106.3), 106);

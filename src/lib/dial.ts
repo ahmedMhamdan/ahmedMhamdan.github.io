@@ -21,6 +21,10 @@ export const BANDS = [
 ] as const;
 
 export type BandId = (typeof BANDS)[number]['id'];
+
+/** The LED wall's scenes (src/scripts/wall.ts): PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph. */
+export const SCENES = ['camera', 'capri', 'jarvis'] as const;
+export type Scene = (typeof SCENES)[number];
 export const BAND_IDS = BANDS.map((b) => b.id) as [BandId, ...BandId[]];
 
 /** What the client tuner knows about a station (embedded as JSON in every page, in dial order). */
@@ -42,7 +46,7 @@ export interface StationInfo {
   /** ME band: the words the LED wall scrolls (absent: the site name). */
   wall?: string;
   /** The LED wall's scene for this station, in place of a billboard or the band's animation. */
-  scene?: 'camera';
+  scene?: Scene;
 }
 
 /** Tuner behaviour constants (reference mock; docs/design/direction.md, "Tuning model"). */
@@ -80,15 +84,18 @@ export const bandRange = (band: BandId) => {
 /** 0..1 position of a frequency along its band row. */
 export const rowPosition = (freq: number, band: BandId) => (freq - bandRange(band).lo) / PER;
 
+/** A gap between two frequencies, rounded to 0.01 MHz so float error (93.2 - 92.4 = 0.7999…) is not a fault. */
+const gapMHz = (lo: number, hi: number) => Math.round((hi - lo) * 100) / 100;
+
 /** Throws at build time if two stations sit too close together, or the last one too close to the end of the dial. */
 export function assertSpacing<T extends { id: string; data: { freq: number } }>(stations: T[]): T[] {
   const sorted = [...stations].sort((a, b) => a.data.freq - b.data.freq);
   const last = sorted.at(-1);
-  if (last && END - last.data.freq < MIN_SPACING) {
+  if (last && gapMHz(last.data.freq, END) < MIN_SPACING) {
     throw new Error(`Station "${last.id}" is ${(END - last.data.freq).toFixed(2)} MHz from the end of the dial; minimum is ${MIN_SPACING} MHz.`);
   }
   for (let i = 1; i < sorted.length; i++) {
-    const gap = sorted[i].data.freq - sorted[i - 1].data.freq;
+    const gap = gapMHz(sorted[i - 1].data.freq, sorted[i].data.freq);
     if (gap < MIN_SPACING) {
       throw new Error(
         `Stations "${sorted[i - 1].id}" and "${sorted[i].id}" are ${gap.toFixed(2)} MHz apart; minimum is ${MIN_SPACING} MHz.`,

@@ -1,6 +1,7 @@
 // The LED wall (FR-07): a dot matrix behind the program area that answers the signal.
-// Each band has its own animation; a station with an image shows it as an LED billboard, and PHOTOS plays a
-// camera scene; noise and flickering neighbour columns fill the gaps between stations; the pointer and every
+// Each band has its own animation; a station with an image shows it as an LED billboard, and three play a
+// scene instead (PHOTOS a camera, CAPRI her face in a chat, JARVIS a graph that grows); noise and flickering
+// neighbour columns fill the gaps between stations; the pointer and every
 // lock send ripples; while music plays, an equaliser stands along the foot of the stage. At the end of the
 // dial (the arrow past the last station) the panel steps aside and a pair of LED eyes says goodbye across the
 // whole wall, and again after a pause while the dial stays there. While the radio waits for its power button
@@ -45,6 +46,17 @@ const SHOT_S = 3.2; // PHOTOS' camera: one photo this often
 const FIRE_S = 2.2; // the flash fires this far into each shot (after the lens has focused)
 const EJECT_S = 0.6; // a photo slides out of the camera over this long
 const STILL_CAMERA_S = 5 * SHOT_S + 1; // reduced motion: five photos out, between two shots
+const CAPRI_BUILD_S = 1.2; // CAPRI: her face gathers out of scattered dots over this long, then she chats
+const CAPRI_BLINK_S = 3.7; // she blinks this often
+const GLITCH_S = 4.7; // and glitches this often, for GLITCH_LEN_S
+const GLITCH_LEN_S = 0.22;
+const NOTE_S = 0.13; // JARVIS: a new note this often (the hubs come first, HUB_S apart)
+const HUB_S = 0.3;
+const NOTE_FLY_S = 0.5; // a note's flight in from the radio's side
+const LINK_DIM = 0.16; // a settled link; a new one shines brighter and dims over LINK_FRESH_S
+const LINK_FRESH_S = 0.9;
+const RECALL_S = 2.4; // an amber recall runs along the links this often, for RECALL_RUN_S
+const RECALL_RUN_S = 1.5;
 
 // Packed RGB as ImageData stores it (little-endian ABGR, as in every browser): --amber. The LED colour
 // (--lit) comes from the state: the playing song's, gliding over GLIDE_MS like the CSS colours.
@@ -286,18 +298,19 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   // in a wave), opens to its message (lines of LED "words", no real text) and the thread scrolls up for the
   // next. Between the stage head and the music's bars, in a column centred on the wall; a short or narrow
   // stage gets small bubbles. ----
-  function chat(t: number, w: number) {
+  function chat(t: number, w: number, col?: { x: number; w: number }) {
     const bottom = STG - SPEC - 3; // a bubble's last row; its tail takes the two rows under it
     const room = bottom - TOP + 1;
     if (room < 5) return;
-    const big = room >= 12 && W >= 80;
+    // CAPRI's chat stands in the column beside her face; CONTACT's, in the middle of the wall.
+    const big = room >= 12 && (col ? col.w : W) >= 80;
     const h = big ? 7 : 5; // bubble height
     const d = big ? 3 : 1; // a typing dot's size
     const g = big ? 2 : 1; // the gap between the dots
     const p = big ? 3 : 2; // inner padding
     const typingW = 2 + 2 * p + 3 * d + 2 * g;
-    const colW = Math.min(W - 4, big ? 112 : 72);
-    const colX = Math.floor((W - colW) / 2);
+    const colW = Math.min(col ? col.w : W - 4, big ? 112 : 72);
+    const colX = col ? col.x + Math.floor((col.w - colW) / 2) : Math.floor((W - colW) / 2);
     const maxW = Math.max(typingW + 6, Math.floor(Math.min(colW * 0.62, big ? 64 : 40)));
     const step = h + 2;
     const cell = (B: Float32Array, x: number, y: number, v: number) => {
@@ -507,6 +520,244 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     }
   }
 
+  // ---- CAPRI's scene (Ahmed, 2026-12-04: animations, not pictures): Capri herself on the radio's side of the
+  // wall, after the poster: an angular mask with two ringed eyes, a crown of spikes and a jagged grin, her head
+  // tilted like a smirk. She gathers out of scattered dots, a digital construct, then chats in the rest of the
+  // wall (CONTACT's bubbles): hers in the LED colour, a visitor's in amber. She looks up while she types, talks
+  // as her words appear, watches the visitor's bubble, follows the pointer, blinks, and now and then glitches
+  // (rows of her face slip sideways, an amber ghost beside them). Reduced motion: built, a thread of four. ----
+  const pts: number[] = []; // CAPRI's lit cells this frame: x, y, brightness
+  function capri(t: number, w: number, still: boolean) {
+    const room = STG - SPEC - 1 - TOP;
+    if (room < 7) return;
+    // Sizes from the stage's rows: the eyes as big as the room allows, then the grin's teeth (two rows deep
+    // when they fit) and how far her jaw drops as she talks.
+    const er = Math.max(2, Math.min(6, Math.floor((room - 9) / 2))); // an eye's radius
+    const budget = room - 2 * er - 3; // rows left for the mouth
+    const th = budget >= 6 ? 2 : 1; // a tooth's depth
+    const drop = Math.max(0, Math.min(2, budget - 2 * th - 1));
+    const used = 2 * er + 3 + 2 * th + 1 + drop;
+    const sep = er + 2; // from the middle of her face to an eye's centre
+    const reach = sep + 2 * er + 4; // to a wing's tip
+    // On the radio's side with the chat beside her; alone in the middle where it does not fit (a phone).
+    const near = Math.max(reach + 1, Math.round(W * 0.16));
+    const col = near + reach + 4;
+    const chats = W - 2 - col >= 26;
+    const cx = chats ? near : Math.round((W - 1) / 2);
+    // Centred in the room; on a short stage the brows' tips and the lower lip give way first.
+    const ey = TOP + Math.floor((room - used) / 2) + er + 2;
+    const ct = Math.max(0, t - CAPRI_BUILD_S); // the chat's time
+    if (chats && t >= CAPRI_BUILD_S) chat(ct, w, { x: col, w: W - 2 - col });
+
+    // Where she looks and what her mouth does follow the chat (her own messages are the even ones).
+    const msg = Math.floor(ct / CHAT_S);
+    const u = ct - msg * CHAT_S;
+    const hers = msg % 2 === 0;
+    let look = !hers ? [1, 0.4] : u < CHAT_TYPE_S ? [-0.6, -1] : [0.3, 0.2];
+    if (!still && performance.now() - pointer.at < 1500) {
+      const px = rtl ? W - 1 - pointer.x : pointer.x;
+      look = [Math.max(-1, Math.min(1, (px - cx) / (W / 4))), Math.max(-1, Math.min(1, (pointer.y - ey) / (room / 2)))];
+    }
+    const talking = !still && hers && u >= CHAT_TYPE_S && u < CHAT_TYPE_S + CHAT_OPEN_S + CHAT_WORDS_S + 0.5;
+    const gap = talking ? Math.round(drop * Math.abs(Math.sin(u * 11))) : 0;
+    const shut = !still && t % CAPRI_BLINK_S > CAPRI_BLINK_S - 0.14;
+
+    pts.length = 0;
+    const dot = (x: number, y: number, v: number) => pts.push(x, y, v);
+    const seg = (x0: number, y0: number, x1: number, y1: number, v: number) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let i = 0; i <= n; i++) dot(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), v);
+    };
+    for (const k of [-1, 1]) {
+      const ex = cx + k * sep;
+      const y = ey + (k > 0 ? 1 : 0); // her head leans: the right eye a row lower, as on the poster
+      // The mask's edge: a brow falling towards the middle and cutting into the eye (her cocky, half-lidded
+      // look); it runs on out into a sharp wing that folds back to the eye's side.
+      const brow = (o: number) => -er - 1 + (3 * (o + er + 1)) / (2 * er + 1); // o: towards the middle
+      seg(ex + k * (er + 1), y + brow(-er - 1), ex - k * er, y + brow(er), 0.85);
+      seg(ex + k * (er + 1), y - er - 1, ex + k * (2 * er + 4), y - 1, 0.7);
+      seg(ex + k * (2 * er + 4), y - 1, ex + k * (er + 1), y + Math.ceil(er / 2), 0.7);
+      if (shut) {
+        seg(ex - er, y, ex + er, y, 1);
+        continue;
+      }
+      // The ring, and the pupil inside it with a dark cell between them, both under the brow.
+      const pr = Math.max(1, er * 0.45);
+      const px = ex + look[0] * Math.max(0, er - pr - 1.1);
+      const py = y + look[1] * Math.max(0, er - pr - 1.1);
+      for (let yy = -er; yy <= er; yy++)
+        for (let xx = -er; xx <= er; xx++) {
+          if (yy < brow(-k * xx) + 0.5) continue;
+          const d = Math.hypot(xx, yy);
+          if (Math.abs(d - er) < 0.62) dot(ex + xx, y + yy, 1);
+          else if (d < er - 0.6 && Math.hypot(ex + xx - px, y + yy - py) < pr) dot(ex + xx, y + yy, 1);
+        }
+    }
+    // The grin: sharp teeth with the dark of her mouth between them, the upper and lower rows interlocking,
+    // between two dimmer lips; her jaw drops as she talks.
+    const gy = ey + er + 3;
+    const gb = gy + 2 * th + gap;
+    const g0 = cx - sep;
+    const g1 = cx + sep + 1;
+    const tw = 2 * th + 1; // a tooth's width at its root
+    for (let x = g0; x <= g1; x++) {
+      dot(x, gy, 0.6);
+      dot(x, gb, 0.6);
+      const p = (x - g0 + 1) % (2 * tw);
+      const lower = p >= tw;
+      const depth = th - Math.abs((lower ? p - tw : p) - th) + 1; // 1 … th + 1 … 1 across a tooth
+      for (let y = 1; y < depth; y++) dot(x, lower ? gb - y : gy + y, 1);
+    }
+    for (let y = gy; y <= gb; y++) {
+      dot(g0 - 1, y, 0.6);
+      dot(g1 + 1, y, 0.6);
+    }
+
+    // Drawn: gathering out of scattered dots at first; while she glitches, rows slip with an amber ghost.
+    const glitch = !still && t > CAPRI_BUILD_S && t % GLITCH_S < GLITCH_LEN_S;
+    const frame = Math.floor(t * 30);
+    const bottom = STG - SPEC - 1;
+    for (let i = 0; i < pts.length; i += 3) {
+      let x = pts[i];
+      let y = pts[i + 1];
+      let v = pts[i + 2] * w;
+      const shift = glitch && hash(frame * 31 + (y >> 1)) < 0.4 ? Math.round((hash(frame * 17 + y) - 0.5) * 8) : 0;
+      x += shift;
+      if (!still && t < CAPRI_BUILD_S) {
+        // Each dot flies in from somewhere on the wall, mostly from the far side, at its own moment.
+        const id = y * W + x;
+        const k = Math.min(1, Math.max(0, (t - hash(id) * 0.6) / 0.55));
+        if (k <= 0) continue;
+        const e = 1 - (1 - k) ** 3;
+        x += (1 - e) * (hash(id * 3 + 1) - 0.25) * W * 0.6;
+        y += (1 - e) * (hash(id * 5 + 2) - 0.5) * room * 1.4;
+        v *= 0.35 + 0.65 * e;
+      }
+      if (y < TOP || y > bottom) continue;
+      put(red, side(x), y, v);
+      if (shift) put(amber, side(x + 1), y, v * 0.5);
+    }
+  }
+
+  // ---- JARVIS's scene (Ahmed, 2026-12-04): his second brain as a graph that grows, after Obsidian's graph
+  // view. Notes fly in from the radio's side, settle around a few hubs and link to theirs (now and then to a
+  // note elsewhere); a new link shines, then dims into the web. Every RECALL_S an amber recall runs along the
+  // links: from a note to its hub, along the hubs to another, out to a note there, which rings. Reduced
+  // motion: the whole graph, still. ----
+  type Note = { x: number; y: number; hub: number; to: number[] };
+  let brain: { key: string; hubs: number; notes: Note[] } | null = null;
+  /** The graph for this wall: where each note sits and what it links to, the same every time. */
+  function brainMap() {
+    const key = `${W}|${STG}|${TOP}|${SPEC}`;
+    if (brain?.key === key) return brain;
+    const room = STG - SPEC - 1 - TOP;
+    const cy = TOP + (room - 1) / 2;
+    const hubs = Math.max(2, Math.min(6, Math.round(W / 30)));
+    const span = W / hubs;
+    const ry = Math.max(2, (room - 1) / 2 - 0.5); // a cluster's radius in rows, and across
+    const rx = Math.min(span * 0.4, ry * 1.7);
+    const notes: Note[] = [];
+    for (let h = 0; h < hubs; h++)
+      notes.push({
+        x: Math.round(span * (h + 0.5) + (hash(h * 5) - 0.5) * span * 0.2),
+        y: Math.round(cy + (h % 2 ? 1 : -1) * (0.08 + 0.12 * hash(h * 9 + 1)) * room),
+        hub: h,
+        to: h ? [h - 1] : [],
+      });
+    // Each hub's notes stand round it on spokes, a starburst as in Obsidian, in two rings, a bigger cluster
+    // wider; they arrive in turns across the hubs, so the whole graph grows at once. Now and then a note links
+    // to the cluster before.
+    const count = Array.from({ length: hubs }, (_, h) => 6 + Math.floor(hash(h * 7 + 3) * 9));
+    const turn = hash(hubs) * Math.PI;
+    for (let i = 0; i < Math.max(...count); i++)
+      for (let h = 0; h < hubs; h++) {
+        if (i >= count[h]) continue;
+        const a = turn + h + (Math.PI * 2 * (i + 0.4 * hash(h * 31 + i))) / count[h];
+        const r = (i % 2 ? 0.6 : 1) * (0.8 + 0.2 * hash(h * 37 + i)) * (0.6 + (0.4 * (count[h] - 6)) / 8);
+        const to = [h];
+        if (h && hash(h * 41 + i) < 0.14) {
+          const near = notes.filter((p, n) => n >= hubs && p.hub === h - 1);
+          if (near.length) to.push(notes.indexOf(near[Math.floor(hash(h * 43 + i) * near.length)]));
+        }
+        notes.push({
+          x: Math.max(0, Math.min(W - 1, Math.round(notes[h].x + Math.cos(a) * rx * r))),
+          y: Math.max(TOP, Math.min(TOP + room - 1, Math.round(notes[h].y + Math.sin(a) * ry * r))),
+          hub: h,
+          to,
+        });
+      }
+    return (brain = { key, hubs, notes });
+  }
+  let recalled = -1; // the last recall whose note rang
+  function graph(t: number, w: number, now: number, still: boolean) {
+    const { hubs, notes } = brainMap();
+    const born = (n: number) => (n < hubs ? n * HUB_S : hubs * HUB_S + (n - hubs) * NOTE_S);
+    const bottom = STG - SPEC - 1;
+    const cell = (B: Float32Array, x: number, y: number, v: number) => {
+      if (y >= TOP && y <= bottom) put(B, side(x), y, v);
+    };
+    const T = still ? Infinity : t;
+    let shown = 0;
+    for (let n = 0; n < notes.length; n++) {
+      const p = notes[n];
+      const age = T - born(n);
+      if (age < 0) {
+        // On its way: an amber dot flying in from the radio's side (its fading trail is the amber's decay).
+        if (age < -NOTE_FLY_S) break;
+        const k = 1 + age / NOTE_FLY_S;
+        cell(amber, p.x * (1 - (1 - k) * (1 - k)), p.y, w);
+        continue;
+      }
+      shown = n + 1;
+      const v = w * (LINK_DIM + 0.6 * Math.max(0, 1 - age / LINK_FRESH_S));
+      for (const m of p.to) {
+        const q = notes[m];
+        const len = Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y), 1);
+        for (let i = 0; i <= len; i++) cell(red, p.x + ((q.x - p.x) * i) / len, p.y + ((q.y - p.y) * i) / len, v);
+      }
+    }
+    // The notes over their links: hubs as a breathing cross, a note as one dot, brighter as it lands.
+    for (let n = 0; n < shown; n++) {
+      const p = notes[n];
+      if (n < hubs) {
+        const v = w * (0.85 + 0.15 * Math.sin(t * 2 + n));
+        for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) cell(red, p.x + dx, p.y + dy, v);
+      } else cell(red, p.x, p.y, w * (T - born(n) < 0.25 ? 1 : 0.7));
+    }
+    if (still || shown < hubs + 5) return;
+    // The recall: its head runs the path in RECALL_RUN_S, leaving an amber trail; the note at its end rings.
+    const r = Math.floor(t / RECALL_S);
+    const k = (t - r * RECALL_S) / RECALL_RUN_S;
+    const a = hubs + Math.floor(hash(r * 19 + 7) * (shown - hubs));
+    const b = hubs + Math.floor(hash(r * 23 + 11) * (shown - hubs));
+    const path = [a];
+    for (let h = notes[a].hub; ; h += h < notes[b].hub ? 1 : -1) {
+      path.push(h);
+      if (h === notes[b].hub) break;
+    }
+    path.push(b);
+    if (k >= 1) {
+      if (recalled !== r) {
+        recalled = r;
+        ripple(side(notes[b].x), notes[b].y, now, 0.7, 7);
+      }
+      return;
+    }
+    const seg = (i: number) => Math.max(Math.abs(notes[path[i + 1]].x - notes[path[i]].x), Math.abs(notes[path[i + 1]].y - notes[path[i]].y));
+    let left = k * path.slice(1).reduce((sum, _, i) => sum + seg(i), 0);
+    for (let i = 0; i < path.length - 1; i++) {
+      const L = seg(i);
+      if (left <= L) {
+        const p = notes[path[i]];
+        const q = notes[path[i + 1]];
+        const f = L ? left / L : 1;
+        cell(amber, p.x + (q.x - p.x) * f, p.y + (q.y - p.y) * f, w);
+        break;
+      }
+      left -= L;
+    }
+  }
+
   // ---- the power sign (Ahmed, 2026-12-03): while the radio waits for its power button, a big LED ⏻ and the
   // words TURN ON stand where the panel was, breathing, and send a faint ring at their brightest. On a phone
   // the sign alone, in the strip. ----
@@ -659,7 +910,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   program.addEventListener(
     'pointermove',
     (e) => {
-      if (byeAt >= 0) {
+      if (byeAt >= 0 || s.near.scene === 'capri') {
         const r = box.getBoundingClientRect();
         pointer = { x: (e.clientX - r.left) / P, y: (e.clientY - r.top) / P, at: performance.now() };
       }
@@ -874,6 +1125,8 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       if (byeAt >= 0 && !goodbye((now - byeAt) / 1000, still)) byeAt = now + BYE_PAUSE_MS;
     } else if (s.locked && bb) drawBillboard(bb, weight, now, still);
     else if (st.scene === 'camera') camera(still ? STILL_CAMERA_S : time - sceneAt, weight, now, still);
+    else if (st.scene === 'capri') capri(still ? CAPRI_BUILD_S + STILL_T[4] : time - sceneAt, weight, still);
+    else if (st.scene === 'jarvis') graph(time - sceneAt, weight, now, still);
     else bands[st.row](time, weight);
     noise(s.locked || s.end ? 0 : 1 - weight);
     if (still) return;
@@ -984,12 +1237,13 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     drawnAt = now;
     t += step / 1000;
 
-    // Everything fades out over a few frames, except the ME words, CONTACT's bubbles (both colours) and the
-    // goodbye: they are redrawn whole every frame, so a letter, a bubble or an eye that moves on leaves no
-    // trail of dim dots (the stage's rows above the music's bars).
+    // Everything fades out over a few frames, except the ME words, the scenes, CONTACT's and CAPRI's bubbles
+    // (both colours) and the goodbye: they are redrawn whole every frame, so a letter, a bubble or an eye that
+    // moves on leaves no trail of dim dots (the stage's rows above the music's bars). JARVIS's amber flights
+    // and recalls keep their fading trails.
     const d = Math.pow(DECAY, step / FRAME_MS);
     const rows = (STG - SPEC) * W;
-    const chatting = s.near.row === 4 && !s.end;
+    const chatting = (s.near.row === 4 || s.near.scene === 'capri') && !s.end;
     const crisp = ((s.near.row === 0 || chatting) && !s.near.billboard) || s.near.scene || byeAt >= 0 || s.waiting || now - s.helloAt < HELLO_MS ? rows : 0;
     const crispAmber = chatting ? rows : 0;
     for (let i = 0; i < N; i++) {

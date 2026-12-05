@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { BAND_IDS, bandRange } from './lib/dial';
+import { BAND_IDS, SCENES, bandRange } from './lib/dial';
 
 // Panel layouts from the reference mock (docs/design/direction.md, "Panel layouts").
 //   about    portrait + heading, lede, facts, actions
@@ -44,7 +44,7 @@ const stations = defineCollection({
         /** A logo on a transparent ground: the LED wall shows it whole, lit where it is drawn. */
         logo: image().optional(),
         /** The LED wall plays this scene while the station is tuned, in place of a billboard or the band's animation. */
-        scene: z.enum(['camera']).optional(),
+        scene: z.enum(SCENES).optional(),
         // An image belongs here but has not been supplied: renders an empty, marked frame.
         imagePending: z.boolean().default(false),
         // Contact stations link out; other stations may link to source or a live demo.

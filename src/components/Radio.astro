@@ -1281,6 +1281,12 @@ const STRIPES = [
     }
   }
   /* Very narrow phones: the band names keep clear of the first stations. */
+  /* WORK's five stations fill its row on narrow phones: tighter letters keep its labels apart. */
+  @media (max-width: 389px) {
+    .stn {
+      letter-spacing: 0.02em;
+    }
+  }
   @media (max-width: 359px) {
     .bandkey {
       gap: 4px;
@@ -1289,7 +1295,7 @@ const STRIPES = [
       letter-spacing: 0;
     }
     .stn {
-      letter-spacing: 0.02em;
+      letter-spacing: 0;
     }
   }
   /* Phone on its side: the head unit is the left column and stays put while the program scrolls. */
