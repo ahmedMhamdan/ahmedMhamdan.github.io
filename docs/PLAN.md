@@ -486,6 +486,9 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Pushed to `main` at Ahmed's request: the code (`0376384`) and these docs (`0ae3aaf`); CI passed.
   - Deployed at Ahmed's request (run 47395338020 on `0ae3aaf`).
   - Live check passed: the nine stations answer 200 and a missing page 404; the client script is the same as the local build. Against the live site: the power button (all passed), axe on the switched-off page 0 violations, CSP 6/6, and the song's name, time and caption open its position on the desktop, a tablet and a phone (the button the bar's full height: 52, 64 and 64px).
+- **2026-12-04 (evening):** Ahmed asked to add Project Capricorn (Capri) and Jarvis, his second brain, with his pictures, and to say where Capri comes from; then for animations on the wall instead of pictures (`docs/DECISIONS.md`, 2026-12-04, "CAPRI and JARVIS join WORK ...").
+  - Built: two WORK stations, CAPRI (94.8) and JARVIS (95.6), case studies with his pictures (the poster, the Discord reply, the graph view cropped to the graph); WORK re-spaced (ELANCER 92.4, STACK 93.2, JAWLA 94.0); two wall scenes, Capri's face in a chat and a graph that grows. The spacing guard rounds gaps to 0.01 MHz. The dial's letters are tighter below 390px, so WORK's five names stay apart on a 320px phone (3px or more).
+  - Checks: `npm run check` clean; `npm test` 52/52; `npm run build` 12 pages; the client script 24.4 KB gzip. Browser suites (in Chrome: Edge would not start mid-update): phone 34/34, tablet 28/28, RTL 85/85, tuner 37/37, axe 0, power button all passed, axe on the power screen 0. Some fixed-wait checks miss a few hundred ms under the Power saver plan, a different one each run, and the previous build misses them the same way (zoom "key 4 tunes to POETRY", a11y's announcement, wall, sound, end of the dial, CSP). The dock's next press lands the panel 64px down, the same as before.
 
 ### Closure Checklist
 

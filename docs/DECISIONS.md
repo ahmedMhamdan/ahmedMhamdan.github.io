@@ -2,6 +2,22 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-04: CAPRI and JARVIS join WORK, each with its own scene on the LED wall
+
+- **Context:** Ahmed asked to add Project Capricorn (Capri, his Discord assistant) with two pictures, to say where the character comes from, and to add Jarvis, his second brain in Obsidian, with a screenshot of its graph; he asked which band they belong in. He accepted two WORK stations and the drafted words, asked for the private repositories to be named as such, chose to show the Discord reply as it is (his Discord name and the show's still included), and asked for the graph to be cropped to the graph. When the first trial put a still picture on the wall he asked for "animations, not screens painted".
+- **Decision:**
+  1. **Two WORK stations,** CAPRI (94.8) and JARVIS (95.6), both case studies. The band is re-spaced to make room, at the minimum spacing: ELANCER 92.4, STACK 93.2 (beside the project it describes), JAWLA 94.0, CAPRI 94.8, JARVIS 95.6. URLs do not change.
+  2. **CAPRI:** the Project Capricorn poster (the frame shows its top: the title and her face), the Discord reply under it; the facts say the code is in a private repository. Her origin is said plainly: Capri comes from *Cyberpunk: Edgerunners 2*, a digital construct from Arasaka's Project Capricorn, which gives the project its name; the bot's voice is Ahmed's own adaptation and quotes nothing from the show.
+  3. **JARVIS:** the vault's graph view, cropped to the graph on its own background (no file list, so no course or file names); the facts say the vault is a private repository.
+  4. **Scenes, not pictures, on the wall** (`scene: capri`, `scene: jarvis`, like PHOTOS' camera): Capri's face, drawn in LEDs after the poster (ringed eyes under a mask with sharp wings, her head leaning, a toothy grin), gathers out of scattered dots, then chats beside it: her bubbles in the LED colour, a visitor's in amber; she looks up while she types, talks as her words appear, watches the visitor's bubble, follows the pointer, blinks and now and then glitches. Jarvis's graph grows: notes fly in from the radio's side and settle round hubs as starbursts, as in Obsidian; new links shine, then dim; an amber recall runs along the links every 2.4 s.
+- **Rationale:** both are things Ahmed built, so they belong in WORK, and the dial keeps its five bands. Each scene shows what the project does (a character who talks; notes that link up) where a picture at 175 × 20 dots only blurred.
+- **Choices made without asking** (Ahmed can change them): the new frequencies and STACK's move, the scenes' drawing and timings, "691 tests" (the latest full run in Capricorn's `docs/compatibility.md`, newer than the README's 676), "nearly 800 pages" (795 pages in the vault's `wiki` folder on 2026-12-04).
+- **Consequences:**
+  - The WORK row no longer stands in the dial's even columns (five names at 0.8 MHz, the minimum, so the row is full). The names stay apart: 12px or more on a laptop, 9px on a 390px phone, and 3px at 320px, where the dial's letters are now tighter below 390px; ELANCER sits 8px after WORK on a 320px phone instead of the 20px the other bands keep. With a visitor's own wider letter spacing (WCAG 1.4.12) the WORK names touch at 360px and overlap below it.
+  - The spacing guard rounds a gap to 0.01 MHz, so 93.2 − 92.4 = 0.7999… is not refused (`npm test` has 52 tests).
+  - The Discord picture shows Ahmed's Discord name, his choice (2026-12-04); the site's text, alt text and metadata still never use it.
+  - The client script is 24.4 KB gzip (budget 40).
+
 ## 2026-12-04: A smoother arrival after the hello; the song's whole name and time open its position
 
 - **Context:** After the deploy Ahmed asked for the start to be "more smooth": once the face was gone, the page "just renders". He also asked for the song's text in the player to open the song's position, with more area to click.
