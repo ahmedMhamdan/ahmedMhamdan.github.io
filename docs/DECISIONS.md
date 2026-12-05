@@ -2,6 +2,17 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-05: Lighter while tuning, with no change to the look
+
+- **Context:** Ahmed found the site laggy on his laptop and asked whether his own power-saving setup or the site was to blame. Measured in Chrome with its GPU on his laptop: on his power plan (the processor capped at 15%, about 650 MHz, no turbo) tuning by keys ran at 12–27 fps with key presses answered after up to 1.3 s; on Windows' Balanced plan the same build tuned at a steady 60 fps. Resting on a station ran at 60 fps on both. So his setup is most of it, but the site also did work it did not need to.
+- **Decision:** three changes to what the browser does while the dial moves, none of them visible:
+  1. **The pixel resolve decodes each picture once.** It drew the full picture at each of its six steps, which decoded it again each time on the main thread (54 decodes and 1.2 s in one 6 s glide). Now one copy at the finest step's size is decoded, off the main thread from the cached file where the browser can (`createImageBitmap`), and every step scales that copy. The picture stays hidden until the first blocks are drawn.
+  2. **What changes while tuning has its own layer.** The knobs' grips, the antenna and the LCD get their own layers, and the needle its own SVG over the scale. They changed on every frame and made the browser draw the radio's case again with them (71 times in 6.5 s), and the whole dial scale under the needle.
+  3. **The stripes are drawn once.** Their lines and the grain are SVG images (CSS backgrounds built at build time), not inline SVG, whose blurs and noise were thrown away at every layout of the radio. Their dimming (brightness 0.42, saturate 0.8) is baked into their colours instead of a filter on the group, which drew the group again off screen on every frame.
+- **Rationale:** each change removes work the trace showed, and keeps the picture. On his power plan, tuning by keys now runs at 44–46 fps (was 12–27), with 1–5 long frames instead of 35–38, and the slowest key press is answered in 144–160 ms (was 304–664 ms). The rendering is unchanged within a few colour levels (the stripes against the old build), except that the LCD's and the dial's letters are smoothed in grey on their own layers rather than with ClearType's colour fringes.
+- **Not changed (they would change the look; Ahmed's call):** the panel's 2px backdrop blur over the wall and the wall's dot mask. Without them tuning on his power plan would gain a few more frames per second.
+- **Consequences:** the client script is 25.3 KB gzip. Chrome started by the agent's test tools has no GPU (software rendering), so the suites' timings are not the speed a visitor sees; performance is measured in a Chrome started normally (through Explorer) on his laptop.
+
 ## 2026-12-04: CAPRI and JARVIS join WORK, each with its own scene on the LED wall
 
 - **Context:** Ahmed asked to add Project Capricorn (Capri, his Discord assistant) with two pictures, to say where the character comes from, and to add Jarvis, his second brain in Obsidian, with a screenshot of its graph; he asked which band they belong in. He accepted two WORK stations and the drafted words, asked for the private repositories to be named as such, chose to show the Discord reply as it is (his Discord name and the show's still included), and asked for the graph to be cropped to the graph. When the first trial put a still picture on the wall he asked for "animations, not screens painted".
