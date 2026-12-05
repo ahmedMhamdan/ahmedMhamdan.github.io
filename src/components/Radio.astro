@@ -70,6 +70,45 @@ const STRIPES = [
   { glow: '#38e1e6', line: '#4be6ea', d: 'M124 -30C230 190 300 430 206 740' },
 ];
 
+// Kept light on slow machines (2026-12-05). The stripes are dimmed (brightness 0.42, then saturate 0.8, in
+// sRGB) in each colour here, not by a filter on the whole group, which made the browser draw the group again
+// off screen on every frame. Same picture: both are linear colour maps, and a blurred line keeps its colour
+// while only its alpha fades.
+const DIM = 0.42;
+const SAT = 0.8;
+const SAT_ROWS = [
+  [0.213 + 0.787 * SAT, 0.715 - 0.715 * SAT, 0.072 - 0.072 * SAT],
+  [0.213 - 0.213 * SAT, 0.715 + 0.285 * SAT, 0.072 - 0.072 * SAT],
+  [0.213 - 0.213 * SAT, 0.715 - 0.715 * SAT, 0.072 + 0.928 * SAT],
+];
+const dim = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v * DIM);
+  return '#' + SAT_ROWS.map((r) => Math.round(r[0] * c[0] + r[1] * c[1] + r[2] * c[2]).toString(16).padStart(2, '0')).join('');
+};
+// The lines and the grain are SVG images (CSS backgrounds), not inline SVG: an image keeps its blurs and noise
+// however often the radio around it is laid out, where inline SVG lost them on every layout while tuning and
+// the browser drew them all again. The lights stay inline: they start above their box, which an image clips.
+const art = (body: string) =>
+  `background-image:url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice">${body}</svg>`,
+  )}")`;
+const stripeArt = (st: (typeof STRIPES)[number]) =>
+  art(
+    '<filter id="g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>' +
+      '<filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>' +
+      `<g fill="none" stroke-linecap="butt"><path stroke="${dim(st.glow)}" stroke-width="16" opacity="0.55" filter="url(#g)" d="${st.d}"/>` +
+      `<path stroke="${dim(st.line)}" stroke-width="11" filter="url(#s)" d="${st.d}"/></g>`,
+  );
+// The grain's noise is grey, so only the dimming applies, as a last step in sRGB like the filter it replaces.
+const grainArt = art(
+  '<filter id="n" x="0" y="0" width="100%" height="100%">' +
+    '<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>' +
+    '<feColorMatrix type="saturate" values="0"/>' +
+    `<feComponentTransfer color-interpolation-filters="sRGB"><feFuncR type="linear" slope="${DIM}"/><feFuncG type="linear" slope="${DIM}"/><feFuncB type="linear" slope="${DIM}"/></feComponentTransfer>` +
+    '</filter><rect width="400" height="700" filter="url(#n)" opacity="0.14"/>',
+);
+
 ---
 
 <header class="stand">
@@ -79,18 +118,7 @@ const STRIPES = [
     {
       STRIPES.map((st, i) => (
         <div class={`s s${i + 1}`}>
-          <svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
-            <filter id={`stripe-glow-${i}`} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="7" />
-            </filter>
-            <filter id={`stripe-soft-${i}`} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="4" />
-            </filter>
-            <g fill="none" stroke-linecap="butt">
-              <path stroke={st.glow} stroke-width="16" opacity="0.55" filter={`url(#stripe-glow-${i})`} d={st.d} />
-              <path stroke={st.line} stroke-width="11" filter={`url(#stripe-soft-${i})`} d={st.d} />
-            </g>
-          </svg>
+          <div class="art" style={stripeArt(st)} />
           {st.run && (
             <svg class="run" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
               <filter id={`stripe-run-${i}`} x="-50%" y="-50%" width="200%" height="200%">
@@ -102,7 +130,7 @@ const STRIPES = [
                 rx="70"
                 ry="6"
                 transform={`rotate(${RUN_DEG} ${st.run[0]} ${st.run[1]})`}
-                fill={st.light}
+                fill={dim(st.light)}
                 opacity="0.8"
                 filter={`url(#stripe-run-${i})`}
               />
@@ -111,13 +139,7 @@ const STRIPES = [
         </div>
       ))
     }
-    <svg class="grain" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <filter id="stripe-grain" x="0" y="0" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="400" height="700" filter="url(#stripe-grain)" opacity="0.14" />
-    </svg>
+    <div class="grain" style={grainArt} />
   </div>
   <div class="radio" data-radio>
     <div class="antenna rx" aria-hidden="true"><span class="tip"></span></div>
@@ -161,6 +183,10 @@ const STRIPES = [
           {marks.map((m) => <rect data-mark={m.id} x={m.x} y={m.y} width="5" height="6" style={`fill:${m.fill}`} />)}
           {/* The end of the dial, past the last station: tuned there, the LED wall says goodbye (src/lib/dial.ts, END). */}
           <path data-end class="arrow" d={endArrow()} style={`fill:${MARK_ON}`} />
+        </svg>
+        {/* The needle has its own SVG and layer over the scale (2026-12-05): as it moves, only it is drawn again,
+            not the ticks, marks and arrow under it. */}
+        <svg class="scale needles" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
           <g data-needle transform={`translate(${needleX(f)} 0)`}>
             <path d={needle.outRow} style="fill:var(--needle-out)" />
             <path d={needle.inRow} style="fill:var(--lit)" />
@@ -298,19 +324,27 @@ const STRIPES = [
      (transform, opacity), so the browser never repaints the blurred lines. Still with reduced motion (the
      lights stay parked above the top). This is the one place colours other than the LED colour and amber
      appear. The box clips them to the stand (which lets things overflow on phones), so their 32px overscan
-     never scrolls the page. */
+     never scrolls the page. The dimming is in their colours and the lines and grain are images (frontmatter,
+     2026-12-05), so neither a group filter nor the radio's layout makes the browser draw them again. */
   .stripes {
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    filter: brightness(0.42) saturate(0.8);
   }
-  .stripes svg {
+  .stripes svg,
+  .stripes .art,
+  .stripes .grain {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+  .stripes .art,
+  .stripes .grain {
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
   }
   .stripes .s {
     position: absolute;
@@ -453,6 +487,8 @@ const STRIPES = [
     transform: rotate(-13deg);
     background: linear-gradient(90deg, #4a4642, #bdb7b0 45%, #6d6863 60%, #3a3633);
     border-radius: 3px;
+    /* Its own layer, so its spring never repaints the case. */
+    will-change: transform;
   }
   .antenna::before {
     content: '';
@@ -579,7 +615,10 @@ const STRIPES = [
   }
 
   /* LCD */
+  /* Its own layer (2026-12-05): its digits, name, lamps and meter change on every frame while tuning, and on the
+     case they made the browser draw the case's tiles again with them. */
   .lcd {
+    will-change: transform;
     border-radius: 10px;
     background: var(--glass);
     box-shadow:
@@ -686,6 +725,9 @@ const STRIPES = [
     width: 100%;
     height: 100%;
     pointer-events: none;
+  }
+  .needles {
+    will-change: transform;
   }
   .rows {
     list-style: none;
@@ -833,6 +875,7 @@ const STRIPES = [
     position: absolute;
     inset: 0;
     border-radius: 50%;
+    will-change: transform;
   }
   .cap .grip::after {
     content: '';
@@ -882,10 +925,12 @@ const STRIPES = [
       0 8px 16px rgba(0, 0, 0, 0.6),
       inset 0 1px 1px rgba(255, 255, 255, 0.1);
   }
+  /* The knobs turn on their own layers, so turning one never repaints the case (2026-12-05). */
   .knob .grip {
     position: absolute;
     inset: 0;
     border-radius: 50%;
+    will-change: transform;
   }
   .knob .grip::after {
     content: '';

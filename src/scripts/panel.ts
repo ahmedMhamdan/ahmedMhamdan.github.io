@@ -201,7 +201,12 @@ function rows(view: HTMLElement) {
   visit(view);
 }
 
-/** Pixel resolve: the new image appears in big blocks that sharpen to the real picture. */
+/**
+ * Pixel resolve: the new image appears in big blocks that sharpen to the real picture. The picture is decoded
+ * once, at the finest step's size (off the main thread where the browser can), and every step scales that
+ * copy: drawing the full picture at each step decoded it again each time on the main thread, which stalled
+ * tuning on slow machines (2026-12-05). The picture itself stays hidden until the first blocks are drawn.
+ */
 function resolve(img: HTMLImageElement) {
   const frame = img.parentElement;
   if (!frame) return;
@@ -209,13 +214,24 @@ function resolve(img: HTMLImageElement) {
   c.className = 'res';
   c.setAttribute('aria-hidden', 'true');
   frame.append(c);
-  const go = () => {
+  img.style.opacity = '0';
+  const shown = () => {
+    img.style.opacity = '';
+  };
+  const done = () => {
+    shown();
+    c.remove();
+  };
+  const go = async () => {
     const w = frame.clientWidth;
     const h = frame.clientHeight;
     const x = c.getContext('2d');
     const small = document.createElement('canvas');
     const sx = small.getContext('2d');
-    if (!x || !sx || !w || !h) return c.remove();
+    if (!x || !sx || !w || !h) return done();
+    const finest = RESOLVE_STEPS[RESOLVE_STEPS.length - 1];
+    const pic = await decodeSmall(img, Math.ceil(w / finest), Math.ceil(h / finest));
+    if (!c.isConnected) return done();
     c.width = w;
     c.height = h;
     x.imageSmoothingEnabled = false;
@@ -224,10 +240,15 @@ function resolve(img: HTMLImageElement) {
       const b = RESOLVE_STEPS[i];
       small.width = Math.max(1, Math.ceil(w / b));
       small.height = Math.max(1, Math.ceil(h / b));
-      cover(sx, img, small.width, small.height);
+      cover(sx, pic, small.width, small.height);
       x.clearRect(0, 0, w, h);
       x.drawImage(small, 0, 0, w, h);
-      setTimeout(++i < RESOLVE_STEPS.length ? step : () => c.remove(), RESOLVE_MS);
+      shown();
+      if (++i < RESOLVE_STEPS.length) return setTimeout(step, RESOLVE_MS);
+      setTimeout(() => {
+        c.remove();
+        if (typeof ImageBitmap !== 'undefined' && pic.src instanceof ImageBitmap) pic.src.close();
+      }, RESOLVE_MS);
     };
     step();
   };
@@ -235,14 +256,39 @@ function resolve(img: HTMLImageElement) {
   if (img.complete && img.naturalWidth) requestAnimationFrame(go);
   else {
     img.addEventListener('load', go, { once: true });
-    img.addEventListener('error', () => c.remove(), { once: true });
+    img.addEventListener('error', done, { once: true });
   }
 }
 
-/** Draw an image to fill w×h, cropped like object-fit: cover. */
-function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
+interface SmallPic {
+  src: CanvasImageSource;
+  w: number;
+  h: number;
+}
+
+/** The whole picture at the size that covers w×h, decoded once: from its (cached) file off the main thread
+ *  where the browser can, otherwise drawn once from the <img>. */
+async function decodeSmall(img: HTMLImageElement, w: number, h: number): Promise<SmallPic> {
   const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const iw = img.naturalWidth * r;
-  const ih = img.naturalHeight * r;
-  ctx.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+  const pw = Math.max(1, Math.round(img.naturalWidth * r));
+  const ph = Math.max(1, Math.round(img.naturalHeight * r));
+  try {
+    const file = await (await fetch(img.currentSrc || img.src, { cache: 'force-cache' })).blob();
+    const src = await createImageBitmap(file, { resizeWidth: pw, resizeHeight: ph, resizeQuality: 'medium' });
+    return { src, w: pw, h: ph };
+  } catch {
+    const c = document.createElement('canvas');
+    c.width = pw;
+    c.height = ph;
+    c.getContext('2d')?.drawImage(img, 0, 0, pw, ph);
+    return { src: c, w: pw, h: ph };
+  }
+}
+
+/** Draw a picture to fill w×h, cropped like object-fit: cover. */
+function cover(ctx: CanvasRenderingContext2D, pic: SmallPic, w: number, h: number) {
+  const r = Math.max(w / pic.w, h / pic.h);
+  const iw = pic.w * r;
+  const ih = pic.h * r;
+  ctx.drawImage(pic.src, (w - iw) / 2, (h - ih) / 2, iw, ih);
 }
