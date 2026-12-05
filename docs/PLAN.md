@@ -496,6 +496,8 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Built: the pixel resolve decodes each picture once (off the main thread where it can); the knobs' grips, the antenna, the LCD and the needle get their own layers; the stripes and their grain are SVG images with the dimming baked into their colours. No visible change.
   - Result on his power plan: tuning by keys at 44–46 fps (was 12–27), 1–5 long frames (was 35–38), the slowest key press answered in 144–160 ms (was 304–664 ms).
   - Checks: `npm run check` clean; `npm test` 52/52; `npm run build` 12 pages; the client script 25.3 KB gzip. Browser suites: tuner 37/37, phone 34/34, tablet 28/28, zoom 18/18, a11y 28/28, RTL 85/85, the sound run, the end-of-dial run, axe 0, CSP 6/6, the power button (all passed), axe on the power screen 0; the wall run passed twice in three (the third missed the billboard reveal's timing, as the previous build does). The wall run's PHOTOS camera check sampled 2.2 s after the lock, right in the camera's flash; with quicker frames it landed there every time, so it now samples at 1.6 s.
+  - Ahmed chose not to go further (the panel's blur and the wall's mask stay). Pushed to `main` at his request: the code (`1700c9b`) and the docs (`5b564c3`); CI passed.
+  - Deployed (run 47536597670 on `5b564c3`); live check passed: the 11 stations answer 200 and a missing page 404; the client script is the same as the local build; the home page carries the stripes' images and the needle's own SVG. Against the live site: the power button (all passed), axe on the switched-off page 0 violations, CSP 6/6.
 
 ### Closure Checklist
 
