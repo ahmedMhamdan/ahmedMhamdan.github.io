@@ -36,11 +36,14 @@ Node >= 22.23.4 (CI uses Node 24). The dev and preview servers bind to `127.0.0.
 ```
 src/
   content.config.ts        station collection schema (band, key, freq, title, ...) with build-time guards
-  content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/)
+  content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/); `hidden: true` keeps one off the dial (security/morse at 99.9)
+  content/reads/<path>.md  long reads outside the dial, each its own page opened in a new tab; id = URL (/work/elancer/security/, /manual/)
   lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, the dial's six lines with WORK on two, the end of the dial, tuning numbers), the wall's scenes, and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
   lib/scale.ts             dial scale geometry shared by Radio.astro (build) and scripts/dial.ts and tuner.ts (run time: the needle, the frequency under a pointer); tests in scale.test.ts
+  lib/morse.ts             the hidden station's Morse timeline (marks, letters, what is through at a moment); tests in morse.test.ts
+  lib/roll.ts              the timing of a rolling wall picture (ELANCER, JAWLA: in, hold, out, dark); tests in roll.test.ts
   lib/sound.ts             pure sound and player math (per-frame sound targets, marquee, time, the volume ring and LCD readout, fades); tests in sound.test.ts
   lib/ui.ts                interface strings in one place (Arabic-ready)
   data/tracks.ts           the playlist in playing order (title, artist, file, colours); songs Ahmed approved only (docs/CONTENT.md, Music); a git-ignored tracks.local.ts may list local files for development
@@ -51,21 +54,26 @@ src/
   scripts/readouts.ts      LCD (and the docked LCD, and VOLUME while it moves), lamps, meter, knob slider, antenna, stage head, speaker cone
   scripts/dock.ts          phones: the LCD docked at the top once the dial scrolls away, seek follow, the panel's height held between stations
   scripts/panel.ts         panel swap from <template>, decode, pixel resolve, static, idle, URL/title/announcement
-  scripts/wall.ts          LED wall: band animations, billboards, the stations' scenes (PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph), noise, ripples, music spectrum, the goodbye at the end of the dial; one canvas pixel per dot, scaled and masked by CSS; its LED colour follows the song
+  scripts/wall.ts          LED wall: band animations, billboards, the stations' scenes (PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph, the hidden station's Morse lamp and tape), noise, ripples, music spectrum, the goodbye at the end of the dial; one canvas pixel per dot, scaled and masked by CSS; its LED colour follows the song
   scripts/ledfont.ts       the wall's 5×7 dot-matrix font (1×, or 2×/3× smoothed with Scale2x/Scale3x)
-  scripts/audio.ts         Web Audio graph (music through the radio, its fader, static, whistle, lock click) and its per-frame tick; made when the music first plays
+  scripts/audio.ts         Web Audio graph (music through the radio, its fader, static, whistle, lock click, the hidden station's beeps) and its per-frame tick; made when the music first plays
   scripts/player.ts        "What I listen to" playlist: started by the power button or tried at open, else by the first click or tap, with its fades; play/pause, previous/next, the song list, the song's position (a popover of LEDs), marquee, time, DIAL FX, each song's colours, and the volume in the speaker (and the phone's row)
   scripts/rotary.ts        turning a knob by hand (pointer capture, angle deltas): the tuning knob and the speaker
   scripts/photos.ts        photos open large: a modal dialog, the zoom out of and back into the frame, ← → and swipes
+  scripts/note.ts          the note in the browser's console ("the back of the radio")
+  og/card.ts               each station's link-preview card (1200×630 PNG), drawn at build time with sharp; og/woff.ts turns the self-hosted WOFF into TTF for it
   layouts/Base.astro       html shell, fonts, meta
   layouts/RadioLayout.astro      every station page: radio left, program right; complete without JS
+  layouts/ReadLayout.astro       a long read, laid out like a page of the radio's manual; no script
   components/Radio.astro   the radio object at rest (LCD, dial scale SVG, links, speaker grille built at build time), its phone head unit and the docked LCD
   components/Program.astro LED wall (dot grid, canvas, mask), stage head, panel, footer hint and player
   components/Player.astro  music player markup and the song list (a popover), rendered only when tracks.ts lists a song
-  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact (+ PanelHead, Lede, Pic, Actions)
-  pages/index.astro        home (ME · ABOUT)
-  pages/[...slug].astro    every other station
-  pages/404.astro          "NO SIGNAL"
+  components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact, signal (the hidden station) (+ PanelHead, Lede, Pic, Actions)
+  pages/index.astro        home (ME · ABOUT), with the schema.org WebSite and Person data
+  pages/[...slug].astro    every other station, and the long reads
+  pages/404.astro          "NO SIGNAL" (not indexed)
+  pages/og/[name].png.ts   the cards, at /og/<id>.png (og:image)
+  pages/sitemap.xml.ts, pages/robots.txt.ts   the sitemap (every printed station and the long reads) and robots.txt
   styles/global.css        design tokens, @font-face for DSEG, segment readout classes
   styles/panel.css         panel layout styles (global, scoped under .view; container queries)
 public/fonts/              DSEG7 Classic Bold woff2 + SIL OFL licence (keep the licence file), RadioDot.woff2 (the LCD's dot-matrix letters)
@@ -101,7 +109,7 @@ Client modules load from one `<script>` in `RadioLayout.astro` (entry `src/scrip
 
 ### Behaviour and performance
 - The first page of a visit opens with the radio switched off and a power button in the panel (Ahmed, 2026-12-02): its press (mouse, finger, or Enter or Space on the button itself, an explicit choice) turns the radio on and starts the first song together, and so does a click or tap anywhere else; any other key turns the radio on without the music. On later pages the music is tried as the page opens, where the browser allows sound before a gesture (2026-11-28); otherwise it starts on the visitor's first click or tap anywhere on the page (2026-11-27), never from a key press alone, and not again in a session once they pause it. It fades in from silence, and the next song follows when one ends.
-- Every station is reachable by plain links and by keyboard (1–5 bands, arrow keys, knob as `role="slider"`).
+- Every station is reachable by plain links and by keyboard (1–5 bands, arrow keys, knob as `role="slider"`). The one exception is the hidden station (Ahmed, 2026-12-07): no link on the dial, found by turning the knob (arrow keys on the knob reach it too).
 - Tuning to a station updates the URL with `history.pushState` to its real page; back/forward retunes the dial.
 - Canvas loops pause when the tab is hidden and when nothing changes; target 60 fps on a mid-range laptop and a stable frame rate on mid-range phones.
 - Budget: initial JS under 40 KB gzip, no runtime dependencies beyond Astro's output.
