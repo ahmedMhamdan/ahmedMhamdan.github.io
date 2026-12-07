@@ -4,6 +4,8 @@
 // keys 1–5 and ← →, the knob as a slider, every station link (band keys, marks, preset keys, seek,
 // panel actions), and the browser's back and forward buttons. Numbers: docs/design/direction.md,
 // "Tuning model". The end of the dial (the arrow past the last station) tunes and locks like a station.
+// The hidden station (Ahmed, 2026-12-07) is not printed: seek, the band keys and a tap on the track pass it by,
+// while turning the knob, dragging along the dial, the wheel and the arrow keys on the knob find it (AFC too).
 import { END, HI, LINES, LO, TUNING, clampFreq, lineOf, rowOf } from '../lib/dial';
 import { H, W, freqAtPoint } from '../lib/scale';
 import {
@@ -45,7 +47,8 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
   };
   // Seek from where the dial is heading, so pressing twice moves two stations.
   const seek = (dir: 1 | -1) => tuneTo((dir > 0 ? nextStation : prevStation)(stations, s.target).freq);
-  const firstOfRow = (row: number) => stations.find((st) => st.row === row);
+  const printed = stations.filter((st) => !st.hidden);
+  const firstOfRow = (row: number) => printed.find((st) => st.row === row);
 
   // The knob becomes a real slider only now; without the script it is decoration.
   knob.removeAttribute('aria-hidden');
@@ -129,7 +132,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
       if ((e.target as Element).closest('a')) return;
       const { line, freq } = pointAt(e);
       let best: number | undefined;
-      for (const st of stations) if (lineOf(st.freq) === line && (best === undefined || Math.abs(st.freq - freq) < Math.abs(best - freq))) best = st.freq;
+      for (const st of printed) if (lineOf(st.freq) === line && (best === undefined || Math.abs(st.freq - freq) < Math.abs(best - freq))) best = st.freq;
       // On the last line, the end of the dial is one more place to tune to (its arrow).
       if (line === LINES.length - 1) best = best === undefined ? END : afcTarget(best, freq);
       if (best !== undefined) tuneTo(best);
@@ -215,6 +218,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
     s.dist = Math.abs(near.freq - s.f);
     s.strength = strengthAt(s.dist);
     s.locked = isLocked(s.dist) ? near : null;
+    if (s.locked && s.locked !== wasLocked) s.lockAt = now;
     s.end = atEnd(s.f);
     const arrived = (s.locked && s.locked !== wasLocked) || (s.end && !wasEnd);
     if (s.dragging && arrived && 'vibrate' in navigator) navigator.vibrate(LOCK_BUZZ_MS);

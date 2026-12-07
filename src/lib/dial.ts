@@ -55,8 +55,9 @@ export function linePosition(freq: number): number {
   return (freq - lo) / (hi - lo);
 }
 
-/** The LED wall's scenes (src/scripts/wall.ts): PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph. */
-export const SCENES = ['camera', 'capri', 'jarvis'] as const;
+/** The LED wall's scenes (src/scripts/wall.ts): PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph, and
+ *  the hidden station's Morse (a lamp that blinks it and a tape that records it). */
+export const SCENES = ['camera', 'capri', 'jarvis', 'morse'] as const;
 export type Scene = (typeof SCENES)[number];
 export const BAND_IDS = BANDS.map((b) => b.id) as [BandId, ...BandId[]];
 
@@ -76,10 +77,16 @@ export interface StationInfo {
   billboard?: string;
   /** The billboard is a logo on a transparent ground: shown whole, lit where it is drawn, at full brightness. */
   logo?: true;
+  /** The billboard rolls down the wall and comes round again (src/scripts/wall.ts, ROLL). */
+  roll?: true;
   /** ME band: the words the LED wall scrolls (absent: the site name). */
   wall?: string;
   /** The LED wall's scene for this station, in place of a billboard or the band's animation. */
   scene?: Scene;
+  /** Not printed on the dial: seek passes it by (src/lib/tuning.ts). */
+  hidden?: true;
+  /** The line it sends in Morse code (src/lib/morse.ts). */
+  morse?: string;
 }
 
 /** Tuner behaviour constants (reference mock; docs/design/direction.md, "Tuning model"). */

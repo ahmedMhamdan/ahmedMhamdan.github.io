@@ -9,6 +9,7 @@ import { freqCells, keyCells, knobAngle } from '../lib/tuning';
 import {
   firstOfBand,
   freqText,
+  listed,
   neighbours,
   spokenName,
   stationPath,
@@ -33,8 +34,10 @@ const alpha = keyCells(station.data.key);
 
 // Dial scale (src/lib/scale.ts): ticks, station marks and the needle, tuned to this station. The scale has a line
 // per band and two for WORK (src/lib/dial.ts, LINES); the ticks and the needle light up on the station's line.
+// The hidden station has no mark and no name on the dial: only turning the knob finds it.
 const ticks = LINES.map((_, i) => ({ d: tickPath(i), on: i === activeLine }));
-const marks = stations.map((s) => ({
+const printed = listed(stations);
+const marks = printed.map((s) => ({
   id: s.id,
   ...markAt(s.data.freq),
   fill: s.id === station.id ? MARK_LOCK : bandIndex(s.data.band) === activeRow ? MARK_ON : MARK_OFF,
@@ -218,7 +221,7 @@ const grainArt = art(
                     )}
                   </a>
                   <ul class="track">
-                    {stations
+                    {printed
                       .filter((s) => s.data.band === b.id)
                       .map((s) => (
                         <li>

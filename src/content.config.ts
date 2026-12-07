@@ -12,7 +12,8 @@ import { BAND_IDS, SCENES, bandRange } from './lib/dial';
 //   contact  heading + one large link row per way to reach Ahmed (facts)
 //   story    heading, lede and chapters along a signal line: a year in LED cells, a label, text, a photo
 //   projects heading, lede and pieces of work side by side (projects): status, title, text, facts, a link
-export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'contact', 'story', 'covers', 'projects'] as const;
+//   signal   the hidden station: its line in Morse code (morse) decoded letter by letter into LED cells, and a lede
+export const LAYOUTS = ['about', 'gallery', 'case', 'list', 'contact', 'story', 'covers', 'projects', 'signal'] as const;
 
 // One Markdown file per station: src/content/stations/<band>/<slug>.md
 // The entry id (e.g. "me/about") is also the page URL (/me/about/). A band with one station may serve it at
@@ -43,8 +44,16 @@ const stations = defineCollection({
         billboard: image().optional(),
         /** A logo on a transparent ground: the LED wall shows it whole, lit where it is drawn. */
         logo: image().optional(),
+        /** The wall's picture rolls (Ahmed, 2026-12-07): it slides down into place, holds, slides on down out of the
+         *  wall and comes round again, instead of standing still (ELANCER, JAWLA). Not for a logo. */
+        roll: z.boolean().default(false),
         /** The LED wall plays this scene while the station is tuned, in place of a billboard or the band's animation. */
         scene: z.enum(SCENES).optional(),
+        /** Not printed on the dial (Ahmed, 2026-12-07): seek passes it by and the sitemap leaves it out; turning the
+         *  knob, dragging the dial or the arrow keys on the knob find it. */
+        hidden: z.boolean().default(false),
+        /** The line the station sends in Morse code (the signal layout, the morse scene): capitals, digits, spaces. */
+        morse: z.string().max(24).regex(/^[A-Z0-9 ]+$/).optional(),
         // An image belongs here but has not been supplied: renders an empty, marked frame.
         imagePending: z.boolean().default(false),
         // Contact stations link out; other stations may link to source or a live demo.
@@ -52,14 +61,15 @@ const stations = defineCollection({
         // Label/value pairs: the facts list (about), the meta row (case), the rows (list) or the ways to reach
         // Ahmed (contact). With `href`, a list or contact row is a link (one out of the site opens a new tab).
         facts: z.array(z.object({ label: z.string(), value: z.string(), href: z.url().optional() })).default([]),
-        // Buttons. `to` is a station id ("contact", "work/elancer"), `href` an external URL (a new tab).
+        // Buttons. `to` is a station id ("contact", "work/elancer"), `href` an external URL or a page of the site
+        // that is not a station, such as a long read ("/work/elancer/security/"); either opens a new tab.
         // With neither, the button shows disabled (not available yet).
         actions: z
           .array(
             z.object({
               label: z.string(),
               to: z.string().optional(),
-              href: z.url().optional(),
+              href: z.union([z.url(), z.string().startsWith('/')]).optional(),
               primary: z.boolean().default(false),
             }),
           )
@@ -118,6 +128,12 @@ const stations = defineCollection({
         if (s.scene && (s.billboard || s.logo)) {
           ctx.addIssue({ code: 'custom', message: 'a scene replaces the billboard: use one or the other.' });
         }
+        if ((s.layout === 'signal' || s.scene === 'morse') && !s.morse?.trim()) {
+          ctx.addIssue({ code: 'custom', message: 'the signal layout and the morse scene need a morse line.' });
+        }
+        if (s.roll && (s.logo || s.scene)) {
+          ctx.addIssue({ code: 'custom', message: 'roll moves a picture: not for a logo or a scene.' });
+        }
         if (s.billboard && s.logo) {
           ctx.addIssue({ code: 'custom', message: 'use either billboard or logo, not both.' });
         }
@@ -147,4 +163,30 @@ const stations = defineCollection({
       }),
 });
 
-export const collections = { stations };
+// Long reads outside the dial (Ahmed, 2026-12-07): the Elancer security case study and the radio's manual. Each is
+// its own page, opened in a new tab from where it is linked, so the radio keeps playing in the first one. The entry
+// id is its URL: src/content/reads/work/elancer/security.md is /work/elancer/security/.
+const reads = defineCollection({
+  loader: glob({ base: './src/content/reads', pattern: '**/*.md' }),
+  schema: z
+    .object({
+      title: z.string(),
+      kicker: z.string(),
+      lede: z.string(),
+      /** For search results and link previews. */
+      description: z.string(),
+      /** The station it belongs to: its LCD heads the page, its card's frequency, the way back to the dial. */
+      station: z.string().optional(),
+      /** The LCD's key without a station: capitals, digits and spaces, at most 9. */
+      key: z.string().max(9).regex(/^[A-Z0-9 ]+$/).optional(),
+      /** Label/value rows under the lede; a row with href is a link (opens a new tab when it leaves the site). */
+      facts: z.array(z.object({ label: z.string(), value: z.string(), href: z.string().optional() })).default([]),
+      /** When the words were last checked against what they describe, shown at the end. */
+      checked: z.string().optional(),
+      // Until Ahmed approves the words: marked on the page, and the deploy refuses it (as for stations).
+      placeholder: z.boolean().default(false),
+    })
+    .refine((r) => r.station || r.key, { message: 'a read needs a station or its own key' }),
+});
+
+export const collections = { stations, reads };

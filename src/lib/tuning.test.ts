@@ -165,6 +165,15 @@ describe('seek', () => {
     assert.equal(nextStation(S, 107.5).freq, 88.7);
     assert.equal(prevStation(S, 88.7).freq, 107.5);
   });
+  it('passes a hidden station by, and leaves it from either side', () => {
+    const H = [...S, { freq: 99.9, hidden: true }].sort((a, b) => a.freq - b.freq);
+    assert.equal(nextStation(H, 95).freq, 100.7);
+    assert.equal(prevStation(H, 100.7).freq, 92.9);
+    assert.equal(nextStation(H, 99.9).freq, 100.7);
+    assert.equal(prevStation(H, 99.9).freq, 92.9);
+    // The knob still finds it: it is the nearest station there.
+    assert.equal(nearest(H, 99.85).freq, 99.9);
+  });
 });
 
 describe('readouts', () => {

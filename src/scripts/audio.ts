@@ -3,11 +3,16 @@
 //   <audio> → MediaElementSource → highpass → lowpass → music gain → fade → analyser (fft 256) → volume → output
 //   white noise (2 s loop) → bandpass 2200 Hz, Q 0.5 → noise gain → volume
 //   sine oscillator (whistle) → whistle gain → volume
+//   sine oscillator (the hidden station's Morse, 2026-12-07) → beep gain → volume
+// On the hidden station the music drops back and the speaker beeps its line (src/lib/morse.ts, counted from the
+// lock like the wall and the panel). The beeps are scheduled on the audio clock a moment ahead, frame by frame,
+// so they stop on their own when the frames do (a hidden tab), and only while the radio's sound is on.
 // Nothing exists before the music first plays (player.ts: on opening the page where the browser allows
 // it, otherwise on the first click or tap) or DIAL FX is pressed. Every change glides (setTargetAtTime) so
 // the filters never click, and a parameter is sent only when its target moves, so a radio at rest costs
 // nothing. The fade is scheduled on the audio clock, so it runs on in a hidden tab. The context sleeps
 // while there is neither music nor DIAL FX.
+import { MORSE, timeline, type Timeline } from '../lib/morse';
 import { SOUND, fadeLevel, movingFrom, soundTargets, type Fade, type SoundTargets } from '../lib/sound';
 import { FRAME_MS } from '../lib/tuning';
 import type { RadioState } from './state';
@@ -28,6 +33,10 @@ const SPEED_KEEP = 0.85; // per 60 Hz frame: dial speed smoothing (mock)
 const CONE_FALL = 0.85; // per 60 Hz frame: the cone falls back after a peak
 
 const INTRO_STEPS = 8; // straight segments that draw the fade-in's p² curve
+const BEEP_GAIN = 0.16; // the Morse tone, before the volume
+const BEEP_EDGE = 0.004; // s: the tone's attack and release (no clicks)
+const BEEP_AHEAD_MS = 250; // the beeps are scheduled this far ahead of the audio clock
+const MORSE_MUSIC = 0.18; // the music's level on the hidden station, under the beeps
 
 export interface Sound {
   /** Makes the graph on the first call, wakes it afterwards. */
@@ -44,6 +53,13 @@ export interface Sound {
   render(dt: number, now: number): boolean;
 }
 
+/** The hidden station's line on the audio clock: up to where it is scheduled, in units from the lock. */
+interface MorseSound {
+  id: string;
+  tl: Timeline;
+  until: number;
+}
+
 export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
   const a = s.audio;
   let ac: AudioContext | null = null;
@@ -53,9 +69,12 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
   let fading: Fade = { from: 1, to: 1, at: 0, sec: 0, intro: false };
   let analyser: AnalyserNode | null = null;
   let wave = new Uint8Array(0);
+  let beep: GainNode | null = null;
+  let morse: MorseSound | null = null;
   const sent: Partial<Record<Key, number>> = {};
   let speed = 0; // MHz per 60 Hz frame, smoothed
   let locked: RadioState['locked'] | 'end' = s.locked;
+  let lockAt = s.lockAt;
 
   function build(ctx: AudioContext) {
     const volume = ctx.createGain();
@@ -83,6 +102,14 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
     whistleGain.gain.value = 0;
     whistle.connect(whistleGain).connect(volume);
     whistle.start();
+
+    const tone = ctx.createOscillator();
+    tone.type = 'sine';
+    tone.frequency.value = MORSE.toneHz;
+    beep = ctx.createGain();
+    beep.gain.value = 0;
+    tone.connect(beep).connect(volume);
+    tone.start();
 
     const high = ctx.createBiquadFilter();
     high.type = 'highpass';
@@ -130,6 +157,25 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
     o.connect(g).connect(out!);
     o.start(t);
     o.stop(t + 0.05);
+  }
+
+  /** Schedules the beeps that start before BEEP_AHEAD_MS from now and have not been scheduled yet (`units`: the
+   *  line's time now; `t`: the audio clock now). Missed ones (a hidden tab, a sleeping context) are skipped. */
+  function scheduleBeeps(m: MorseSound, units: number, t: number) {
+    const unit = MORSE.unitMs / 1000;
+    const ahead = units + BEEP_AHEAD_MS / MORSE.unitMs;
+    const from = Math.max(m.until, units);
+    const g = beep!.gain;
+    for (let p = Math.floor(from / m.tl.length); p * m.tl.length < ahead; p++) {
+      for (const mark of m.tl.marks) {
+        const at = p * m.tl.length + mark.at;
+        if (at < from || at >= ahead) continue;
+        const start = t + (at - units) * unit;
+        g.setTargetAtTime(BEEP_GAIN, start, BEEP_EDGE);
+        g.setTargetAtTime(0, start + mark.len * unit, BEEP_EDGE);
+      }
+    }
+    m.until = ahead;
   }
 
   const wakeContext = () => {
@@ -181,7 +227,7 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
       else if (ac.state === 'running') ac.suspend().catch(() => undefined);
     },
 
-    render(dt: number): boolean {
+    render(dt: number, now: number): boolean {
       if (!ac || !params) return false;
 
       // Dial speed, as the mock measures it (MHz per 60 Hz frame), at any frame rate.
@@ -204,6 +250,19 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
         moving: movingFrom(speed),
         fx: a.fx,
       });
+
+      // The hidden station: its line in beeps, the music back under them. Leaving it silences the tone at once.
+      const station = !s.end && s.locked?.morse ? s.locked : null;
+      if (station?.id !== morse?.id || (morse && s.lockAt !== lockAt)) {
+        beep!.gain.cancelScheduledValues(t);
+        beep!.gain.setTargetAtTime(0, t, BEEP_EDGE);
+        morse = station ? { id: station.id, tl: timeline(station.morse!), until: 0 } : null;
+        lockAt = s.lockAt;
+      }
+      if (morse) {
+        targets.music *= MORSE_MUSIC;
+        if (ac.state === 'running') scheduleBeeps(morse, (now - s.lockAt) / MORSE.unitMs, t);
+      }
       for (const key of Object.keys(targets) as (keyof SoundTargets)[]) send(key, targets[key], t);
       send('volume', a.volume, t);
 
@@ -219,7 +278,7 @@ export function createAudio(media: HTMLAudioElement, s: RadioState): Sound {
       } else if (a.level > 0) {
         a.level = a.level < 0.002 ? 0 : a.level * fall;
       }
-      return speed > 0 || listen || a.level > 0;
+      return speed > 0 || listen || a.level > 0 || (!!morse && ac.state === 'running');
     },
   };
 }

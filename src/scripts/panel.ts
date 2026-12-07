@@ -6,8 +6,11 @@
 // Power-on (main.ts): the panel's rows stay hidden (global.css) until the first lock, then glitch in, and
 // the kicker and the heading decode too. After the power button's hello (2026-12-04) the panel waits until
 // the eyes have gone, then its rows slide in, smoothly, while the plate fades in (Program.astro).
+// The hidden station's panel (2026-12-07): its line comes through letter by letter, in step with the wall's lamp
+// and the speaker (src/lib/morse.ts, counted from the lock); with reduced motion it stands whole.
 // Reduced motion: the panel swaps at once, with no slide, decode, pixel resolve or moving static.
 import type { StationInfo } from '../lib/dial';
+import { MORSE, morseAt, timeline, type Timeline } from '../lib/morse';
 import { rgbOf } from '../lib/sound';
 import { normalizePath } from '../lib/tuning';
 import { ui } from '../lib/ui';
@@ -25,6 +28,18 @@ interface Decode {
   el: Element;
   text: string;
   t0: number;
+}
+
+/** The hidden station's line in the panel: its cells (one per character, spaces left out) and its marks, in the
+ *  timeline's order, and what they show now. */
+interface MorsePanel {
+  id: string;
+  tl: Timeline;
+  cells: Map<number, HTMLElement>;
+  marks: HTMLElement[];
+  decoded: number;
+  sent: number;
+  key: number;
 }
 
 export function createPanel(program: HTMLElement, s: RadioState) {
@@ -59,6 +74,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   let current: StationInfo = s.current;
   let end = false;
   let decodes: Decode[] = [];
+  let morse: MorsePanel | null = null;
   let opacity = 0;
   const ctx = canvas.getContext('2d');
   const noise = ctx?.createImageData(canvas.width, canvas.height);
@@ -82,6 +98,8 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     // The glitch on a power-up; after the hello, the gentler slide of every other swap.
     view.classList.toggle('boot', animate && first && !Number.isFinite(s.helloAt));
     decodes = [];
+    morse = null;
+    if (animate) startMorse(id, now);
     if (!animate) return view.removeAttribute('aria-busy');
     rows(view);
     view.querySelectorAll<HTMLImageElement>('.pic img').forEach(resolve);
@@ -90,6 +108,44 @@ export function createPanel(program: HTMLElement, s: RadioState) {
       .filter((el) => !el.childElementCount)
       .map((el) => ({ el, text: el.textContent ?? '', t0: now }));
     if (decodes.length) view.setAttribute('aria-busy', 'true');
+  }
+
+  /** The hidden station's line starts dark and comes through as it is sent, from the lock (it stands lit without
+   *  the script and with reduced motion). */
+  function startMorse(id: string, now: number) {
+    const st = s.stations.find((x) => x.id === id);
+    const line = st?.morse ? view.querySelector<HTMLElement>('[data-morse]') : null;
+    if (!st?.morse || !line) return;
+    morse = {
+      id,
+      tl: timeline(st.morse),
+      cells: new Map([...line.querySelectorAll<HTMLElement>('[data-c]')].map((el) => [Number(el.dataset.c), el])),
+      marks: [...line.querySelectorAll<HTMLElement>('.code i')],
+      decoded: -1,
+      sent: -1,
+      key: -2,
+    };
+    sendMorse(now);
+  }
+
+  /** The hidden station's cells and marks at this moment of its line (only what changed). */
+  function sendMorse(now: number) {
+    if (!morse) return;
+    const m = morseAt(morse.tl, Math.max(0, now - s.lockAt) / MORSE.unitMs);
+    const sent = m.pass > 0 ? morse.marks.length : morse.tl.marks.filter((k) => k.at + k.len <= m.u).length;
+    if (m.decoded !== morse.decoded) {
+      morse.decoded = m.decoded;
+      morse.cells.forEach((el, i) => el.classList.toggle('on', i < m.decoded));
+    }
+    if (sent !== morse.sent) {
+      morse.sent = sent;
+      morse.marks.forEach((el, i) => el.classList.toggle('sent', i < sent));
+    }
+    if (m.mark !== morse.key) {
+      morse.marks[morse.key]?.classList.remove('key');
+      morse.marks[m.mark]?.classList.add('key');
+      morse.key = m.mark;
+    }
   }
 
   function decode(now: number) {
@@ -142,6 +198,20 @@ export function createPanel(program: HTMLElement, s: RadioState) {
       if (shown !== END) show(END, now, animate);
     } else if (s.strength < 0.15 && shown !== IDLE && !s.booting) show(IDLE, now, false);
     if (decodes.length) decode(now);
+    // The line goes on while the dial stays locked on its station, and starts again on the next lock. With reduced
+    // motion it stands whole.
+    if (morse && (s.locked?.id !== morse.id || !animate)) {
+      if (!animate) {
+        morse.cells.forEach((el) => el.classList.add('on'));
+        morse.marks.forEach((el) => {
+          el.classList.remove('key');
+          el.classList.add('sent');
+        });
+      }
+      morse = null;
+    }
+    if (!morse && animate && s.locked?.morse && shown === s.locked.id && now - s.lockAt < 1000) startMorse(shown, now);
+    if (morse) sendMorse(now);
 
     // Static: reddish noise, stronger the weaker the signal; still with reduced motion.
     const op = s.locked || s.end ? 0 : Math.min(0.9, (1 - s.strength) * 0.95);
@@ -164,7 +234,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
       status.textContent = document.activeElement?.matches('[data-knob]') ? '' : `${ui.tunedTo} ${current.name}`;
     }
 
-    return decodes.length > 0 || (animate && op > 0.02);
+    return decodes.length > 0 || (animate && op > 0.02) || !!morse;
   };
 }
 

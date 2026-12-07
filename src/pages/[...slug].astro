@@ -1,23 +1,48 @@
 ---
+import { getCollection } from 'astro:content';
 import RadioLayout from '../layouts/RadioLayout.astro';
+import ReadLayout from '../layouts/ReadLayout.astro';
 import { getStations, HOME_ID, pageTitle, plainLede } from '../lib/stations';
 
-// One real, static HTML page per station: /work/elancer/, /poetry/, /contact/, ...
-// The home station (me/about) lives at "/" instead.
+// One real, static HTML page per station: /work/elancer/, /poetry/, /contact/, ... The home station (me/about)
+// lives at "/" instead. Long reads outside the dial (src/content/reads/) are served here too, at their ids:
+// /work/elancer/security/.
 export async function getStaticPaths() {
   const stations = await getStations();
-  return stations
-    .filter((s) => s.id !== HOME_ID)
-    .map((station) => ({ params: { slug: station.id }, props: { station, stations } }));
+  const ids = new Set(stations.map((s) => s.id));
+  const reads = await getCollection('reads');
+  for (const r of reads) {
+    if (ids.has(r.id)) throw new Error(`Read "${r.id}" has the same address as a station.`);
+    if (r.data.station && !ids.has(r.data.station))
+      throw new Error(`Read "${r.id}" belongs to unknown station "${r.data.station}".`);
+  }
+  return [
+    ...stations
+      .filter((s) => s.id !== HOME_ID)
+      .map((station) => ({ params: { slug: station.id }, props: { station, stations } })),
+    ...reads.map((read) => ({
+      params: { slug: read.id },
+      props: { read, station: stations.find((s) => s.id === read.data.station), stations },
+    })),
+  ];
 }
 
-const { station, stations } = Astro.props;
-const { data } = station;
+const { station, stations, read } = Astro.props;
 ---
 
-<RadioLayout
-  title={pageTitle(station)}
-  description={data.lede ? plainLede(data.lede) : `${data.kicker ?? data.band} · Ahmed Hamdan, cybersecurity graduate and full-stack developer.`}
-  station={station}
-  stations={stations}
-/>
+{
+  read ? (
+    <ReadLayout read={read} station={station} />
+  ) : (
+    <RadioLayout
+      title={pageTitle(station!)}
+      description={
+        station!.data.lede
+          ? plainLede(station!.data.lede)
+          : `${station!.data.kicker ?? station!.data.band} · Ahmed Hamdan, cybersecurity graduate and full-stack developer.`
+      }
+      station={station!}
+      stations={stations}
+    />
+  )
+}

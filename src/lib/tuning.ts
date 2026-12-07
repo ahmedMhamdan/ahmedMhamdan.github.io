@@ -4,6 +4,8 @@ import { END, LO, TUNING } from './dial.ts';
 
 export interface Tunable {
   freq: number;
+  /** Not printed on the dial (the hidden station): seek passes it by; turning the knob still finds it. */
+  hidden?: boolean;
 }
 
 /** The mock's numbers are per frame at 60 Hz; easing and the antenna scale by real frame time instead. */
@@ -62,15 +64,17 @@ export function afcGliding(f: number, target: number, near: number): boolean {
   return Math.abs(target - f) > 0.003 && Math.abs(target - near) < TUNING.afcMin && Math.abs(near - f) < TUNING.afcWithin;
 }
 
-/** Seek: the first station above the dial, wrapping to the lowest. */
+/** Seek: the first station above the dial, wrapping to the lowest. Hidden stations are passed by. */
 export function nextStation<T extends Tunable>(stations: readonly T[], f: number): T {
-  return stations.find((s) => s.freq > f + TUNING.seekGap) ?? stations[0];
+  const shown = stations.filter((s) => !s.hidden);
+  return shown.find((s) => s.freq > f + TUNING.seekGap) ?? shown[0];
 }
 
-/** Seek: the first station below the dial, wrapping to the highest. */
+/** Seek: the first station below the dial, wrapping to the highest. Hidden stations are passed by. */
 export function prevStation<T extends Tunable>(stations: readonly T[], f: number): T {
-  for (let i = stations.length - 1; i >= 0; i--) if (stations[i].freq < f - TUNING.seekGap) return stations[i];
-  return stations[stations.length - 1];
+  const shown = stations.filter((s) => !s.hidden);
+  for (let i = shown.length - 1; i >= 0; i--) if (shown[i].freq < f - TUNING.seekGap) return shown[i];
+  return shown[shown.length - 1];
 }
 
 /** Lit bars on the 10-bar meter. `jitter` (0..1) makes the needle nervous while searching. */

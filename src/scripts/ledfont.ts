@@ -63,6 +63,16 @@ export function dotText(text: string, k: number): DotText {
   return k >= 3 ? scale3x(one) : k === 2 ? scale2x(one) : one;
 }
 
+/**
+ * One character as a full 5×7 cell, untrimmed, the way the LCD's dot-matrix cells show it (RadioDot): seven row
+ * masks, the left column the highest bit (16). Null for a character the font does not have.
+ */
+export function cellRows(ch: string): number[] | null {
+  if (ch === ' ') return [0, 0, 0, 0, 0, 0, 0];
+  const code = GLYPHS[SAME[ch] ?? ch.toUpperCase()];
+  return code ? [...code].map((c) => parseInt(c, 32)) : null;
+}
+
 /** The pixel at x, y; 0 outside. */
 const at = ({ w, h, m }: DotText, x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : m[y * w + x]);
 

@@ -8,7 +8,28 @@ export const ui = {
   // The home page's description for search results and link previews.
   siteDescription:
     'Ahmed Hamdan, cybersecurity graduate and full-stack developer. I build web apps with Laravel and React, with security designed in from the start.',
+  // The text alternative of a station's link-preview card (src/og/card.ts).
+  cardAlt:
+    'A radio display tuned to {freq} MHz, {station}, above the name Ahmed Hamdan and the words cybersecurity graduate and full-stack developer.',
+  // A long read's card without a station (src/og/card.ts).
+  readCardAlt: 'A radio display reading {key}, above the name Ahmed Hamdan and the words cybersecurity graduate and full-stack developer.',
+  // The manual (src/content/reads/manual.md): linked from the footer and the console note.
+  manualPath: '/manual/',
+  howItWorks: 'How it works',
+  // Long reads outside the dial (src/layouts/ReadLayout.astro).
+  readBack: 'Back to the dial',
+  readContact: 'Contact',
+  readDraft: 'Draft',
   skipToContent: 'Skip to content',
+  // Printed in the browser's console for whoever opens the developer tools (src/scripts/note.ts).
+  backPanel: [
+    'You found the back of the radio.',
+    '',
+    'Everything here is built by hand: Astro, TypeScript, Canvas 2D and Web Audio, no framework.',
+    'Source: https://github.com/ahmedMhamdan/ahmedMhamdan.github.io',
+  ],
+  backPanelManual: 'How it works: {url}',
+  backPanelHire: 'Hiring? Tune to {freq}: {url}',
   radio: 'Radio',
   stations: 'Stations',
   band: 'Band',

@@ -10,10 +10,18 @@ export const HOME_ID = 'me/about';
 
 export const stationPath = (id: string) => (id === HOME_ID ? '/' : `/${id}/`);
 
+/** The station's link-preview card (src/pages/og/[name].png.ts): /og/work-elancer.png. */
+export const cardName = (id: string) => id.replace(/\//g, '-');
+export const cardPath = (id: string) => `/og/${cardName(id)}.png`;
+
 /** All stations in dial order (low to high frequency). Fails the build on bad spacing or broken action and link targets. */
 export async function getStations(): Promise<Station[]> {
   const stations = assertSpacing(await getCollection('stations'));
   const ids = new Set(stations.map((s) => s.id));
+  for (const b of BANDS) {
+    if (!firstOfBand(stations, b.id)) throw new Error(`Band "${b.id}" has no station printed on the dial.`);
+  }
+  if (stations.find((s) => s.id === HOME_ID)?.data.hidden) throw new Error(`The home station "${HOME_ID}" cannot be hidden.`);
   for (const s of stations) {
     for (const a of s.data.actions) {
       if (a.to && !ids.has(a.to)) throw new Error(`Station "${s.id}": action "${a.label}" points to unknown station "${a.to}".`);
@@ -48,14 +56,19 @@ export const plainLede = (lede: string) => lede.replace(LINK, '$1');
 
 export const bandLabel = (band: BandId) => BANDS.find((b) => b.id === band)!.label;
 
-/** First station of a band: where the band key and preset key 1–5 tune. */
-export const firstOfBand = (stations: Station[], band: BandId) => stations.find((s) => s.data.band === band);
+/** The stations printed on the dial: all but the hidden one (Ahmed, 2026-12-07), which only turning the knob finds. */
+export const listed = (stations: Station[]) => stations.filter((s) => !s.data.hidden);
 
-/** Previous and next station on the dial, wrapping at both ends (seek buttons). */
+/** First station of a band printed on the dial: where the band key and preset key 1–5 tune. */
+export const firstOfBand = (stations: Station[], band: BandId) => listed(stations).find((s) => s.data.band === band);
+
+/** Previous and next station on the dial, wrapping at both ends (seek buttons). Seek passes a hidden station by,
+ *  and leaves it for the stations either side. */
 export function neighbours(stations: Station[], id: string) {
-  const i = stations.findIndex((s) => s.id === id);
-  const n = stations.length;
-  return { prev: stations[(i - 1 + n) % n], next: stations[(i + 1) % n] };
+  const list = stations.filter((s) => s.id === id || !s.data.hidden);
+  const i = list.findIndex((s) => s.id === id);
+  const n = list.length;
+  return { prev: list[(i - 1 + n) % n], next: list[(i + 1) % n] };
 }
 
 /** Frequency as the display shows it: "88.7", "100.7". */
@@ -113,7 +126,10 @@ export async function stationInfo(s: Station): Promise<StationInfo> {
     name: spokenName(s),
     billboard: image && (await getImage({ src: image, width: BILLBOARD_WIDTH, format: 'webp' })).src,
     logo: s.data.logo ? true : undefined,
+    roll: s.data.roll && image ? true : undefined,
     wall: s.data.wall,
     scene: s.data.scene,
+    hidden: s.data.hidden || undefined,
+    morse: s.data.morse,
   };
 }

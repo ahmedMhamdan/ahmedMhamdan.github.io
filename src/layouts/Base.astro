@@ -7,14 +7,25 @@ import '@fontsource/barlow-semi-condensed/600.css';
 import '@fontsource/barlow-semi-condensed/700.css';
 import '@fontsource/barlow-semi-condensed/800.css';
 import '../styles/global.css';
+import { CARD } from '../og/card';
+import { ui } from '../lib/ui';
 
 interface Props {
   title: string;
   description: string;
+  /** The page's link-preview card (src/pages/og/[name].png.ts) and its text alternative. */
+  card?: { path: string; alt: string };
+  /** Structured data for search engines (schema.org), as a JSON data block: never run as script. */
+  jsonLd?: object;
+  /** Keep the page out of search results (the 404 page). */
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, card, jsonLd, noindex } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const cardUrl = card && new URL(card.path, Astro.site);
+// "<" escaped so the JSON can never close its tag.
+const ld = jsonLd && JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 
 // Content Security Policy (plan QR-06). Everything is same-origin: one external module script (the JSON
 // page data is a data block, never run), stylesheets plus inline styles, self-hosted fonts and audio, and
@@ -39,7 +50,7 @@ const csp = [
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/DSEG7Classic-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/RadioDot.woff2" as="font" type="font/woff2" crossorigin />
@@ -48,6 +59,21 @@ const csp = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={ui.siteName} />
+    <meta property="og:locale" content="en_US" />
+    {
+      card && (
+        <>
+          <meta property="og:image" content={cardUrl} />
+          <meta property="og:image:type" content="image/png" />
+          <meta property="og:image:width" content={String(CARD.width)} />
+          <meta property="og:image:height" content={String(CARD.height)} />
+          <meta property="og:image:alt" content={card.alt} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
+    {ld && <script type="application/ld+json" is:inline set:html={ld} />}
     <meta name="generator" content={Astro.generator} />
   </head>
   <body>

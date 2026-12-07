@@ -1,0 +1,53 @@
+---
+// signal: the hidden station's panel (Ahmed, 2026-12-07). Its line in Morse code, as LED cells with each
+// character's dots and dashes under it. src/scripts/panel.ts lights a cell once its letter has come through and
+// the mark sounding now, in step with the wall's lamp and the speaker's beeps (src/lib/morse.ts). Without the
+// script, and with reduced motion, the whole line stands lit. Screen readers hear the line as words.
+import { morseCode } from '../lib/morse';
+import type { Station } from '../lib/stations';
+import Lede from './Lede.astro';
+
+interface Props {
+  station: Station;
+}
+
+const { station } = Astro.props;
+const { data } = station;
+const line = data.morse ?? '';
+// The line as words for screen readers: "You found me." (the cells spell it in capitals).
+const spoken = `${line.charAt(0)}${line.slice(1).toLowerCase()}.`;
+// Words keep their letters together; each character keeps its index in the line (the script counts by it).
+let at = 0;
+const words = line.split(' ').map((w) => {
+  const chars = [...w].map((ch, i) => ({ ch, i: at + i, code: morseCode(ch) ?? '' }));
+  at += w.length + 1;
+  return chars;
+});
+---
+
+<p class="k">{data.kicker}</p>
+<h1 id="station-title" class="big signal">
+  <span class="sr-only">{spoken}</span>
+  <span class="line" aria-hidden="true" data-morse>
+    {
+      words.map((chars) => (
+        <span class="word">
+          {chars.map((c) => (
+            <span class="cell on" data-c={c.i}>
+              <span class="seg dot ch">
+                <span class="g">~</span>
+                <span class="l">{c.ch}</span>
+              </span>
+              <span class="code">
+                {[...c.code].map((m) => (
+                  <i class:list={[m === '.' ? 'dit' : 'dah', 'sent']} />
+                ))}
+              </span>
+            </span>
+          ))}
+        </span>
+      ))
+    }
+  </span>
+</h1>
+{data.lede && <Lede text={data.lede} />}

@@ -26,6 +26,7 @@ import { createPlayer } from './player';
 import { createReadouts } from './readouts';
 import { ARRIVE_MS, HELLO_MS, createState, need } from './state';
 import { createTuner } from './tuner';
+import { backPanel } from './note';
 import { createWall } from './wall';
 
 const POWER_MS = 450;
@@ -58,6 +59,7 @@ function start() {
   const program = need(document, '.program');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const s = createState(data.stations, data.current, motion.matches);
+  backPanel(s.current, s.stations);
   const root = document.documentElement;
   const scripting = matchMedia('(scripting: enabled)').matches;
   const first = scripting && firstOfVisit();

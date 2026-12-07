@@ -45,6 +45,9 @@ export interface RadioState {
   strength: number;
   /** Station inside the lock window this frame, or null between stations. */
   locked: StationInfo | null;
+  /** performance.now() when the dial last locked onto a station: the hidden station's Morse counts from here, so
+   *  the wall, the panel and the speaker keep step (src/lib/morse.ts). */
+  lockAt: number;
   /** The dial is locked on the end of the dial (src/lib/dial.ts, END), past the last station: the goodbye. */
   end: boolean;
   /** AFC lamp. */
@@ -85,6 +88,7 @@ export function createState(stations: StationInfo[], currentId: string, reduceMo
     dist: 0,
     strength: 1,
     locked: current,
+    lockAt: performance.now(),
     end: false,
     afc: false,
     row: current.row,

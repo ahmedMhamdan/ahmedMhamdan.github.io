@@ -1,0 +1,329 @@
+---
+// A long read outside the dial (Ahmed, 2026-12-07): the Elancer security case study, the radio's manual. Its own
+// page, opened in a new tab from where it is linked, so the radio keeps playing in the first tab. Laid out like a
+// page of a radio's manual: the LCD tuned to the station it belongs to, numbered sections in seven-segment digits,
+// LED dots for bullets. No script and no canvas: plain HTML that reads the same without CSS.
+import { render, type CollectionEntry } from 'astro:content';
+import { cardPath, freqText, spokenName, stationPath, type Station } from '../lib/stations';
+import { freqCells, keyCells } from '../lib/tuning';
+import { ui } from '../lib/ui';
+import Base from './Base.astro';
+
+interface Props {
+  read: CollectionEntry<'reads'>;
+  station?: Station;
+}
+
+const { read, station } = Astro.props;
+const { data } = read;
+const { Content } = await render(read);
+const back = station ? stationPath(station.id) : '/';
+const key = station?.data.key ?? data.key ?? '';
+const card = {
+  path: cardPath(`read/${read.id}`),
+  alt: station
+    ? ui.cardAlt.replace('{freq}', freqText(station.data.freq)).replace('{station}', spokenName(station))
+    : ui.readCardAlt.replace('{key}', key),
+};
+const external = (href: string) => /^https?:/.test(href);
+// An address may break after a slash, never inside a word.
+const breakable = (text: string) => text.split('/').flatMap((part, i) => (i ? ['/', 'wbr', part] : [part]));
+---
+
+<Base title={`${data.title} · ${ui.siteName}`} description={data.description} card={card}>
+  <a class="skip" href="#content">{ui.skipToContent}</a>
+  <div class="read">
+    <header class="top">
+      <a class="back" href={back}>{ui.readBack}</a>
+      <a class="who" href="/">{ui.siteName}</a>
+    </header>
+
+    <div class="rlcd" aria-hidden="true">
+      <span class="fm">{ui.fm}</span>
+      {
+        station ? (
+          <span class="seg digits">
+            <span class="g" data-ghost="188.8" />
+            <span class="l">{freqCells(station.data.freq)}</span>
+          </span>
+        ) : (
+          <span class="seg digits">
+            <span class="g" data-ghost="188.8" />
+          </span>
+        )
+      }
+      <span class="mhz">{ui.mhz}</span>
+      <span class="seg dot alpha">
+        <span class="g">~~~~~~~~~</span>
+        <span class="l">{keyCells(key)}</span>
+      </span>
+    </div>
+
+    <main id="content">
+      <p class="k">{data.kicker}</p>
+      <h1>
+        {data.title}
+        {data.placeholder && <span class="draft">{ui.readDraft}</span>}
+      </h1>
+      <p class="lede">{data.lede}</p>
+      {
+        data.facts.length > 0 && (
+          <dl class="facts">
+            {data.facts.map((f) => (
+              <div>
+                <dt>{f.label}</dt>
+                <dd>
+                  {f.href ? (
+                    <a href={f.href} {...(external(f.href) && { rel: 'noopener' })}>
+                      {breakable(f.value).map((bit) => (bit === 'wbr' ? <wbr /> : bit))}
+                    </a>
+                  ) : (
+                    f.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      <div class="body">
+        <Content />
+      </div>
+      {data.checked && <p class="checked">{data.checked}</p>}
+    </main>
+
+    <footer class="foot">
+      <p>{ui.siteName} · {ui.siteTagline}</p>
+      <p>
+        <a href={back}>{ui.readBack}</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="/contact/">{ui.readContact}</a>
+      </p>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  .read {
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 24px clamp(16px, 5vw, 48px) 48px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-block-end: 28px;
+  }
+  .top a,
+  .foot a {
+    color: var(--label);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding-block: 12px;
+  }
+  .top a:hover,
+  .foot a:hover {
+    color: var(--text);
+  }
+  .back::before {
+    content: '← ' / '';
+  }
+
+  /* The LCD, as on the radio (Radio.astro), tuned to the station the read belongs to. */
+  .rlcd {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    border-radius: 10px;
+    background: var(--glass);
+    box-shadow:
+      inset 0 2px 10px rgba(0, 0, 0, 0.9),
+      0 1px 0 rgba(255, 255, 255, 0.05);
+    padding: 14px 18px;
+    margin-block-end: 36px;
+  }
+  .fm {
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    color: var(--lit);
+    padding-block-end: 6px;
+  }
+  .digits {
+    font-family: var(--font-seg7);
+    font-size: 44px;
+  }
+  .mhz {
+    align-self: flex-start;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--quiet);
+    margin-inline-end: auto;
+  }
+  .alpha {
+    font-family: var(--font-dot);
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    padding-block-end: 4px;
+  }
+
+  h1 {
+    font-weight: 600;
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    line-height: 1.05;
+    color: var(--text);
+    margin: 8px 0 16px;
+    text-wrap: balance;
+  }
+  .lede {
+    font-size: 1.3rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+    gap: 16px 24px;
+    margin-block: 28px 8px;
+    padding-block: 16px;
+    border-block: 1px solid var(--rule);
+  }
+  .facts dt {
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dimlabel);
+  }
+  .facts dd {
+    margin: 4px 0 0;
+    color: var(--text);
+    font-size: 1.05rem;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+
+  /* The body: numbered sections, like a manual's. */
+  .body {
+    counter-reset: section;
+    font-size: 1.15rem;
+    line-height: 1.6;
+    color: #d8ccc5;
+  }
+  .body :global(h2) {
+    counter-increment: section;
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.2em 1fr;
+    align-items: baseline;
+    gap: 14px;
+    margin-block: 52px 14px;
+    font-weight: 600;
+    font-size: 1.7rem;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  /* The section's number in seven-segment digits over its ghost cells (decoration: screen readers skip it). */
+  .body :global(h2)::before {
+    content: counter(section, decimal-leading-zero) / '';
+    grid-row: 1;
+    grid-column: 1;
+    font-family: var(--font-seg7);
+    font-size: 0.95em;
+    color: var(--lit);
+    z-index: 1;
+  }
+  .body :global(h2)::after {
+    content: '88' / '';
+    grid-row: 1;
+    grid-column: 1;
+    font-family: var(--font-seg7);
+    font-size: 0.95em;
+    color: var(--ghost);
+  }
+  .body :global(p) {
+    margin-block: 0.8em;
+  }
+  .body :global(strong) {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .body :global(ul) {
+    list-style: none;
+    padding: 0;
+    margin-block: 0.6em 1em;
+  }
+  .body :global(li) {
+    position: relative;
+    padding-inline-start: 22px;
+  }
+  .body :global(li + li) {
+    margin-block-start: 0.55em;
+  }
+  /* LED dots for bullets. */
+  .body :global(li)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 2px;
+    top: 0.62em;
+    width: 7px;
+    height: 7px;
+    border-radius: 1px;
+    background: var(--lit);
+  }
+  .body :global(a),
+  .facts a {
+    color: var(--text);
+    text-decoration-color: var(--lit);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 2px;
+  }
+  .body :global(a:hover),
+  .facts a:hover {
+    color: var(--lit);
+  }
+  .body :global(code) {
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.88em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--glass);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .checked {
+    margin-block-start: 44px;
+    color: var(--quiet);
+    font-size: 1rem;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 24px;
+    margin-block-start: 28px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--rule);
+    color: var(--quiet);
+    font-size: 1rem;
+  }
+  .sep {
+    margin-inline: 10px;
+  }
+  @media (max-width: 480px) {
+    .digits {
+      font-size: 36px;
+    }
+    .alpha {
+      font-size: 18px;
+    }
+  }
+</style>

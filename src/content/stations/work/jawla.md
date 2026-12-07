@@ -10,6 +10,8 @@ image: ../../../assets/stations/work/jawla/devices.jpg
 imageAlt: 'Jawla on a laptop, in English, and on a phone, in Arabic: "Ready for a round?" above a board of trivia categories with questions worth 200, 400 and 600 points.'
 imageCaption: Jawla on a laptop in English and on a phone in Arabic
 billboard: ../../../assets/stations/work/jawla/wall.jpg
+# The wall's picture rolls down and comes round again (Ahmed, 2026-12-07).
+roll: true
 gallery:
   - image: ../../../assets/stations/work/jawla/desktop-en.png
     alt: 'Jawla''s home page in English: "Ready for a round?", buttons to start a round or see how to play, and a sample board of six categories.'

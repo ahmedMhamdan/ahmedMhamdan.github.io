@@ -3,7 +3,7 @@
 // Complete without JavaScript; the tuner script (src/scripts/main.ts) enhances this markup.
 import Program from '../components/Program.astro';
 import Radio from '../components/Radio.astro';
-import { stationInfo, type Station } from '../lib/stations';
+import { cardPath, freqText, spokenName, stationInfo, type Station } from '../lib/stations';
 import { ui } from '../lib/ui';
 import Base from './Base.astro';
 
@@ -12,16 +12,22 @@ interface Props {
   description: string;
   station: Station;
   stations: Station[];
+  /** Structured data for search engines (the home page: who Ahmed is). */
+  jsonLd?: object;
 }
 
-const { title, description, station, stations } = Astro.props;
+const { title, description, station, stations, jsonLd } = Astro.props;
+const card = {
+  path: cardPath(station.id),
+  alt: ui.cardAlt.replace('{freq}', freqText(station.data.freq)).replace('{station}', spokenName(station)),
+};
 
 // The station list for the tuner, in dial order. "<" is escaped so the JSON can never close the tag.
 const infos = await Promise.all(stations.map(stationInfo));
 const data = JSON.stringify({ current: station.id, stations: infos }).replace(/</g, '\\u003c');
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} card={card} jsonLd={jsonLd} noindex={station.data.hidden}>
   <a class="skip" href="#content">{ui.skipToContent}</a>
   <div class="page">
     <Radio station={station} stations={stations} />

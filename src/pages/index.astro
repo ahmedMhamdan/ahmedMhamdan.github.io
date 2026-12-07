@@ -1,10 +1,36 @@
 ---
+import { getImage } from 'astro:assets';
 import RadioLayout from '../layouts/RadioLayout.astro';
 import { getStations, HOME_ID, pageTitle } from '../lib/stations';
 import { ui } from '../lib/ui';
 
 const stations = await getStations();
 const station = stations.find((s) => s.id === HOME_ID)!;
+
+// Who Ahmed is, for search engines (schema.org), built only from what the site already says: ABOUT's portrait and
+// focus, and the profiles on CONTACT. Never his email here (it is published on CONTACT only).
+const site = new URL('/', Astro.site).href;
+const portrait = station.data.image && (await getImage({ src: station.data.image, width: 800, format: 'jpg' }));
+const focus = station.data.facts.find((f) => f.label === 'Focus')?.value.split(',').map((v) => v.trim().replace(/^./, (c) => c.toUpperCase()));
+const profiles = (stations.find((s) => s.data.band === 'contact')?.data.facts ?? [])
+  .map((f) => f.href)
+  .filter((href): href is string => !!href && href.startsWith('https://'));
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: ui.siteName, url: site },
+    {
+      '@type': 'Person',
+      name: ui.siteName,
+      url: site,
+      description: ui.siteDescription,
+      jobTitle: 'Full-stack developer',
+      ...(portrait && { image: new URL(portrait.src, Astro.site).href }),
+      ...(focus && { knowsAbout: focus }),
+      sameAs: profiles,
+    },
+  ],
+};
 ---
 
 <RadioLayout
@@ -12,4 +38,5 @@ const station = stations.find((s) => s.id === HOME_ID)!;
   description={ui.siteDescription}
   station={station}
   stations={stations}
+  jsonLd={jsonLd}
 />

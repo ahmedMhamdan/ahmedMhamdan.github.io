@@ -1,6 +1,8 @@
 // The LED wall (FR-07): a dot matrix behind the program area that answers the signal.
-// Each band has its own animation; a station with an image shows it as an LED billboard, and three play a
-// scene instead (PHOTOS a camera, CAPRI her face in a chat, JARVIS a graph that grows); noise and flickering
+// Each band has its own animation; a station with an image shows it as an LED billboard (ELANCER's and JAWLA's
+// roll down the wall and come round again), and four play a
+// scene instead (PHOTOS a camera, CAPRI her face in a chat, JARVIS a graph that grows, the hidden station its
+// Morse on a lamp and a tape); noise and flickering
 // neighbour columns fill the gaps between stations; the pointer and every
 // lock send ripples; while music plays, an equaliser stands along the foot of the stage. At the end of the
 // dial (the arrow past the last station) the panel steps aside and a pair of LED eyes says goodbye across the
@@ -12,6 +14,8 @@
 // putImageData of a few thousand pixels whatever is lit, and none at all when nothing changed.
 // About 30 fps; stops while the wall is off screen or the tab is hidden (QR-04).
 // Reduced motion: one still frame per station, no ripples (QR-03).
+import { MORSE, morseAt, stillUnits, timeline, type Timeline } from '../lib/morse';
+import { rollAt } from '../lib/roll';
 import { rgbOf } from '../lib/sound';
 import { ui } from '../lib/ui';
 import { dotText, type DotText } from './ledfont';
@@ -863,8 +867,22 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     return b.v;
   }
 
-  function drawBillboard(v: Float32Array, w: number, now: number, full: boolean) {
+  function drawBillboard(v: Float32Array, w: number, now: number, full: boolean, roll: boolean) {
     if (revealAt < 0) revealAt = now;
+    // A rolling picture (ELANCER, JAWLA) slides down into place, holds, slides on down and comes round again
+    // (src/lib/roll.ts); its leading edge comes in as the reveal's amber line. Reduced motion: it stands still.
+    if (roll && !full) {
+      const r = rollAt((now - revealAt) / 1000, STG);
+      if (!r) return;
+      for (let y = Math.max(0, r.off); y < Math.min(STG, STG + r.off); y++)
+        for (let x = 0; x < W; x++) {
+          const b = v[(y - r.off) * W + x];
+          if (b > 0.12) put(red, x, y, b * w);
+        }
+      const edge = r.off + STG - 1;
+      if (r.entering && edge >= 0 && edge < STG) for (let x = 0; x < W; x++) put(amber, x, edge, w * 0.9);
+      return;
+    }
     const rows = full ? STG : Math.min(STG, ((now - revealAt) / 1000) * 34);
     for (let y = 0; y < rows; y++)
       for (let x = 0; x < W; x++) {
@@ -1083,6 +1101,64 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     }
   }
 
+  // ---- the hidden station (Ahmed, 2026-12-07): its line in Morse. A small lamp at the far end of the wall blinks it,
+  // and a tape runs out of the lamp to the left like a ticker, recording every mark, each letter in LED dots under
+  // its marks once it has come through, so the line reads left to right (never mirrored: the letters are Latin).
+  // Timed from the lock (src/lib/morse.ts), like the panel and the speaker. The lamp stays small (at most 11 × 11
+  // LEDs) so its blinking never flashes a large part of the screen. ----
+  let tape: { key: string; tl: Timeline; glyphs: (DotText | null)[] } | null = null;
+  function morseTape(units: number, w: number) {
+    const text = s.near.morse ?? '';
+    const room = STG - SPEC - 1 - TOP;
+    const k = room >= 20 ? 2 : 1; // the letters' size; a unit of time is 3 LEDs of tape at 2×, 2 at 1×
+    const key = `${text}|${k}`;
+    if (tape?.key !== key) tape = { key, tl: timeline(text), glyphs: [...text].map((ch) => (ch === ' ' ? null : dotText(ch, k))) };
+    const { tl, glyphs } = tape;
+    const cpu = k + 1;
+    const bar = k + 1; // the tape's rows
+    const block = bar + (k + 1) + 7 * k; // tape, gap, letters
+    const y0 = TOP + Math.max(0, Math.floor((room - block) / 2));
+    const glyphY = y0 + bar + k + 1;
+    const R = Math.min(5, Math.floor((block - 1) / 2));
+    const cx = W - 3 - R;
+    const cy = y0 + Math.floor(block / 2);
+    const x1 = cx - R - 4; // where the tape comes out of the lamp: now
+    const at = (u: number) => x1 - (units - u) * cpu; // the tape's column for a moment of the line
+    // Before the lock (the dial coming near): the lamp's rim and the empty tape only.
+    const now = units >= 0 ? morseAt(tl, units) : null;
+
+    // The lamp: lit while the key is down, else its rim, faint.
+    for (let y = -R; y <= R; y++)
+      for (let x = -R; x <= R; x++) {
+        const d = Math.hypot(x, y);
+        if (d > R + 0.3) continue;
+        put(red, cx + x, cy + y, now?.key ? w : d > R - 0.8 ? w * 0.28 : 0);
+      }
+    // The tape's edge, faint, so it shows before the first mark.
+    for (let x = 0; x <= x1; x++) put(red, x, y0 + bar, w * 0.12);
+
+    // Every pass so far, newest first, until the tape has run off the wall.
+    for (let p = now ? now.pass : -1; p >= 0; p--) {
+      const base = p * tl.length;
+      if (at(base + tl.message) < 0) break;
+      for (const m of tl.marks) {
+        const a = base + m.at;
+        if (a >= units) break;
+        const e = Math.min(a + m.len, units);
+        for (let x = Math.max(0, Math.round(at(a))); x < Math.min(x1 + 1, Math.round(at(e))); x++)
+          for (let y = 0; y < bar; y++) put(red, x, y0 + y, w);
+      }
+      tl.spans.forEach((sp, i) => {
+        const g = glyphs[i];
+        if (!sp || !g || base + sp.end > units) return;
+        const left = Math.round(at(base + (sp.at + sp.end) / 2) - g.w / 2);
+        if (left + g.w < 0) return;
+        for (let y = 0; y < g.h; y++)
+          for (let x = 0; x < g.w; x++) if (g.m[y * g.w + x] && left + x <= x1) put(red, left + x, glyphY + y, w * 0.9);
+      });
+    }
+  }
+
   // ---- power-up (main.ts): only a band of the stage shows, opening from one bright line across its middle;
   // its edges are lit full, and leave a fading trace as they move out ----
   function opening(k: number) {
@@ -1123,10 +1199,11 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (s.end) {
       // The goodbye stands in for the band animation; once over, it plays again after a pause.
       if (byeAt >= 0 && !goodbye((now - byeAt) / 1000, still)) byeAt = now + BYE_PAUSE_MS;
-    } else if (s.locked && bb) drawBillboard(bb, weight, now, still);
+    } else if (s.locked && bb) drawBillboard(bb, weight, now, still, !!st.roll);
     else if (st.scene === 'camera') camera(still ? STILL_CAMERA_S : time - sceneAt, weight, now, still);
     else if (st.scene === 'capri') capri(still ? CAPRI_BUILD_S + STILL_T[4] : time - sceneAt, weight, still);
     else if (st.scene === 'jarvis') graph(time - sceneAt, weight, now, still);
+    else if (st.scene === 'morse') morseTape(!s.locked ? -1 : still ? stillUnits(timeline(st.morse ?? '')) : (now - s.lockAt) / MORSE.unitMs, weight);
     else bands[st.row](time, weight);
     noise(s.locked || s.end ? 0 : 1 - weight);
     if (still) return;
@@ -1244,7 +1321,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     const d = Math.pow(DECAY, step / FRAME_MS);
     const rows = (STG - SPEC) * W;
     const chatting = (s.near.row === 4 || s.near.scene === 'capri') && !s.end;
-    const crisp = ((s.near.row === 0 || chatting) && !s.near.billboard) || s.near.scene || byeAt >= 0 || s.waiting || now - s.helloAt < HELLO_MS ? rows : 0;
+    const crisp = ((s.near.row === 0 || chatting) && !s.near.billboard) || s.near.scene || s.near.roll || byeAt >= 0 || s.waiting || now - s.helloAt < HELLO_MS ? rows : 0;
     const crispAmber = chatting ? rows : 0;
     for (let i = 0; i < N; i++) {
       const r = i < crisp ? 0 : red[i] * d;
