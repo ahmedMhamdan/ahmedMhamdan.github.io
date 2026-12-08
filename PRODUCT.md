@@ -33,7 +33,7 @@ The site itself is the proof of skill: a working radio you tune by hand, an LED 
 
 ## Capabilities and Constraints
 
-- English at launch; architecture ready for a full Arabic (RTL) version later.
+- English, and Arabic (RTL) under `/ar/` since 2026-12-07, in casual Palestinian Arabic; the long reads stay English.
 - Static only: no backend, no database, no accounts, no tracking.
 - Audio plays only where the browser allows it: the power button on the first page of a visit, then tried at open, otherwise the first click or tap starts the music.
 - Coursework answers are never published before deadlines; lab write-ups only from labs on Ahmed's own machines.

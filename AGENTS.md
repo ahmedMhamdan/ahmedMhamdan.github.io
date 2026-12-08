@@ -38,14 +38,18 @@ src/
   content.config.ts        station collection schema (band, key, freq, title, ...) with build-time guards
   content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/); `hidden: true` keeps one off the dial (security/morse at 99.9)
   content/reads/<path>.md  long reads outside the dial, each its own page opened in a new tab; id = URL (/work/elancer/security/, /manual/)
+  content/ar/stations/<band>/<slug>.md   the Arabic words of a station (stationsAr), merged over the English file, which keeps pictures, links and layout; served under /ar/
   lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, the dial's six lines with WORK on two, the end of the dial, tuning numbers), the wall's scenes, and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
   lib/scale.ts             dial scale geometry shared by Radio.astro (build) and scripts/dial.ts and tuner.ts (run time: the needle, the frequency under a pointer); tests in scale.test.ts
   lib/morse.ts             the hidden station's Morse timeline (marks, letters, what is through at a moment); tests in morse.test.ts
   lib/roll.ts              the timing of a rolling wall picture (ELANCER, JAWLA: in, hold, out, dark); tests in roll.test.ts
+  lib/i18n.ts              the two languages: langOf(url), dir, localPath (/ar/...), englishPath, locales
+  lib/bits.ts              dots packed as bits (MSB first, row by row) for the page data; tests in bits.test.ts
+  lib/lcd.ts               the Arabic LCD row (54 × 14 dots): the name against the right edge, its searching flicker, the volume; tests in lcd.test.ts
   lib/sound.ts             pure sound and player math (per-frame sound targets, marquee, time, the volume ring and LCD readout, fades); tests in sound.test.ts
-  lib/ui.ts                interface strings in one place (Arabic-ready)
+  lib/ui.ts                interface strings in one place: the English and the Arabic tables (UI, strings(lang))
   data/tracks.ts           the playlist in playing order (title, artist, file, colours); songs Ahmed approved only (docs/CONTENT.md, Music); a git-ignored tracks.local.ts may list local files for development
   scripts/main.ts          client entry: state, one rAF loop that sleeps when idle and while the tab is hidden, and the power-on (the radio opens switched off and tunes in to the page's station; the first page of a visit waits for its power button, then the full power-up with a segment test)
   scripts/state.ts         the one shared state object (tuner writes, everything else reads)
@@ -61,7 +65,10 @@ src/
   scripts/rotary.ts        turning a knob by hand (pointer capture, angle deltas): the tuning knob and the speaker
   scripts/photos.ts        photos open large: a modal dialog, the zoom out of and back into the frame, ← → and swipes
   scripts/note.ts          the note in the browser's console ("the back of the radio")
+  scripts/lang.ts          the page's language (from <html lang>) and its string table, for every client script
+  scripts/carry.ts         the language keys' switch keeps the moment: a note in sessionStorage so the other page opens on, tuned, with the song playing on
   og/card.ts               each station's link-preview card (1200×630 PNG), drawn at build time with sharp; og/woff.ts turns the self-hosted WOFF into TTF for it
+  build/arabic.ts          build time: Arabic words in LED dots (Noto Kufi through sharp's Pango, nuqtas set apart); tests in arabic.test.ts
   layouts/Base.astro       html shell, fonts, meta
   layouts/RadioLayout.astro      every station page: radio left, program right; complete without JS
   layouts/ReadLayout.astro       a long read, laid out like a page of the radio's manual; no script
@@ -71,6 +78,7 @@ src/
   components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact, signal (the hidden station) (+ PanelHead, Lede, Pic, Actions)
   pages/index.astro        home (ME · ABOUT), with the schema.org WebSite and Person data
   pages/[...slug].astro    every other station, and the long reads
+  pages/ar/                the Arabic pages: index.astro (/ar/) and [...slug].astro
   pages/404.astro          "NO SIGNAL" (not indexed)
   pages/og/[name].png.ts   the cards, at /og/<id>.png (og:image)
   pages/sitemap.xml.ts, pages/robots.txt.ts   the sitemap (every printed station and the long reads) and robots.txt
@@ -92,7 +100,7 @@ Client modules load from one `<script>` in `RadioLayout.astro` (entry `src/scrip
 - Describe him as a **cybersecurity graduate**, never a student.
 - Gaza appears only in the ME band (About/Story), never as a headline or tagline.
 - Never invent testimonials, clients, metrics, awards, employers, dates or project claims. Unknown content stays a visible placeholder with `placeholder: true`.
-- English at launch. Keep text out of images and canvases so an Arabic (RTL) version can follow: use logical CSS properties (`margin-inline`, `inset-inline-start`) in new CSS.
+- English first, with an Arabic (RTL) page for every station under `/ar/` (2026-12-07). Arabic copy is casual Palestinian Arabic, Ahmed's own voice, not formal Arabic. Keep text out of images and canvases (the wall's and the LCD's Arabic dots are made at build time from strings): use logical CSS properties (`margin-inline`, `inset-inline-start`) in new CSS.
 
 ### Privacy and safety (public repository)
 - Never commit audio files, unreleased photos, private notes, credentials or `.env` files. `public/audio/` and `*.mp3` are git-ignored on purpose; the exceptions are allowed by name in `.gitignore`: the excerpt Ahmed approved, `public/audio/lock-in.mp3`, and the nine full songs he chose on 2026-11-27 and 2026-12-01 for the playlist (He's My Man left it on 2026-12-02), accepting the takedown risk (list in `docs/CONTENT.md`, "Music"). Any other music ships only after Ahmed confirms it. Push each song in its own commit (his upload is slow).

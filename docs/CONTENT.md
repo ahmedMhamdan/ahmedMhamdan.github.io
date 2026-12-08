@@ -40,6 +40,17 @@ Pages outside the dial (`src/content/reads/`), each opened in a new tab so the r
 | `/work/elancer/security/` | `work/elancer/security.md` | "Elancer, from the attacker's side": six attacks and what stops each one, every claim linked to Elancer's public code at `93d6f41` (69 feature test files: a 70th on Ahmed's machine is git-ignored, so it is not counted). Opened by ELANCER's "Case study" button | Ready (Ahmed, 2026-12-07) |
 | `/manual/` | `manual.md` | "How this radio works": tuning, the tuning model and its numbers, the LED wall, the sound, the frame loop, accessibility, privacy. Linked from the footer ("How it works") and the console note. It does not mention the hidden station | Ready (Ahmed, 2026-12-07) |
 
+## Arabic
+
+Every station has an Arabic page under `/ar/` (2026-12-07). Its words live in `src/content/ar/stations/<band>/<slug>.md`, beside the English file that keeps the pictures, links and layout; the interface's words are the `ar` table in `src/lib/ui.ts`, and the bands' Arabic names are in `src/lib/dial.ts`. The voice is casual Palestinian Arabic, as Ahmed talks (2026-12-07). The long reads stay English.
+
+| What | Status |
+| --- | --- |
+| The 12 station overlays (ABOUT, PHOTOS, STORY, ELANCER, STACK, JAWLA, CAPRI, JARVIS, RESEARCH, MORSE, COVERS, CONTACT) | Drafts by Claude in casual Palestinian Arabic, awaiting Ahmed's approval |
+| The interface (hints, power, player, photos, end of the dial, console note) | Drafts, awaiting Ahmed's approval |
+| The dot words (station names on the LCD, the wall's greeting, goodbye and power sign) | Drafts; each must fit 54 dots at 14 tall (the build checks) and carry no diacritics |
+| Poem titles on COVERS, Capri's reply, the graduation project's title | Stay English, as written |
+
 ## Music
 
 - **Built 2026-11-27:** the "What I listen to" playlist. Since 2026-11-28 "you got a lot to finish. let's lock in." plays first, in the radio's red, then the songs in this order (`docs/DECISIONS.md`, 2026-11-27 and 2026-11-28). The site takes each song's colour when it is chosen; a pause keeps it. The first page of a visit opens with the radio off and a TURN ON button (2026-12-02): its press turns the radio on and starts the music. Later pages try to start it as they open; where the browser refuses, the visitor's first click or tap starts it. It fades in from silence over 4 s at the visitor's volume (40% at first). The marquee shows each title in the LCD's dot matrix, apostrophes and brackets included. Ahmed chose to publish the **full songs** and accepts the takedown risk below. Each song is committed and pushed on its own (a slow upload line), allowed by name in `.gitignore`: all seven pushed by 2026-11-28 (`1c9176a` to `0732cf4`) and live since that day; three more he chose on 2026-12-01 follow (8–10), on the same terms. On 2026-12-02 he moved Sky FM to the end of the list and took He's My Man out (removed from `tracks.ts`, the repository and `.gitignore`; the file is kept outside git in `private/removed/`). The table keeps the numbers the songs were added under; the playing order is `src/data/tracks.ts`: lock in, 2–6, 8–10, then 1.
