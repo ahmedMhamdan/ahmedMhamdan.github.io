@@ -39,8 +39,10 @@ src/
   content/stations/<band>/<slug>.md   one file per station; id = URL (/work/elancer/), me/about is "/", a frontmatter slug overrides it (/poetry/, /contact/); `hidden: true` keeps one off the dial (security/morse at 99.9)
   content/reads/<path>.md  long reads outside the dial, each its own page opened in a new tab; id = URL (/work/elancer/security/, /manual/)
   content/ar/stations/<band>/<slug>.md   the Arabic words of a station (stationsAr), merged over the English file, which keeps pictures, links and layout; served under /ar/
+  content/ar/reads/<path>.md   the Arabic words of a long read (readsAr), merged the same way; /ar/manual/, /ar/work/elancer/security/
   lib/dial.ts              dial constants (88–108 MHz, 4 MHz per band, the dial's six lines with WORK on two, the end of the dial, tuning numbers), the wall's scenes, and spacing guard
   lib/stations.ts          getStations() in dial order (with guards), stationPath(), HOME_ID, neighbours, spokenName, stationInfo() (with the billboard image)
+  lib/reads.ts             getReads(lang): the long reads, the Arabic merged over the English (with guards); readPath()
   lib/tuning.ts            pure tuning math (nearest, strength, lock, AFC, seek, readouts, antenna); tests in tuning.test.ts
   lib/scale.ts             dial scale geometry shared by Radio.astro (build) and scripts/dial.ts and tuner.ts (run time: the needle, the frequency under a pointer); tests in scale.test.ts
   lib/morse.ts             the hidden station's Morse timeline (marks, letters, what is through at a moment); tests in morse.test.ts
@@ -78,7 +80,7 @@ src/
   components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact, signal (the hidden station) (+ PanelHead, Lede, Pic, Actions)
   pages/index.astro        home (ME · ABOUT), with the schema.org WebSite and Person data
   pages/[...slug].astro    every other station, and the long reads
-  pages/ar/                the Arabic pages: index.astro (/ar/) and [...slug].astro
+  pages/ar/                the Arabic pages: index.astro (/ar/) and [...slug].astro (the stations and the long reads)
   pages/404.astro          "NO SIGNAL" (not indexed)
   pages/og/[name].png.ts   the cards, at /og/<id>.png (og:image)
   pages/sitemap.xml.ts, pages/robots.txt.ts   the sitemap (every printed station and the long reads) and robots.txt
