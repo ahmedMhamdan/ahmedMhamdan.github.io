@@ -4,7 +4,7 @@
 // and it shrinks back into its frame. Reduced motion: it opens and closes at once. The dialog is modal,
 // so the radio's keys rest while it is open. Built on the first press; without this script the photos
 // stay as they are in the panel.
-import { ui } from '../lib/ui';
+import { ui } from './lang';
 import type { RadioState } from './state';
 
 const OPEN_MS = 420;

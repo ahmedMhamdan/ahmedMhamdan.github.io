@@ -1,0 +1,23 @@
+---
+// Every other station in Arabic, at its English address after /ar/: /ar/work/elancer/, /ar/poetry/ (Ahmed,
+// 2026-12-07). The long reads stay in English, at their own addresses.
+import '@fontsource-variable/cairo/wght.css';
+import RadioLayout from '../../layouts/RadioLayout.astro';
+import { getStations, HOME_ID, pageTitle, plainLede } from '../../lib/stations';
+import { strings } from '../../lib/ui';
+
+export async function getStaticPaths() {
+  const stations = await getStations('ar');
+  return stations.filter((s) => s.id !== HOME_ID).map((station) => ({ params: { slug: station.id }, props: { station, stations } }));
+}
+
+const { station, stations } = Astro.props;
+const ui = strings('ar');
+---
+
+<RadioLayout
+  title={pageTitle(station, 'ar')}
+  description={station.data.lede ? plainLede(station.data.lede) : `${station.data.kicker ?? station.data.title} · ${ui.siteName}، ${ui.siteTagline}.`}
+  station={station}
+  stations={stations}
+/>

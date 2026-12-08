@@ -6,8 +6,9 @@
 // The music player sits in the footer only when src/data/tracks.ts lists a track. With music, the panel also
 // holds the power button the first page of a visit opens with (src/scripts/main.ts); hidden until then.
 import { tracks } from '../data/tracks';
-import { bandLabel, freqText, type Station } from '../lib/stations';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { bandLabel, freqText, stationLabel, stationPath, type Station } from '../lib/stations';
+import { strings } from '../lib/ui';
 import Panel from './Panel.astro';
 import Player from './Player.astro';
 import '../styles/panel.css';
@@ -19,6 +20,11 @@ interface Props {
 
 const { station, stations } = Astro.props;
 const { data } = station;
+const lang = langOf(Astro.url);
+const ui = strings(lang);
+const other = ui.otherLang.lang === 'ar' ? 'ar' : 'en';
+// The manual is in English: on an Arabic page its link says so (hreflang, and in words for screen readers).
+const manualLang = lang === 'ar' ? 'en' : undefined;
 const others = stations.filter((s) => s.id !== station.id);
 ---
 
@@ -27,7 +33,7 @@ const others = stations.filter((s) => s.id !== station.id);
   <div class="over">
     <div class="stagehead" aria-hidden="true">
       <span>{ui.signal}</span>
-      <span data-stagehead><b>{bandLabel(data.band)} · {data.key}</b> · {freqText(data.freq)} {ui.mhz}</span>
+      <span data-stagehead><b>{bandLabel(data.band, lang)} · {stationLabel(station)}</b> · {freqText(data.freq)} {ui.mhz}</span>
     </div>
     <div class="panel">
       <section class="view" id="content" tabindex="0" aria-labelledby="station-title">
@@ -52,13 +58,24 @@ const others = stations.filter((s) => s.id !== station.id);
       <canvas class="static" width="200" height="120" aria-hidden="true"></canvas>
     </div>
     <footer class="foot">
-      {/* The hint's words change once the script runs (panel.ts); the manual's link after them stays (Ahmed, 2026-12-07). */}
+      {/* The hint's words change once the script runs (panel.ts); the manual's link after them stays (Ahmed, 2026-12-07).
+          The language is a pair of keys on the radio (Radio.astro); a phone on its side hides them, so there the
+          same station in the other language ends this line. */}
       <p class="hint">
         <span data-hint><b>{ui.hintStatic.strong}</b>{ui.hintStatic.rest}</span><span class="sep" aria-hidden="true"> · </span><a
           class="how"
           href={ui.manualPath}
+          hreflang={manualLang}
           target="_blank"
-          rel="noopener">{ui.howItWorks}<span class="sr-only"> ({ui.newTab})</span></a
+          rel="noopener">{ui.howItWorks}<span class="sr-only"> ({ui.readNote})</span></a
+        ><span class="langalt"
+          ><span class="sep" aria-hidden="true"> · </span><a
+            class="lang"
+            href={stationPath(station.id, other)}
+            hreflang={other}
+            lang={other}
+            data-lang-switch>{ui.otherLang.label}</a
+          ></span
         >
       </p>
       {tracks.length > 0 && <Player tracks={tracks} />}
@@ -312,8 +329,9 @@ const others = stations.filter((s) => s.id !== station.id);
     font-weight: 700;
   }
   /* The manual, in a new tab so the radio keeps playing: as quiet as the hint, underlined, with the arrow of
-     every link out (panel.css). */
-  .how {
+     every link out (panel.css). The other language's page is the same, without the arrow (it opens here). */
+  .how,
+  .lang {
     color: var(--label);
     font-weight: 600;
     text-decoration: underline;
@@ -321,7 +339,8 @@ const others = stations.filter((s) => s.id !== station.id);
     text-underline-offset: 3px;
     white-space: nowrap;
   }
-  .how:hover {
+  .how:hover,
+  .lang:hover {
     color: var(--text);
     text-decoration-color: currentColor;
   }
@@ -337,6 +356,15 @@ const others = stations.filter((s) => s.id !== station.id);
       center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6H7.6V3.4L1.5 9.5.5 8.5 6.6 2.4H3z'/%3E%3C/svg%3E")
       center / contain no-repeat;
+  }
+  /* The other language is a key on the radio; only a phone on its side, which hides the keys, shows it here. */
+  .langalt {
+    display: none;
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+    .langalt {
+      display: inline;
+    }
   }
 
   /* Tablet (700–959px): the desktop program in a narrower column. The panel has no backdrop blur (as on

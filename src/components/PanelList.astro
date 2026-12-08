@@ -4,11 +4,15 @@
 // logo, for example) the picture stands beside the words, as in case.
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { strings } from '../lib/ui';
 import Actions from './Actions.astro';
 import PanelHead from './PanelHead.astro';
 import Pic from './Pic.astro';
 import Lede from './Lede.astro';
+
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 
 interface Props {
   station: Station;

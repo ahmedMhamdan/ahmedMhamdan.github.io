@@ -3,8 +3,9 @@
 // Complete without JavaScript; the tuner script (src/scripts/main.ts) enhances this markup.
 import Program from '../components/Program.astro';
 import Radio from '../components/Radio.astro';
-import { cardPath, freqText, spokenName, stationInfo, type Station } from '../lib/stations';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { cardPath, freqText, pageDots, spokenName, stationInfo, stationPath, type Station } from '../lib/stations';
+import { strings } from '../lib/ui';
 import Base from './Base.astro';
 
 interface Props {
@@ -17,17 +18,28 @@ interface Props {
 }
 
 const { title, description, station, stations, jsonLd } = Astro.props;
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 const card = {
-  path: cardPath(station.id),
-  alt: ui.cardAlt.replace('{freq}', freqText(station.data.freq)).replace('{station}', spokenName(station)),
+  path: cardPath(station.id, lang),
+  alt: ui.cardAlt.replace('{freq}', freqText(station.data.freq)).replace('{station}', spokenName(station, lang)),
 };
 
-// The station list for the tuner, in dial order. "<" is escaped so the JSON can never close the tag.
-const infos = await Promise.all(stations.map(stationInfo));
-const data = JSON.stringify({ current: station.id, stations: infos }).replace(/</g, '\\u003c');
+// The station list for the tuner, in dial order, and on an Arabic page the words the LCD and the wall spell in dots.
+// "<" is escaped so the JSON can never close the tag.
+const infos = await Promise.all(stations.map((s) => stationInfo(s, lang)));
+const dots = await pageDots(stations, lang);
+const data = JSON.stringify({ current: station.id, stations: infos, dots }).replace(/</g, '\\u003c');
 ---
 
-<Base title={title} description={description} card={card} jsonLd={jsonLd} noindex={station.data.hidden}>
+<Base
+  title={title}
+  description={description}
+  card={card}
+  jsonLd={jsonLd}
+  noindex={station.data.hidden}
+  alternates={{ en: stationPath(station.id, 'en'), ar: stationPath(station.id, 'ar') }}
+>
   <a class="skip" href="#content">{ui.skipToContent}</a>
   <div class="page">
     <Radio station={station} stations={stations} />

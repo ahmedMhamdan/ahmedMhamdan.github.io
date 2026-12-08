@@ -14,8 +14,8 @@ interface Props {
 const { station } = Astro.props;
 const { data } = station;
 const line = data.morse ?? '';
-// The line as words for screen readers: "You found me." (the cells spell it in capitals).
-const spoken = `${line.charAt(0)}${line.slice(1).toLowerCase()}.`;
+// The line as words for screen readers: "You found me." (the cells spell it in capitals), or its Arabic.
+const spoken = data.morseWords ?? `${line.charAt(0)}${line.slice(1).toLowerCase()}.`;
 // Words keep their letters together; each character keeps its index in the line (the script counts by it).
 let at = 0;
 const words = line.split(' ').map((w) => {

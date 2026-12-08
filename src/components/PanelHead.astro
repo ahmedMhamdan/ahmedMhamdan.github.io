@@ -1,6 +1,7 @@
 ---
 // Kicker and heading shared by every panel layout. The heading is the page's only h1.
-import { bandLabel, type Station } from '../lib/stations';
+import { langOf } from '../lib/i18n';
+import { bandLabel, stationLabel, type Station } from '../lib/stations';
 
 interface Props {
   station: Station;
@@ -10,7 +11,7 @@ interface Props {
 
 const { station, heading } = Astro.props;
 const { data } = station;
-const kicker = data.kicker ?? `${bandLabel(data.band)} · ${data.key}`;
+const kicker = data.kicker ?? `${bandLabel(data.band, langOf(Astro.url))} · ${stationLabel(station)}`;
 ---
 
 <p class="k">{kicker}</p>

@@ -4,8 +4,12 @@
 // opens a new tab, so the radio and the music keep playing; email opens the visitor's mail app.
 import { render } from 'astro:content';
 import type { Station } from '../lib/stations';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { strings } from '../lib/ui';
 import PanelHead from './PanelHead.astro';
+
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 
 interface Props {
   station: Station;

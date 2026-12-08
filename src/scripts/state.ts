@@ -1,6 +1,6 @@
 // The one state object. The tuner writes the signal once per frame; the player and the audio write
 // `audio`; every other module only reads it.
-import { lineOf, type StationInfo } from '../lib/dial';
+import { lineOf, type PageDots, type StationInfo } from '../lib/dial';
 import { RADIO_COLOR, SOUND } from '../lib/sound';
 
 /** The hello after the power button (wall.ts draws it; main.ts keeps the panel out of the way meanwhile), ms.
@@ -29,6 +29,8 @@ export interface AudioState {
 export interface RadioState {
   /** All stations in dial order. */
   stations: StationInfo[];
+  /** An Arabic page: the words the LCD and the LED wall spell in dots (src/build/arabic.ts). */
+  dots?: PageDots;
   /** Frequency on the dial (MHz) and where it is heading. */
   f: number;
   target: number;

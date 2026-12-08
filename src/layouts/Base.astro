@@ -8,7 +8,8 @@ import '@fontsource/barlow-semi-condensed/700.css';
 import '@fontsource/barlow-semi-condensed/800.css';
 import '../styles/global.css';
 import { CARD } from '../og/card';
-import { ui } from '../lib/ui';
+import { LOCALE, dirOf, langOf, type Lang } from '../lib/i18n';
+import { strings } from '../lib/ui';
 
 interface Props {
   title: string;
@@ -19,9 +20,13 @@ interface Props {
   jsonLd?: object;
   /** Keep the page out of search results (the 404 page). */
   noindex?: boolean;
+  /** The page in each language, for search engines and link previews (a station's pages). */
+  alternates?: Record<Lang, string>;
 }
 
-const { title, description, card, jsonLd, noindex } = Astro.props;
+const { title, description, card, jsonLd, noindex, alternates } = Astro.props;
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const cardUrl = card && new URL(card.path, Astro.site);
 // "<" escaped so the JSON can never close its tag.
@@ -43,14 +48,28 @@ const csp = [
 ---
 
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang={lang} dir={dirOf(lang)}>
   <head>
     <meta charset="utf-8" />
     {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={csp} />}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* The page opts in to the cross-fade between its two languages (global.css has the rest). Inline, not in the
+        stylesheet: Chromium reads the opt-in as the body begins, and a stylesheet still loading then (no cache)
+        drops the transition. Not with reduced motion. */}
+    <style is:inline>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}</style>
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {
+      alternates &&
+        !noindex && (
+          <>
+            <link rel="alternate" hreflang="en" href={new URL(alternates.en, Astro.site)} />
+            <link rel="alternate" hreflang="ar" href={new URL(alternates.ar, Astro.site)} />
+            <link rel="alternate" hreflang="x-default" href={new URL(alternates.en, Astro.site)} />
+          </>
+        )
+    }
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/DSEG7Classic-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/RadioDot.woff2" as="font" type="font/woff2" crossorigin />
@@ -60,7 +79,8 @@ const csp = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={ui.siteName} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={LOCALE[lang]} />
+    {alternates && <meta property="og:locale:alternate" content={LOCALE[lang === 'ar' ? 'en' : 'ar']} />}
     {
       card && (
         <>

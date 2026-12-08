@@ -16,8 +16,11 @@
 // powers on and tunes in. A press anywhere else does the same (on the radio itself it skips the power-up and goes straight
 // to the station); a key turns the radio on without the music, which then waits for a click or tap as on
 // any other page. With reduced motion the radio comes on at once.
-import { LO, type StationInfo } from '../lib/dial';
+// A language switch (the radio's EN and ع keys; carry.ts) opens the other page already on and tuned, as if the
+// same radio had only changed its language.
+import { LO, type PageDots, type StationInfo } from '../lib/dial';
 import { createAudio } from './audio';
+import { carried, onSwitch } from './carry';
 import { createDial } from './dial';
 import { createDock } from './dock';
 import { createPanel } from './panel';
@@ -51,6 +54,8 @@ function firstOfVisit() {
 interface RadioData {
   current: string;
   stations: StationInfo[];
+  /** An Arabic page's words in dots for the LCD and the wall. */
+  dots?: PageDots;
 }
 
 function start() {
@@ -59,11 +64,12 @@ function start() {
   const program = need(document, '.program');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const s = createState(data.stations, data.current, motion.matches);
+  s.dots = data.dots;
   backPanel(s.current, s.stations);
   const root = document.documentElement;
   const scripting = matchMedia('(scripting: enabled)').matches;
   const first = scripting && firstOfVisit();
-  const boot = !s.reduceMotion && scripting;
+  const boot = !s.reduceMotion && scripting && !carried;
   const full = boot && first;
   // Sound and the player exist only when the page has a player (a track in src/data/tracks.ts).
   const player = program.querySelector<HTMLElement>('[data-player]');
@@ -109,6 +115,7 @@ function start() {
 
   // Photos open large on a press (no frames of their own: the browser animates them).
   createPhotos(program, s);
+  onSwitch();
 
   function frame(now: number) {
     // The first frame is called directly, after the modules may have asked for one while they were made:

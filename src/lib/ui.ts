@@ -1,7 +1,11 @@
-// Interface strings in one place, so an Arabic (RTL) version can translate them later (QR-08).
-// Station content lives in src/content/stations/; this file holds only the radio's own labels.
+// Interface strings in one place, in English and Arabic (QR-08; the Arabic version, 2026-12-07). Station content
+// lives in src/content/stations/ (English) and src/content/ar/stations/ (Arabic); this file holds only the radio's
+// own labels. Pages and components pick their language's table with strings(lang); the client scripts read the
+// page's language from <html lang> (src/scripts/lang.ts). The LCD's lamps and units (FM, MHz, TUNED, AFC) and the
+// player's DIAL FX stay in English in both, as on a real radio (Ahmed, 2026-12-07).
+import type { Lang } from './i18n';
 
-export const ui = {
+const en = {
   siteName: 'Ahmed Hamdan',
   siteRole: 'Cybersecurity · Full-stack',
   siteTagline: 'Cybersecurity graduate and full-stack developer',
@@ -13,9 +17,13 @@ export const ui = {
     'A radio display tuned to {freq} MHz, {station}, above the name Ahmed Hamdan and the words cybersecurity graduate and full-stack developer.',
   // A long read's card without a station (src/og/card.ts).
   readCardAlt: 'A radio display reading {key}, above the name Ahmed Hamdan and the words cybersecurity graduate and full-stack developer.',
-  // The manual (src/content/reads/manual.md): linked from the footer and the console note.
+  // The manual (src/content/reads/manual.md, in English): linked from the footer and the console note.
   manualPath: '/manual/',
   howItWorks: 'How it works',
+  // What a screen reader hears after the manual's link and the other long reads' (they open in a new tab).
+  readNote: 'opens in a new tab',
+  // The same page in the other language, at the end of the footer's hint (Program.astro).
+  otherLang: { lang: 'ar', label: 'العربية' },
   // Long reads outside the dial (src/layouts/ReadLayout.astro).
   readBack: 'Back to the dial',
   readContact: 'Contact',
@@ -107,3 +115,96 @@ export const ui = {
   nextPhoto: 'Next photo',
   photoOf: 'of',
 } as const;
+
+/** The English table's shape with plain strings, which every language fills. */
+type Table<T> = T extends string ? string : T extends readonly (infer U)[] ? readonly Table<U>[] : { readonly [K in keyof T]: Table<T[K]> };
+export type Strings = Table<typeof en>;
+
+// Arabic: drafts until Ahmed approves them (2026-12-07). No diacritics in the words the LED wall and the LCD spell in
+// dots (goodbyeWall, endKey, powerWall, siteName): a tanween or a shadda is a stray dot at that size. Western digits.
+const ar: Strings = {
+  siteName: 'أحمد حمدان',
+  siteRole: 'أمن سيبراني · تطوير متكامل',
+  siteTagline: 'خريج أمن سيبراني ومطوّر فول ستاك',
+  siteDescription:
+    'أحمد حمدان، خريج أمن سيبراني ومطوّر فول ستاك. ببني تطبيقات ويب بـ Laravel و React، والأمان بفكّر فيه من أول سطر.',
+  cardAlt: 'شاشة راديو مضبوطة على {freq} MHz، {station}، فوق اسم أحمد حمدان وعبارة خريج أمن سيبراني ومطوّر فول ستاك.',
+  readCardAlt: 'شاشة راديو تعرض {key}، فوق اسم أحمد حمدان وعبارة خريج أمن سيبراني ومطوّر فول ستاك.',
+  manualPath: '/manual/',
+  howItWorks: 'كيف بيشتغل',
+  readNote: 'بالإنجليزي، وبيفتح بتاب جديد',
+  otherLang: { lang: 'en', label: 'English' },
+  readBack: 'ارجع للقرص',
+  readContact: 'احكي معي',
+  readDraft: 'مسودة',
+  skipToContent: 'روح للمحتوى',
+  backPanel: [
+    'لقيت ظهر الراديو.',
+    '',
+    'كل إشي هون مبني بإيدي: Astro و TypeScript و Canvas 2D و Web Audio، من غير ولا framework.',
+    'الكود: https://github.com/ahmedMhamdan/ahmedMhamdan.github.io',
+  ],
+  backPanelManual: 'كيف بيشتغل (بالإنجليزي): {url}',
+  backPanelHire: 'بدك مطوّر؟ حط الراديو على {freq}: {url}',
+  radio: 'الراديو',
+  stations: 'المحطات',
+  band: 'القسم',
+  tunedTo: 'مضبوط على',
+  tuningDial: 'قرص الموجة',
+  searching: 'بدوّر',
+  searchingText: 'بيدوّر بين المحطات',
+  previousStation: 'المحطة اللي قبل',
+  nextStation: 'المحطة اللي بعد',
+  backToDial: 'ارجع للقرص',
+  tuning: 'الموجة',
+  volumeLabel: 'الصوت',
+  tuned: 'TUNED',
+  afc: 'AFC',
+  fm: 'FM',
+  mhz: 'MHz',
+  signal: 'الإشارة',
+  hintStatic: { strong: 'اختار محطة', rest: ' من القرص' },
+  hintLive: { strong: 'لفّ القرص', rest: ' · 1–5 بتنقلك بين الأقسام · ← → بين المحطات' },
+  hintTouch: { strong: 'اسحب عالقرص', rest: ' أو اكبس على محطة' },
+  idleKicker: 'بين المحطات',
+  idleHeading: 'لفّ القرص',
+  idleText: 'أو اكبس من 1 لـ 5 عشان تنقل بين الأقسام.',
+  idleTextTouch: 'اتركه جنب محطة وبيثبت عليها لحاله.',
+  placeholder: 'لسا بشتغل عليه',
+  contactHeading: 'ردّ عليّ على نفس الموجة',
+  newTab: 'بيفتح بتاب جديد',
+  goodbye: 'شكرًا إنك سمعت. إن شاء الله بنشوفك مرة تانية.',
+  goodbyeWall: ['شكرا إنك سمعت', 'بنشوفك مرة تانية'],
+  endKicker: 'آخر القرص',
+  endHeading: 'شكرًا إنك سمعت',
+  endText: 'إن شاء الله بنشوفك مرة تانية.',
+  endKey: 'مع السلامة',
+  endOfDial: 'آخر القرص',
+  powerKicker: 'الراديو طافي',
+  powerHeading: 'شغّل الراديو',
+  powerText: 'الموسيقى بتشتغل معه، وبتقدر توقّفها وقت ما بدك.',
+  powerButton: 'شغّل',
+  powerWall: 'تشغيل',
+  listen: 'شو بسمع',
+  track: 'الأغنية',
+  play: 'شغّل',
+  pause: 'وقّف',
+  previousSong: 'الأغنية اللي قبل',
+  nextSong: 'الأغنية اللي بعد',
+  playlist: 'الأغاني',
+  position: 'وين وصلت الأغنية',
+  positionOf: 'من',
+  dialFx: 'DIAL FX',
+  volume: 'الصوت',
+  openPhoto: 'كبّر الصورة',
+  closePhoto: 'سكّر',
+  previousPhoto: 'الصورة اللي قبل',
+  nextPhoto: 'الصورة اللي بعد',
+  photoOf: 'من',
+};
+
+export const UI: Record<Lang, Strings> = { en, ar };
+export const strings = (lang: Lang): Strings => UI[lang];
+
+/** English: for what exists only in English (the long reads). */
+export const ui: Strings = en;

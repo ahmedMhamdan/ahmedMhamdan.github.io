@@ -3,7 +3,11 @@
 // stage head over the wall, and the LCD's text for screen readers. Also the speaker cone, which
 // pulses with the music (FR-10), and the volume in the LCD's key cells while it turns. At the end of the dial
 // the radio reads as tuned, with GOODBYE in the key cells. DOM is touched only on change.
-import { BANDS, END, TUNING, type StationInfo } from '../lib/dial';
+// On an Arabic page the key cells are a row of dots (src/lib/lcd.ts) where the station's name, shaped at build time,
+// comes through as the signal does, as the English letters re-roll.
+import { unpack, type Dots } from '../lib/bits';
+import { END, LCD, TUNING, type StationInfo } from '../lib/dial';
+import { nameRow, putDots, blankRow, rowPath, volumeRow } from '../lib/lcd';
 import {
   FRAME_MS,
   antennaAngle,
@@ -19,7 +23,8 @@ import {
   type Spring,
 } from '../lib/tuning';
 import { volumeReadout } from '../lib/sound';
-import { ui } from '../lib/ui';
+import { dotText } from './ledfont';
+import { ui } from './lang';
 import { need, type RadioState } from './state';
 
 const steady = () => 0;
@@ -28,7 +33,9 @@ const VOLUME_MS = 1200; // the key cells show the volume this long after it last
 
 export function createReadouts(radio: HTMLElement, program: HTMLElement, s: RadioState) {
   const digits = need(radio, '.digits .l');
-  const alpha = need(radio, '.alpha .l');
+  // English: the key cells' letters. Arabic: the path of the lit dots.
+  const arabic = s.dots;
+  const alpha = need(radio, arabic ? '.alpha path' : '.alpha .l');
   const tuned = need(radio, '[data-lamp="tuned"]');
   const afc = need(radio, '[data-lamp="afc"]');
   const bars = [...radio.querySelectorAll<HTMLElement>('.sigm i')];
@@ -56,6 +63,21 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
   let springDf = 0;
   let tilt = NaN;
   let coneScale = 1;
+  // Arabic: each station's name unpacked once, as it is first needed.
+  const names = new Map<string, Dots>();
+  const nameOf = (st: StationInfo) => {
+    let d = names.get(st.id);
+    if (!d && st.dots) names.set(st.id, (d = unpack(st.dots)));
+    return d ?? null;
+  };
+  const endDots = arabic && putDots(blankRow(), unpack(arabic.end), LCD.cols);
+  const volumeWord = arabic && unpack(arabic.volume);
+  /** The Arabic row of dots for this frame, as an SVG path. */
+  const arabicPath = (volume: boolean) => {
+    if (volume) return rowPath(volumeRow(volumeWord!, dotText(String(Math.round(s.audio.volume * 100)), 1), arabic!.baseline));
+    if (s.end) return rowPath(endDots!);
+    return rowPath(nameRow(s.strength > 0 ? nameOf(s.near) : null, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random));
+  };
 
   const tunedText = (st: StationInfo) => `${st.freq.toFixed(1)} ${ui.mhz}, ${st.name}`;
   const endText = `${END.toFixed(1)} ${ui.mhz}, ${ui.endOfDial}`;
@@ -109,7 +131,7 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
             : ui.searchingText;
       if (locked) {
         const b = document.createElement('b');
-        b.textContent = locked === 'end' ? ui.endKicker : `${BANDS[locked.row].label} · ${locked.key}`;
+        b.textContent = locked === 'end' ? ui.endKicker : `${locked.band} · ${locked.label}`;
         stagehead.replaceChildren(b, ` · ${(locked === 'end' ? END : locked.freq).toFixed(1)} ${ui.mhz}`);
       } else stagehead.textContent = ui.searching;
     }
@@ -120,16 +142,24 @@ export function createReadouts(radio: HTMLElement, program: HTMLElement, s: Radi
     if (volume || showingVolume || lockChanged || now - keyAt >= TUNING.keyReadoutMs) {
       keyAt = now;
       showingVolume = volume;
-      const k = keyCells(
-        volume
-          ? volumeReadout(s.audio.volume)
-          : s.end
-            ? ui.endKey
-            : keyReadout(s.near.key, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random),
-      );
-      if (k !== keyText) {
-        alpha.textContent = keyText = k;
-        if (dockKey) dockKey.textContent = k;
+      if (arabic) {
+        const d = arabicPath(volume);
+        if (d !== keyText) {
+          alpha.setAttribute('d', (keyText = d));
+          dockKey?.setAttribute('d', d);
+        }
+      } else {
+        const k = keyCells(
+          volume
+            ? volumeReadout(s.audio.volume)
+            : s.end
+              ? ui.endKey
+              : keyReadout(s.near.key, s.strength, !!s.locked, s.reduceMotion ? steady : Math.random),
+        );
+        if (k !== keyText) {
+          alpha.textContent = keyText = k;
+          if (dockKey) dockKey.textContent = k;
+        }
       }
     }
 

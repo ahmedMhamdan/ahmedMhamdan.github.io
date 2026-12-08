@@ -10,16 +10,18 @@
 // and the speaker (src/lib/morse.ts, counted from the lock); with reduced motion it stands whole.
 // Reduced motion: the panel swaps at once, with no slide, decode, pixel resolve or moving static.
 import type { StationInfo } from '../lib/dial';
+import { englishPath, localPath } from '../lib/i18n';
 import { MORSE, morseAt, timeline, type Timeline } from '../lib/morse';
 import { rgbOf } from '../lib/sound';
 import { normalizePath } from '../lib/tuning';
-import { ui } from '../lib/ui';
+import { lang, ui } from './lang';
 import { need, type RadioState } from './state';
 
 const IDLE = 'idle';
 const END = 'end';
 const DECODE_MS = 600;
-const GLYPHS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+// The decode's random characters, in the page's script: Arabic resolves out of Arabic letters.
+const GLYPHS = lang === 'ar' ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي' : 'abcdefghijklmnopqrstuvwxyz0123456789';
 const RESOLVE_STEPS = [40, 26, 16, 10, 6, 3]; // block sizes in px, 95 ms apart
 const RESOLVE_MS = 95;
 const MAX_ROW = 8; // rows after this one come in together
@@ -47,6 +49,9 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   const canvas = need<HTMLCanvasElement>(program, 'canvas.static');
   const status = need(document, '[data-tuner-status]');
   const hint = need(program, '[data-hint]');
+  // The same station in the other language (the radio's language key, and the footer on a phone on its side):
+  // it follows the dial.
+  const others = [...document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]')];
 
   // The keyboard shortcuts and dragging the dial work now, so the footer can mention them
   // (global.css shows the words for the input at hand).
@@ -229,6 +234,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     if (s.current !== current) {
       current = s.current;
       if (normalizePath(location.pathname) !== current.path) history.pushState({ station: current.id }, '', current.path);
+      for (const other of others) other.href = lang === 'ar' ? englishPath(current.path) : localPath(current.path, 'ar');
       document.title = current.title;
       // The tuning knob, when it has focus, already speaks the station in its value text: say it once.
       status.textContent = document.activeElement?.matches('[data-knob]') ? '' : `${ui.tunedTo} ${current.name}`;

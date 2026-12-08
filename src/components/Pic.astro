@@ -4,7 +4,11 @@
 // size ride along on it. Without the script the button does nothing and the photo stays as it is.
 import type { ImageMetadata } from 'astro';
 import { Image, getImage } from 'astro:assets';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { strings } from '../lib/ui';
+
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 
 interface Props {
   image?: ImageMetadata;

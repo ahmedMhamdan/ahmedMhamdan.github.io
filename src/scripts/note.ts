@@ -1,6 +1,6 @@
 // A note for whoever opens the browser's developer tools: the back panel of the radio. Printed once per page.
 import type { StationInfo } from '../lib/dial';
-import { ui } from '../lib/ui';
+import { ui } from './lang';
 
 const BADGE = 'background:#0b0a0a;color:#ff3b1f;font:700 13px ui-monospace,monospace;padding:3px 8px;border-radius:3px';
 const TEXT = 'font:13px system-ui,sans-serif;line-height:1.5';

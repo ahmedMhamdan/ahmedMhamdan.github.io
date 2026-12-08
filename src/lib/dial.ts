@@ -1,5 +1,6 @@
 // The dial model shared by content validation, pages and (later) the client tuner.
 // Numbers come from the approved reference mock: docs/design/reference/g-radio-wall.html
+import type { PackedDots } from './bits.ts';
 
 export const LO = 88; // MHz, left end of band 1
 export const HI = 108; // MHz, right end of band 5
@@ -11,13 +12,15 @@ export const PER = 4; // MHz per band row
  */
 export const END = HI;
 
+// Each band's name in English and Arabic (drafts until Ahmed approves them, 2026-12-07).
 export const BANDS = [
-  { id: 'me', label: 'ME' },
-  { id: 'work', label: 'WORK' },
-  { id: 'security', label: 'SECURITY' },
-  // On the dial, a two-word label stands on two lines: POETRY over WRITING (Ahmed, 2026-12-01).
-  { id: 'poetry', label: 'POETRY & WRITING' },
-  { id: 'contact', label: 'CONTACT' },
+  { id: 'me', label: 'ME', ar: 'أنا' },
+  { id: 'work', label: 'WORK', ar: 'شغلي' },
+  { id: 'security', label: 'SECURITY', ar: 'الأمن' },
+  // On the dial, a two-word label stands on two lines: POETRY over WRITING (Ahmed, 2026-12-01). `lines` are the
+  // two lines; what stands between them in the label is said, not shown (" & ", or the space in Arabic).
+  { id: 'poetry', label: 'POETRY & WRITING', ar: 'شعر وكتابة', lines: { en: ['POETRY', 'WRITING'], ar: ['شعر', 'وكتابة'] } },
+  { id: 'contact', label: 'CONTACT', ar: 'تواصل' },
 ] as const;
 
 export type BandId = (typeof BANDS)[number]['id'];
@@ -66,7 +69,13 @@ export interface StationInfo {
   id: string;
   /** Band row, 0–4. */
   row: number;
+  /** The band's name and the station's in the page's language, for the stage head: "WORK", "ELANCER". */
+  band: string;
+  label: string;
+  /** The LCD's dot-matrix cells (English letters; the Arabic page shows `dots` instead). */
   key: string;
+  /** Arabic pages: the station's name in the LCD's dots (src/build/arabic.ts), LCD.rows tall. */
+  dots?: PackedDots;
   freq: number;
   path: string;
   /** Document title of the station's page. */
@@ -87,6 +96,25 @@ export interface StationInfo {
   hidden?: true;
   /** The line it sends in Morse code (src/lib/morse.ts). */
   morse?: string;
+}
+
+/**
+ * Arabic in dots (2026-12-07). The LCD's name row is 14 dots tall on an Arabic page, twice the English letters (its
+ * case is taller by as much), and as wide as the English row's nine cells. The LED wall's words are 21, 14 or 11
+ * dots tall: the tallest that fits.
+ */
+export const LCD = { rows: 14, cols: 54 } as const;
+export const WALL_ROWS = [21, 14, 11] as const;
+
+/** What an Arabic page adds for the LCD and the wall (embedded with the stations). */
+export interface PageDots {
+  /** The LCD at the end of the dial, and the word before the volume. */
+  end: PackedDots;
+  volume: PackedDots;
+  /** The LCD row of the Arabic letters' baseline, where the volume's digits stand. */
+  baseline: number;
+  /** The wall's words, each at WALL_ROWS' sizes, tallest first. */
+  wall: Record<string, PackedDots[]>;
 }
 
 /** Tuner behaviour constants (reference mock; docs/design/direction.md, "Tuning model"). */

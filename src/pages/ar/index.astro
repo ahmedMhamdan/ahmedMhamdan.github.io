@@ -1,0 +1,13 @@
+---
+// The Arabic home (ME · ABOUT), right to left (Ahmed, 2026-12-07). Cairo sets the Arabic words (src/styles/
+// global.css); its stylesheet is only on the Arabic pages, and only its Arabic letters are ever fetched.
+import '@fontsource-variable/cairo/wght.css';
+import RadioLayout from '../../layouts/RadioLayout.astro';
+import { getStations, HOME_ID, pageTitle } from '../../lib/stations';
+import { strings } from '../../lib/ui';
+
+const stations = await getStations('ar');
+const station = stations.find((s) => s.id === HOME_ID)!;
+---
+
+<RadioLayout title={pageTitle(station, 'ar')} description={strings('ar').siteDescription} station={station} stations={stations} />

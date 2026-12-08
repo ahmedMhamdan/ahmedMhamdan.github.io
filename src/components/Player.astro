@@ -7,7 +7,11 @@
 // also holds the volume: a row of LEDs.
 import type { Track } from '../data/tracks';
 import { RADIO_COLOR, SOUND, marqueeCells, timeCells, volumeLit } from '../lib/sound';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { strings } from '../lib/ui';
+
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 
 interface Props {
   tracks: Track[];

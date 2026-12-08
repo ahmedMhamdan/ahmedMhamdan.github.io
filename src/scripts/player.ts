@@ -20,9 +20,13 @@
 // pause keeps it, the next song changes it. The first song to play turns DIAL FX on, unless the visitor
 // already set it. The marquee advances one cell every 240 ms while the music plays (still with reduced
 // motion).
+// A language switch (carry.ts) carries the song over: the page it opens plays the same song on from the same
+// second, fading up in half a second, where the browser allows sound before a click (most do after a click on
+// the site); otherwise the first click or tap plays it on from there.
 import { FADE, SOUND, VOLUME_SWEEP, clamp01, introShown, marqueeCells, timeCells, volumeAngle, volumeLit } from '../lib/sound';
-import { ui } from '../lib/ui';
+import { ui } from './lang';
 import type { Sound } from './audio';
+import { carried, playing, type Song } from './carry';
 import { rotary } from './rotary';
 import { need, type RadioState } from './state';
 
@@ -470,6 +474,49 @@ export function createPlayer(
     select(index, false);
     playSong(index);
   }
+  // ---- after a language switch: the song it carried, from where it was ----
+  async function resume(c: Song) {
+    fxChosen = true;
+    setFx(c.fx);
+    select(c.song);
+    const at = () => {
+      if (Math.abs((media.currentTime || 0) - c.time) > 0.5) media.currentTime = c.time;
+    };
+    at();
+    media.addEventListener('loadedmetadata', at, { once: true });
+    if (!c.playing) {
+      // Paused there: it stays paused, ready to play on from that second.
+      if (recall('sessionStorage', PAUSED_KEY) !== '1') arm(true);
+      return;
+    }
+    arm(true); // if the browser refuses, the first click or tap plays it on from here
+    const policy = (navigator as Navigator & { getAutoplayPolicy?(type: string): string }).getAutoplayPolicy?.('mediaelement');
+    if (policy !== undefined && policy !== 'allowed') return;
+    media.volume = 0;
+    try {
+      await media.play();
+    } catch {
+      media.volume = 1;
+      return;
+    }
+    if (loaded) return;
+    sound.start();
+    if (!(await sound.running()) || loaded) {
+      if (!loaded) {
+        media.pause();
+        media.volume = 1;
+      }
+      return;
+    }
+    arm(false);
+    loaded = true;
+    sound.fade(1, FADE.resumeMs, true);
+    playSong(index);
+  }
+
+  // What a language switch carries away (carry.ts): the song, once one has been chosen.
+  playing(() => (chosen < 0 ? undefined : { song: index, time: media.currentTime || 0, playing: !media.paused && !stopping, fx: a.fx }));
+
   // The power button (main.ts): its press is the gesture, so its click starts the song even from a key.
   // Nothing is tried before it; a press elsewhere on the page starts the music as on any first click.
   if (waiting) {
@@ -478,7 +525,8 @@ export function createPlayer(
       arm(false);
       if (!loaded) playSong(index);
     });
-  } else if (recall('sessionStorage', PAUSED_KEY) !== '1') void open();
+  } else if (carried?.song) void resume(carried.song);
+  else if (recall('sessionStorage', PAUSED_KEY) !== '1') void open();
 
   player.hidden = false;
 

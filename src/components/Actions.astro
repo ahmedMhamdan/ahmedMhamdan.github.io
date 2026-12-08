@@ -3,13 +3,19 @@
 // `href` links out in a new tab (so the radio and the music keep playing; marked ↗, and said to screen
 // readers), and an action with neither is shown disabled until its target exists.
 import { stationPath, type Station } from '../lib/stations';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { strings } from '../lib/ui';
+
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 
 interface Props {
   actions: Station['data']['actions'];
 }
 
 const { actions } = Astro.props;
+// On an Arabic page a page of this site out of the dial (a long read, a paper) is in English: said, and marked.
+const english = (href: string) => (lang === 'ar' && href.startsWith('/') ? 'en' : undefined);
 ---
 
 {
@@ -17,13 +23,18 @@ const { actions } = Astro.props;
     <div class="acts">
       {actions.map((a) =>
         a.to ? (
-          <a class:list={['act', { lit: a.primary }]} href={stationPath(a.to)}>
+          <a class:list={['act', { lit: a.primary }]} href={stationPath(a.to, lang)}>
             {a.label}
           </a>
         ) : a.href ? (
-          <a class:list={['act', 'out', { lit: a.primary }]} href={a.href} target="_blank" rel="noopener">
+          <a class:list={['act', 'out', { lit: a.primary }]} href={a.href} hreflang={english(a.href)} target="_blank" rel="noopener">
             {a.label}
-            <span class="sr-only"> ({ui.newTab})</span>
+            {english(a.href) && (
+              <span class="en" lang="en" aria-hidden="true">
+                EN
+              </span>
+            )}
+            <span class="sr-only"> ({english(a.href) ? ui.readNote : ui.newTab})</span>
           </a>
         ) : (
           <button class:list={['act', { lit: a.primary }]} type="button" disabled>

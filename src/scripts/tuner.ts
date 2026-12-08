@@ -22,7 +22,7 @@ import {
   prevStation,
   strengthAt,
 } from '../lib/tuning';
-import { ui } from '../lib/ui';
+import { ui } from './lang';
 import { rotary } from './rotary';
 import { need, type RadioState } from './state';
 

@@ -166,6 +166,18 @@ button {
     display: inline;
   }
 }
+/* Arabic (2026-12-07). Cairo sets the Arabic letters and Barlow Semi Condensed the Latin ones among them, so names
+   such as Laravel and the digits look as they do in English (Cairo's stylesheet is only on the Arabic pages,
+   src/pages/ar/, and only its Arabic letters are fetched). Arabic letters join, so no tracking, and there are no
+   capitals to transform; the LED cells (.seg) and the radio's English lamps (lang="en") keep theirs. */
+:root:lang(ar) {
+  --font-ui: 'Barlow Semi Condensed', 'Cairo Variable', system-ui, sans-serif;
+}
+:lang(ar):not(.seg, .seg *) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
 /* Shared label styles */
 .k {
   font-weight: 700;
@@ -269,6 +281,24 @@ button {
   100% {
     filter: brightness(1);
   }
+}
+
+/* The language switch (the radio's EN and ع keys; src/scripts/carry.ts; Ahmed, 2026-12-07): the browser cross-fades
+   the two pages while the radio slides to its side (the left in English, the right in Arabic), so the switch reads
+   as one radio changing its language. The site's other navigations are tuning (no new page) or a new tab.
+   Browsers without cross-document view transitions simply open the page. The opt-in itself, @view-transition, is
+   inline in Base.astro's head, and only without reduced motion. The two halves are named only while the transition
+   runs: a name makes its element a stacking context, and the radio's docked LCD (position: fixed, inside .stand)
+   would then sit under the program on a phone. Browsers without :active-view-transition cross-fade the whole page. */
+:root:active-view-transition .stand {
+  view-transition-name: radio;
+}
+:root:active-view-transition .program {
+  view-transition-name: program;
+}
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Waiting for the power button (src/scripts/main.ts: the first page of a visit, with music; Ahmed

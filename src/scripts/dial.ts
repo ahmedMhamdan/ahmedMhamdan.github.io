@@ -6,7 +6,7 @@
 import { LINES, type StationInfo } from '../lib/dial';
 import { MARK_LOCK, MARK_OFF, MARK_ON, TICK_OFF, TICK_ON, needlePaths, needleX } from '../lib/scale';
 import { nextStation, prevStation } from '../lib/tuning';
-import { ui } from '../lib/ui';
+import { ui } from './lang';
 import { need, type RadioState } from './state';
 
 export function createDial(radio: HTMLElement, s: RadioState) {

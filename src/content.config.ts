@@ -28,6 +28,8 @@ const stations = defineCollection({
         key: z.string().max(9).regex(/^[A-Z0-9 ]+$/),
         freq: z.number().min(88).max(108),
         title: z.string(),
+        /** Set by the Arabic version only (src/lib/stations.ts): the station's name where English uses its key. */
+        name: z.string().optional(),
         layout: z.enum(LAYOUTS),
         kicker: z.string().optional(),
         /** ME band only: the words the LED wall scrolls while the station is tuned (default: the site name). */
@@ -54,6 +56,8 @@ const stations = defineCollection({
         hidden: z.boolean().default(false),
         /** The line the station sends in Morse code (the signal layout, the morse scene): capitals, digits, spaces. */
         morse: z.string().max(24).regex(/^[A-Z0-9 ]+$/).optional(),
+        /** Set by the Arabic version only: the line's words in Arabic, for screen readers (the cells keep Morse's letters). */
+        morseWords: z.string().optional(),
         // An image belongs here but has not been supplied: renders an empty, marked frame.
         imagePending: z.boolean().default(false),
         // Contact stations link out; other stations may link to source or a live demo.
@@ -189,4 +193,45 @@ const reads = defineCollection({
     .refine((r) => r.station || r.key, { message: 'a read needs a station or its own key' }),
 });
 
-export const collections = { stations, reads };
+// The Arabic version (Ahmed, 2026-12-07): each station's words in Arabic, in a file at the same place under
+// src/content/ar/stations/ (src/content/ar/stations/work/elancer.md for work/elancer). Only words: the frequency,
+// pictures, links and layout stay in the English file, and src/lib/stations.ts lays one over the other. Lists go in
+// the English file's order, one Arabic entry for each (the build checks); a fact's value may be left out where it
+// reads the same in both (an address, a name in Latin letters).
+const text = z.string().min(1);
+const stationsAr = defineCollection({
+  loader: glob({ base: './src/content/ar/stations', pattern: '**/*.md' }),
+  schema: z.object({
+    /** The station's name on the dial, in the LCD's dots and in the stage head (the English file's key). */
+    name: text,
+    title: text,
+    /** Absent: the band and the name, as in English. */
+    kicker: text.optional(),
+    wall: text.optional(),
+    lede: text.optional(),
+    tag: text.optional(),
+    imageAlt: text.optional(),
+    imageCaption: text.optional(),
+    /** The hidden station: its Morse line's words in Arabic, for screen readers. */
+    morse: text.optional(),
+    facts: z.array(z.object({ label: text, value: text.optional() })).default([]),
+    actions: z.array(z.object({ label: text })).default([]),
+    chapters: z.array(z.object({ title: text, text, alt: text.optional() })).default([]),
+    projects: z
+      .array(
+        z.object({
+          status: text,
+          title: text,
+          formal: text.optional(),
+          text,
+          facts: z.array(z.object({ label: text, value: text })).default([]),
+          link: z.object({ label: text }).optional(),
+        }),
+      )
+      .default([]),
+    gallery: z.array(z.object({ alt: text.optional(), caption: text })).default([]),
+    placeholder: z.boolean().default(false),
+  }),
+});
+
+export const collections = { stations, reads, stationsAr };

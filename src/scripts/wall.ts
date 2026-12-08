@@ -14,10 +14,11 @@
 // putImageData of a few thousand pixels whatever is lit, and none at all when nothing changed.
 // About 30 fps; stops while the wall is off screen or the tab is hidden (QR-04).
 // Reduced motion: one still frame per station, no ripples (QR-03).
+import { unpack } from '../lib/bits';
 import { MORSE, morseAt, stillUnits, timeline, type Timeline } from '../lib/morse';
 import { rollAt } from '../lib/roll';
 import { rgbOf } from '../lib/sound';
-import { ui } from '../lib/ui';
+import { ui } from './lang';
 import { dotText, type DotText } from './ledfont';
 import { ARRIVE_MS, HELLO_MS, need, type RadioState } from './state';
 
@@ -212,16 +213,47 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (v > B[i]) B[i] = v;
   }
 
+  // ---- Arabic (2026-12-07): the words come shaped from the build (src/build/arabic.ts) at 21, 14 and 11 dots tall,
+  // and the wall picks the tallest that fits. They read and move from right to left: a line too wide to stand still
+  // comes in from the left. ----
+  const arabic = s.dots;
+  const arCache = new Map<string, DotText>();
+  /** Arabic words at the tallest size up to `rows` dots (or the smallest when `smallest`), else null. */
+  function arWords(text: string, rows: number, smallest = false): DotText | null {
+    const sizes = arabic?.wall[text];
+    if (!sizes) return null;
+    const packed = sizes.find((d) => d.h <= rows) ?? (smallest ? sizes.at(-1) : undefined);
+    if (!packed) return null;
+    const key = `${text}|${packed.h}`;
+    let d = arCache.get(key);
+    if (!d) arCache.set(key, (d = unpack(packed)));
+    return d;
+  }
+
   // ---- ME: the station's words (or the name) in the 5×7 LED font, as big as the stage allows ----
   // Each font dot is k × k LEDs (k = 1 to 3), centred between the stage head and the music's bars.
   let name: (DotText & { key: string; y0: number }) | null = null;
   function nameMask() {
-    const text = `${s.near.wall ?? ui.siteName}  ·  `;
+    const words = s.near.wall ?? ui.siteName;
+    const text = `${words}  ·  `;
     const key = `${text}|${STG}|${TOP}|${SPEC}`;
     if (name?.key !== key) {
       const room = STG - SPEC - 1 - TOP;
-      const k = Math.max(1, Math.min(3, Math.floor(room / 7)));
-      name = { ...dotText(text, k), key, y0: Math.max(0, TOP + Math.floor((room - 7 * k) / 2)) };
+      const ar = arabic && arWords(words, room, true);
+      if (ar) {
+        // The words and a gap with a dot in its middle, as the English "  ·  ".
+        const gap = ar.h;
+        const dot = Math.max(1, Math.round(ar.h / 8));
+        const w = ar.w + 2 * gap + dot;
+        const m = new Uint8Array(w * ar.h);
+        for (let y = 0; y < ar.h; y++) m.set(ar.m.subarray(y * ar.w, (y + 1) * ar.w), y * w);
+        const dy = Math.round(ar.h * 0.55 - dot / 2);
+        for (let y = 0; y < dot; y++) for (let x = 0; x < dot; x++) m[(dy + y) * w + ar.w + gap + x] = 1;
+        name = { w, h: ar.h, m, key, y0: Math.max(0, TOP + Math.floor((room - ar.h) / 2)) };
+      } else {
+        const k = Math.max(1, Math.min(3, Math.floor(room / 7)));
+        name = { ...dotText(text, k), key, y0: Math.max(0, TOP + Math.floor((room - 7 * k) / 2)) };
+      }
     }
     return name;
   }
@@ -232,12 +264,12 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   let rtl = false;
   const side = (x: number) => (rtl ? W - 1 - x : x);
   const bands: ((t: number, w: number) => void)[] = [
-    // ME: the station's words scroll 15 cells/s.
+    // ME: the station's words scroll 15 cells/s, to the left (Arabic: to the right, so its words come in first).
     (t, w) => {
       const b = nameMask();
       const off = Math.floor(t * NAME_SPEED);
       for (let x = 0; x < W; x++) {
-        const cx = (x + off) % b.w;
+        const cx = arabic ? (((x - off) % b.w) + b.w) % b.w : (x + off) % b.w;
         for (let y = 0; y < b.h; y++) if (b.m[y * b.w + cx]) put(red, x, b.y0 + y, w);
       }
     },
@@ -778,7 +810,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     const avail = bottom - top;
     const R = Math.max(3, Math.min(13, Math.round(avail * 0.27)));
     const k = avail >= 2 * R + 1 + 3 * 2 + 14 ? 2 : avail >= 2 * R + 1 + 3 + 7 ? 1 : 0;
-    const words = k ? dotText(ui.powerWall, k) : null;
+    const words = !k ? null : arabic ? arWords(ui.powerWall, k === 2 ? 14 : avail - (2 * R + 1 + 3)) : dotText(ui.powerWall, k);
     const total = 2 * R + 1 + (words ? 3 * k + words.h : 0);
     const cy = top + Math.floor((avail - total) / 2) + R;
     return (sign = { key, R, cx: (W - 1) / 2, cy, words, wy: cy + R + 1 + 3 * k });
@@ -997,6 +1029,18 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     if (bye?.key !== key) {
       const room = STG - SPEC - 1 - TOP;
       const words = ui.goodbyeWall.map((text): Words => {
+        // Arabic: each half whole on one line, at the tallest size that fits; else it comes in from the left.
+        if (arabic) {
+          for (const rows of [21, 14, 11]) {
+            const d = arWords(text, rows);
+            if (!d || d.h !== rows || d.h > room || d.w > W - (rows > 11 ? 24 : 4)) continue;
+            const line = { ...d, x0: Math.floor((W - d.w) / 2), y0: TOP + Math.floor((room - d.h) / 2) };
+            return { lines: [line], scroll: false, dur: WORDS_HOLD_S };
+          }
+          const d = arWords(text, 0, true)!;
+          const y0 = Math.max(0, TOP + Math.floor((room - d.h) / 2));
+          return { lines: [{ ...d, x0: -d.w, y0 }], scroll: true, dur: still ? 0 : (d.w + W) / WORDS_SPEED };
+        }
         // The largest size whose lines fit the room and the width; at 1× a single line may scroll instead.
         for (let k = 3; k >= 1; k--) {
           const lines = wrap(text, k, W - (k > 1 ? 24 : 4));
@@ -1040,7 +1084,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
     };
     for (const w of words) {
       if (u < w.dur) {
-        draw(w, w.scroll ? Math.round(-u * WORDS_SPEED) : 0);
+        draw(w, w.scroll ? Math.round((arabic ? u : -u) * WORDS_SPEED) : 0);
         return true;
       }
       u -= w.dur;

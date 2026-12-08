@@ -2,11 +2,13 @@
 // role and the page's address under it, over the LED wall's dots. Made at build time (src/pages/og/[name].png.ts)
 // with sharp, which Astro already uses for images. The LCD's seven-segment digits and dot-matrix letters are
 // drawn as shapes, so ghost and lit cells line up exactly; the words use the site's Barlow Semi Condensed,
-// set by sharp's text renderer (Pango, which also shapes Arabic for a later Arabic card).
+// set by sharp's text renderer (Pango, which also shapes Arabic). An Arabic page's card (2026-12-07) has the
+// station's name in Arabic dots on the LCD (src/build/arabic.ts) and the words in Cairo, set from the right.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import type { Dots } from '../lib/bits.ts';
 import { cellRows } from '../scripts/ledfont.ts';
 import { woffToSfnt } from './woff.ts';
 
@@ -28,6 +30,23 @@ const C = {
 
 const FAMILY = 'Barlow Semi Condensed';
 let fonts: Record<number, string> | undefined;
+
+let cairo: Record<number, string> | undefined;
+/** Cairo's Arabic letters as TTF files, from @fontsource/cairo's WOFF files (a build dependency only). */
+function cairoFiles() {
+  if (cairo) return cairo;
+  const dir = join(tmpdir(), 'ahmedmhamdan-og-fonts');
+  mkdirSync(dir, { recursive: true });
+  const src = join(process.cwd(), 'node_modules/@fontsource/cairo/files');
+  cairo = {};
+  for (const weight of [400, 600, 700]) {
+    const ttf = join(dir, `cairo-arabic-${weight}.ttf`);
+    writeFileSync(ttf, woffToSfnt(readFileSync(join(src, `cairo-arabic-${weight}-normal.woff`))));
+    cairo[weight] = ttf;
+  }
+  return cairo;
+}
+const CAIRO: Record<number, string> = { 400: 'Cairo,', 600: 'Cairo SemiBold,', 700: 'Cairo, Bold' };
 
 /** Barlow Semi Condensed as TTF files in the system's temp folder, made once from the self-hosted WOFF files. */
 function fontFiles() {
@@ -64,12 +83,13 @@ interface Words {
  * capitals or starting with one). `spacing` is letter spacing in em, as in the site's CSS.
  */
 async function words(text: string, size: number, weight: 400 | 600 | 700, color: string, spacing = 0): Promise<Words> {
-  const tracking = spacing ? ` letter_spacing="${Math.round(spacing * size * 1024)}"` : '';
+  const arabic = /[؀-ۿ]/.test(text);
+  const tracking = spacing && !arabic ? ` letter_spacing="${Math.round(spacing * size * 1024)}"` : '';
   const { data, info } = await sharp({
     text: {
       text: `<span foreground="${color}"${tracking}>${esc(text)}</span>`,
-      font: `${FONT[weight]} ${size}`,
-      fontfile: fontFiles()[weight],
+      font: `${(arabic ? CAIRO : FONT)[weight]} ${size}`,
+      fontfile: (arabic ? cairoFiles() : fontFiles())[weight],
       rgba: true,
       dpi: 72,
     },
@@ -148,6 +168,21 @@ function keyCells(x: number, y: number, key: string, pitch: number) {
   return { svg: `<g fill="${C.ghostDot}">${ghost}</g><g fill="${C.lit}">${lit}</g>`, width: (9 * 6 - 1) * pitch, height: 7 * pitch };
 }
 
+/** An Arabic page's key: the station's name in dots against the right of a grid of ghost dots (src/lib/lcd.ts). */
+function arabicKey(x: number, y: number, name: Dots, cols: number, rows: number, pitch: number) {
+  const size = pitch * 0.78;
+  const x0 = cols - name.w;
+  let ghost = '';
+  let lit = '';
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const cell = `<rect x="${(x + c * pitch).toFixed(1)}" y="${(y + r * pitch).toFixed(1)}" width="${size.toFixed(1)}" height="${size.toFixed(1)}"/>`;
+      if (c >= x0 && name.m[r * name.w + c - x0]) lit += cell;
+      else ghost += cell;
+    }
+  return { svg: `<g fill="${C.ghostDot}">${ghost}</g><g fill="${C.lit}">${lit}</g>`, width: cols * pitch, height: rows * pitch };
+}
+
 /** The LED wall's unlit dots over the whole card. */
 function wallDots(pitch: number) {
   const size = pitch * 0.62;
@@ -166,6 +201,8 @@ export interface CardStation {
   address: string;
   name: string;
   role: string;
+  /** An Arabic page: the station's name in dots for the LCD (in place of the key), and the words set from the right. */
+  arabic?: { dots: Dots; cols: number; rows: number };
 }
 
 /** The station's card as a PNG. */
@@ -187,10 +224,12 @@ export async function renderCard(s: CardStation): Promise<Buffer> {
   const mhzX = digitsX + freq.width + 18;
   const keyX = mhzX + mhz.w + 48;
   const pitch = Math.min(8, (lcd.x + lcd.w - 40 - keyX) / 53);
-  const keyY = lcd.y + 56;
-  const key = keyCells(keyX, keyY, s.key, pitch);
+  const keyY = lcd.y + (s.arabic ? 30 : 56);
+  const key = s.arabic
+    ? arabicKey(keyX, keyY, s.arabic.dots, s.arabic.cols, s.arabic.rows, (53 * pitch) / s.arabic.cols)
+    : keyCells(keyX, keyY, s.key, pitch);
 
-  const lampsY = keyY + key.height + 36;
+  const lampsY = keyY + key.height + (s.arabic ? 24 : 36);
   const bars = Array.from({ length: 10 }, (_, i) => {
     const x = keyX + tuned.w + 24 + afc.w + 28 + i * 13;
     return `<rect x="${x}" y="${lampsY - 2}" width="9" height="${tuned.h + 4}" rx="1.5" fill="${i > 7 ? C.amber : C.lit}"/>`;
@@ -212,10 +251,13 @@ export async function renderCard(s: CardStation): Promise<Buffer> {
     ${bars}
   </svg>`;
 
-  const name = await words(s.name, 104, 700, C.text);
-  const role = await words(s.role, 40, 400, C.label);
+  // Arabic letters reach further above and below the line than Latin capitals: the name is a little smaller, and
+  // the lines stand on the address, from the bottom up, so they never meet whatever their heights.
+  const name = await words(s.name, s.arabic ? 80 : 104, 700, C.text);
+  const role = await words(s.role, s.arabic ? 38 : 40, 400, C.label);
   const address = await words(s.address, 28, 600, C.lit, 0.02);
-  const nameY = lcd.y + lcd.h + 14 + 56;
+  const roleY = s.arabic ? H - pad - address.h - 30 - role.h : 0;
+  const nameY = s.arabic ? roleY - 26 - name.h : lcd.y + lcd.h + 14 + 56;
 
   return sharp(Buffer.from(svg))
     .composite([
@@ -223,9 +265,10 @@ export async function renderCard(s: CardStation): Promise<Buffer> {
       { input: mhz.data, left: Math.round(mhzX), top: Math.round(digitsY + 2) },
       { input: tuned.data, left: Math.round(keyX), top: Math.round(lampsY) },
       { input: afc.data, left: Math.round(keyX + tuned.w + 24), top: Math.round(lampsY) },
-      { input: name.data, left: pad, top: Math.round(nameY) },
-      { input: role.data, left: pad, top: Math.round(nameY + name.h + 30) },
-      { input: address.data, left: pad, top: H - pad - address.h },
+      // Arabic reads from the right: its lines stand against the right edge.
+      { input: name.data, left: s.arabic ? W - pad - name.w : pad, top: Math.round(nameY) },
+      { input: role.data, left: s.arabic ? W - pad - role.w : pad, top: Math.round(s.arabic ? roleY : nameY + name.h + 30) },
+      { input: address.data, left: s.arabic ? W - pad - address.w : pad, top: H - pad - address.h },
     ])
     .png({ palette: true, colours: 64, effort: 10 })
     .toBuffer();

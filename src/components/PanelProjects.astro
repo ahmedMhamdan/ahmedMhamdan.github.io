@@ -3,9 +3,13 @@
 // status by a dot, lit when finished and hollow while in progress (as STORY's NEXT), a title (with a long
 // formal title under it), a few words, a meta row and a link out (a new tab, so the radio keeps playing).
 import type { Station } from '../lib/stations';
-import { ui } from '../lib/ui';
+import { langOf } from '../lib/i18n';
+import { strings } from '../lib/ui';
 import Lede from './Lede.astro';
 import PanelHead from './PanelHead.astro';
+
+const lang = langOf(Astro.url);
+const ui = strings(lang);
 
 interface Props {
   station: Station;
