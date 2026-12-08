@@ -2,7 +2,11 @@
 // story: heading, lede, and the chapters along a signal line, oldest first. Each chapter has its year (or
 // HOME, NOW, NEXT) in four dot-matrix cells, a label, a few lines and maybe a photo, which opens
 // large when pressed. The line runs on dashed from NOW to NEXT, whose dot is hollow: it has not happened yet.
+// In Arabic (2026-12-08) HOME, NOW and NEXT are Arabic words, shaped at build time and lit in dots like the LCD's
+// names (src/build/arabic.ts); the years keep their cells.
 import { render } from 'astro:content';
+import { arabicDots } from '../build/arabic';
+import { dotsPath } from '../lib/lcd';
 import type { Station } from '../lib/stations';
 import PanelHead from './PanelHead.astro';
 import Pic from './Pic.astro';
@@ -18,8 +22,17 @@ const { Content } = await render(station);
 
 /** Four cells, right-aligned ("!" is a blank cell). */
 const cells = (when: string) => when.padStart(4, ' ').replace(/ /g, '!');
-/** The same for a screen reader: "2021", "Now", "Home". */
+/** The same for a screen reader: "2021", "Now", "Home" (or the Arabic words). */
 const spoken = (when: string) => (/^[A-Z]+$/.test(when) ? when.charAt(0) + when.slice(1).toLowerCase() : when);
+/** Arabic words in dots: 14 rows, as the LCD's names. */
+const ROWS = 14;
+const words = await Promise.all(
+  data.chapters.map(async (c) => {
+    if (!c.whenWords) return null;
+    const d = await arabicDots(c.whenWords, ROWS);
+    return { w: d.w, h: d.h, path: dotsPath(d.m, d.w) };
+  }),
+);
 ---
 
 <PanelHead station={station} />
@@ -27,15 +40,19 @@ const spoken = (when: string) => (/^[A-Z]+$/.test(when) ? when.charAt(0) + when.
 {station.body?.trim() && <div class="txt"><Content /></div>}
 <ol class="story">
   {
-    data.chapters.map((c) => (
+    data.chapters.map((c, i) => (
       <li class:list={{ now: c.when === 'NOW', next: c.when === 'NEXT' }}>
         <p class="when" aria-hidden="true">
-          {/* One line: the cells keep their white space. */}
-          <span class="seg dot"><span class="g">~~~~</span><span class="l">{cells(c.when)}</span></span>
+          {/* One line each: the cells keep their white space. */}
+          {words[i] ? (
+            <span class="seg dot ar" style={`--cols:${words[i].w};--rows:${words[i].h}`}><span class="g" /><svg class="l" viewBox={`0 0 ${words[i].w} ${words[i].h}`} preserveAspectRatio="none" focusable="false"><path fill="currentColor" d={words[i].path} /></svg></span>
+          ) : (
+            <span class="seg dot"><span class="g">~~~~</span><span class="l">{cells(c.when)}</span></span>
+          )}
         </p>
         <div class="body">
           <h2>
-            <span class="sr-only">{spoken(c.when)}: </span>
+            <span class="sr-only">{c.whenWords ?? spoken(c.when)}: </span>
             {c.title}
           </h2>
           <p class="txt">{c.text}</p>

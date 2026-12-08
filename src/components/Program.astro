@@ -23,8 +23,6 @@ const { data } = station;
 const lang = langOf(Astro.url);
 const ui = strings(lang);
 const other = ui.otherLang.lang === 'ar' ? 'ar' : 'en';
-// The manual is in English: on an Arabic page its link says so (hreflang, and in words for screen readers).
-const manualLang = lang === 'ar' ? 'en' : undefined;
 const others = stations.filter((s) => s.id !== station.id);
 ---
 
@@ -65,9 +63,8 @@ const others = stations.filter((s) => s.id !== station.id);
         <span data-hint><b>{ui.hintStatic.strong}</b>{ui.hintStatic.rest}</span><span class="sep" aria-hidden="true"> · </span><a
           class="how"
           href={ui.manualPath}
-          hreflang={manualLang}
           target="_blank"
-          rel="noopener">{ui.howItWorks}<span class="sr-only"> ({ui.readNote})</span></a
+          rel="noopener">{ui.howItWorks}<span class="sr-only"> ({ui.newTab})</span></a
         ><span class="langalt"
           ><span class="sep" aria-hidden="true"> · </span><a
             class="lang"

@@ -22,13 +22,16 @@ export function putDots(row: Uint8Array, d: Dots, right: number, top = 0) {
   return row;
 }
 
-/** The lit dots as an SVG path in the row's own units (one per dot), for <svg viewBox="0 0 cols rows">. */
-export function rowPath(row: Uint8Array) {
+/** Lit dots (1 where lit, `w` to a row) as an SVG path in their own units (one per dot), for <svg viewBox="0 0 w h">. */
+export function dotsPath(m: ArrayLike<number>, w: number) {
   let d = '';
-  for (let i = 0; i < row.length; i++)
-    if (row[i]) d += `M${(i % LCD.cols) + INSET} ${Math.floor(i / LCD.cols) + INSET}h${DOT_SIZE}v${DOT_SIZE}h-${DOT_SIZE}z`;
+  for (let i = 0; i < m.length; i++)
+    if (m[i]) d += `M${(i % w) + INSET} ${Math.floor(i / w) + INSET}h${DOT_SIZE}v${DOT_SIZE}h-${DOT_SIZE}z`;
   return d;
 }
+
+/** The row's lit dots as an SVG path, for <svg viewBox="0 0 cols rows">. */
+export const rowPath = (row: Uint8Array) => dotsPath(row, LCD.cols);
 
 /**
  * The name while the dial searches, as the English cells re-roll their letters (src/lib/tuning.ts, keyReadout): each

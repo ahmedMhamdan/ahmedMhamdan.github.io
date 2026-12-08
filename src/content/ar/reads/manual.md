@@ -1,0 +1,75 @@
+---
+# The manual in Arabic (Ahmed, 2026-12-08): the words of src/content/reads/manual.md in casual Palestinian Arabic, the
+# technical names kept in English. Same sections, same numbers, same links. A draft until Ahmed approves it.
+name: الدليل
+title: كيف بيشتغل هالراديو
+kicker: دليل الصيانة
+lede: هالموقع راديو بتدوّر محطاته بإيدك. هون بتلاقي شو بصير جوّاه، من المؤشر للسماعة، وكيف بضل خفيف ومقروء وبيحافظ على خصوصيتك.
+description: كيف بيشتغل بورتفوليو الراديو تبع أحمد حمدان من جوّا، من غير ولا framework. التوليف هو طريقة التنقّل، حسابات التوليف، شاشة LED بترسم كل LED ببكسل واحد، موسيقى بتطلع من الراديو بـ Web Audio، وبناء خفيف وسهل للكل وبيحترم الخصوصية.
+facts:
+  - { label: مبني بـ }
+  - { label: بالمتصفح }
+  - { label: السكربت, value: 'حوالي 31 KB بعد الضغط، من غير framework' }
+  - { label: الكود }
+checked: راجعته على كود الموقع بتاريخ 7 كانون الأول 2026.
+---
+
+## التوليف هو التنقّل
+
+كل محطة صفحة حقيقية إلها عنوانها، مبنية من قبل. علامات القرص وأزرار المحطات وأزرار البحث كلها روابط عادية، فالموقع بيشتغل حتى من غير ولا سكربت.
+
+ومع السكربت، التوليف عمره ما بيحمّل صفحة. كل صفحة شايلة لوحات المحطات التانية كعناصر `<template>` نايمة. لما المؤشر يثبت على محطة، لوحتها بتدخل مكان اللي قبلها، وشريط العنوان بيلحقها بـ `history.pushState`. وأزرار الرجوع والتقديم بالمتصفح بتلفّ القرص.
+
+**بالكود.** [Program.astro](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/components/Program.astro)، [panel.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/panel.ts)، [tuner.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/tuner.ts).
+
+## كيف بيصير التوليف
+
+- المؤشر بيلحق الموجة اللي إنت رايح عليها. كل فريم بيقطع 7.5% من المسافة اللي ضايلة، فبيهدى وهو واصل من غير أنيميشن ثابت.
+- قوة الإشارة بتنزل لصفر على بعد 0.4 MHz من كل جهة من المحطة. هي اللي بتحرّك العدّاد، والتشويش، والنويز عالشاشة، والفلاتر عالموسيقى.
+- لما توصل لـ 0.06 MHz من محطة، الراديو بيثبت عليها: لمبة TUNED بتضوي، لوحتها بتدخل، وكلامها بيطلع من بين حروف عشوائية.
+- التحكم التلقائي بالتردد (AFC): لما القرص يوقف 420 ms على بعد 0.35 MHz من محطة، بيسحب المؤشر عليها، ولمبة AFC بتضوي.
+- المحطات بعيدة عن بعض 0.8 MHz على الأقل، يعني ضعف مدى الـ AFC وزيادة، عشان ما تشدّ محطتين المؤشر بنفس الوقت. والبناء بيفشل إذا قرّبوا أكتر.
+- لفّة وحدة للمقبض بتساوي 2 MHz. ولما يكون الفوكس عالمقبض، الأسهم بتحرّك 0.1 MHz، والأرقام من 1 لـ 5 بتنطّ لقسم.
+
+**بالكود.** [dial.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/lib/dial.ts)، [tuning.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/lib/tuning.ts) والـ unit tests تبعته، [tuning.test.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/lib/tuning.test.ts).
+
+## شاشة الـ LED
+
+- الـ canvas فيه بكسل واحد لكل LED. الـ CSS بيكبّره تمن مرات من غير تنعيم، وفي mask بيقصّ كل خلية لنقطتها، فالفريم كله كم ألف بكسل مهما كان المضوي، وولا إشي لما ما يتغيّر إشي.
+- الكلام عالشاشة بخط dot-matrix قياس 5×7، بيكبر مرتين أو تلات مرات بفلاتر الـ pixel art تبعت Scale2x و Scale3x، عشان المنحنيات تتدوّر بدل ما تصير مربعات. وحروف الـ LCD هي نفس الخط، معمولة web font.
+- كل قسم إله أنيميشن خاص فيه. المحطة اللي إلها صورة بتعرضها كلوحة إعلانات LED، مأخوذة من نسخة عرضها 320 بكسل؛ وصوري وكابري وجارفيس بيعرضوا مشاهد بدالها.
+- بترسم حوالي 30 فريم بالثانية، وبتوقف لما تكون برّا الشاشة أو لما التاب يكون مخفي.
+
+**بالكود.** [wall.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/wall.ts)، [ledfont.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/ledfont.ts).
+
+## الصوت
+
+الموسيقى بتطلع من الراديو نفسه، وهو مبني بـ Web Audio:
+
+- الأغنية بتمرّ بفلتر high-pass وفلتر low-pass. لما تكون مضبوط على محطة بينفتحوا عالآخر؛ وبين المحطات الموسيقى بترقّ والتشويش بيعلى.
+- التشويش white noise بيمرّ بفلتر band-pass على 2200 Hz. وفي موجة sine بتصفّر لما المؤشر يكون قريب من محطة بس مش عليها، ونغمتها بتنزل كل ما قرّب، وفي كليك بيعلّم لحظة الثبات.
+- كل تغيير بيصير بنعومة، فالفلاتر عمرها ما بتطقطق، والقيمة ما بتنبعت إلا لما هدفها يتحرّك، فالراديو وهو واقف ما بيكلّف إشي.
+- المتصفحات ما بتشغّل صوت إلا بعد كليك أو لمسة. زر التشغيل بأول صفحة هو هالكليك، فالراديو وأول أغنية بيشتغلوا مع بعض.
+
+**بالكود.** [audio.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/audio.ts)، [sound.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/lib/sound.ts) والـ unit tests تبعته.
+
+## خفيف عن قصد
+
+- لوب `requestAnimationFrame` واحد بيشغّل كل إشي. كل جزء بيحكي إذا لسا بدّه فريمات؛ ولما ولا جزء بدّه، اللوب بينام، وبينام كمان بالتاب المخفي والموسيقى شغالة.
+- الأجزاء اللي بتتحرك وقت التوليف (الـ LCD، المؤشر، مسكات المقابض، الأنتين) إلها طبقات لحالها، فالمتصفح ما بيرجع يرسم جسم الراديو اللي تحتها.
+- من غير framework: السكربت كله حوالي 31 KB بعد الضغط.
+
+**بالكود.** [main.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/main.ts)، [state.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/state.ts).
+
+## القراية أول إشي
+
+- كل كلمة HTML حقيقي تحت المؤثرات. الـ canvas والسيجمنتات المطفية زينة، ومخفية عن قارئات الشاشة.
+- مقبض التوليف slider للكيبورد ولقارئات الشاشة، وكل محطة بتوصلها بروابط وبأزرار.
+- لما القرص يهدى، اسم المحطة بينحكى.
+- مع تقليل الحركة، التوليف بيصير فوري، الكلام ما بيتلخبط، الشاشة بتوقف، والصور ما بتطلع من مربعات.
+
+## الخصوصية من الأساس
+
+- ما في analytics ولا trackers ولا embeds ولا طلبات لطرف تالت. الخطوط والموسيقى والصور كلها من الموقع نفسه.
+- في Content Security Policy صارمة بتسمح بالسكربتات من الموقع نفسه بس، والصفحات ما فيها ولا سكربت inline.
+- الصور بيرجع ينعملها encode من غير الـ metadata تبعتها قبل ما تنزل عالنت.

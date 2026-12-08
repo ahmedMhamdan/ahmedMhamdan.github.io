@@ -99,7 +99,8 @@ function localize(en: Station, ar: StationAr): Station {
       chapters: e.chapters.map((c, i) => {
         const t = a.chapters[i];
         if (c.image && !t.alt) fail(`chapters[${i}] needs alt (the English chapter has a picture)`);
-        return { ...c, title: t.title, text: t.text, alt: t.alt };
+        if (/[A-Z]/.test(c.when) !== !!t.when) fail(`chapters[${i}]: when in words only where the English one is (${c.when})`);
+        return { ...c, whenWords: t.when, title: t.title, text: t.text, alt: t.alt };
       }),
       projects: e.projects.map((p, i) => {
         const t = a.projects[i];

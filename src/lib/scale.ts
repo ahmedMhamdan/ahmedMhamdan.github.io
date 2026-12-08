@@ -40,9 +40,13 @@ export function tickPath(line: number): string {
   return d;
 }
 
+/** The top of a station mark: on the scale line, from the top of the long ticks down, under the station's name
+ *  (2026-12-08; it stood higher, among the name's letters, and hid parts of them). */
+const markTop = (line: number) => baseline(line) - 10;
+
 /** Top-left corner of a 5×6px station mark. */
 export function markAt(freq: number) {
-  return { x: n2(TRACK_X + linePosition(freq) * TRACK_W - 2.5), y: n2(baseline(lineOf(freq)) - 19) };
+  return { x: n2(TRACK_X + linePosition(freq) * TRACK_W - 2.5), y: n2(markTop(lineOf(freq))) };
 }
 
 /**
@@ -51,7 +55,7 @@ export function markAt(freq: number) {
  */
 export function endArrow(): string {
   const x = TRACK_X + TRACK_W + 3;
-  const y = baseline(LINES.length - 1) - 19;
+  const y = markTop(LINES.length - 1);
   return `M${n2(x)} ${n2(y - 2.5)}L${n2(x + 7)} ${n2(y + 3)}L${n2(x)} ${n2(y + 8.5)}z`;
 }
 

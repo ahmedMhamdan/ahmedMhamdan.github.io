@@ -3,43 +3,69 @@
 // page, opened in a new tab from where it is linked, so the radio keeps playing in the first tab. Laid out like a
 // page of a radio's manual: the LCD tuned to the station it belongs to, numbered sections in seven-segment digits,
 // LED dots for bullets. No script and no canvas: plain HTML that reads the same without CSS.
-import { render, type CollectionEntry } from 'astro:content';
+// In Arabic too since 2026-12-08 (/ar/manual/, src/lib/reads.ts): right to left, the LCD spelling the name in Arabic
+// dots as the radio's does, the links to the Arabic pages, and a link to the same read in the other language.
+import { render } from 'astro:content';
+import { arabicDots } from '../build/arabic';
+import { LCD } from '../lib/dial';
+import { langOf, localPath, type Lang } from '../lib/i18n';
+import { blankRow, putDots, rowPath } from '../lib/lcd';
+import { readPath, type Read } from '../lib/reads';
 import { cardPath, freqText, spokenName, stationPath, type Station } from '../lib/stations';
 import { freqCells, keyCells } from '../lib/tuning';
-import { ui } from '../lib/ui';
+import { strings } from '../lib/ui';
 import Base from './Base.astro';
 
 interface Props {
-  read: CollectionEntry<'reads'>;
+  read: Read;
+  /** The station the read belongs to, in the page's language. */
   station?: Station;
 }
 
 const { read, station } = Astro.props;
+const lang = langOf(Astro.url);
+const ui = strings(lang);
+const other: Lang = lang === 'ar' ? 'en' : 'ar';
 const { data } = read;
 const { Content } = await render(read);
-const back = station ? stationPath(station.id) : '/';
+const back = station ? stationPath(station.id, lang) : localPath('/', lang);
 const key = station?.data.key ?? data.key ?? '';
+// Arabic: the name in the LCD's dots (the station's, or the read's own), against the right edge.
+let arPath: string | undefined;
+if (lang === 'ar') {
+  const name = station?.data.name ?? data.name ?? '';
+  const dots = await arabicDots(name, LCD.rows);
+  if (dots.w > LCD.cols) throw new Error(`The read's LCD name "${name}" is ${dots.w} dots wide; the row has ${LCD.cols}.`);
+  arPath = rowPath(putDots(blankRow(), dots, LCD.cols));
+}
+// The LCD's lamps and units stay in English, as on the radio.
+const en = lang === 'ar' ? 'en' : undefined;
 const card = {
-  path: cardPath(`read/${read.id}`),
+  path: cardPath(`read/${read.id}`, lang),
   alt: station
-    ? ui.cardAlt.replace('{freq}', freqText(station.data.freq)).replace('{station}', spokenName(station))
-    : ui.readCardAlt.replace('{key}', key),
+    ? ui.cardAlt.replace('{freq}', freqText(station.data.freq)).replace('{station}', spokenName(station, lang))
+    : ui.readCardAlt.replace('{key}', lang === 'ar' ? (data.name ?? key) : key),
 };
 const external = (href: string) => /^https?:/.test(href);
 // An address may break after a slash, never inside a word.
 const breakable = (text: string) => text.split('/').flatMap((part, i) => (i ? ['/', 'wbr', part] : [part]));
 ---
 
-<Base title={`${data.title} · ${ui.siteName}`} description={data.description} card={card}>
+<Base
+  title={`${data.title} · ${ui.siteName}`}
+  description={data.description}
+  card={card}
+  alternates={{ en: readPath(read.id, 'en'), ar: readPath(read.id, 'ar') }}
+>
   <a class="skip" href="#content">{ui.skipToContent}</a>
   <div class="read">
     <header class="top">
       <a class="back" href={back}>{ui.readBack}</a>
-      <a class="who" href="/">{ui.siteName}</a>
+      <a class="who" href={localPath('/', lang)}>{ui.siteName}</a>
     </header>
 
     <div class="rlcd" aria-hidden="true">
-      <span class="fm">{ui.fm}</span>
+      <span class="fm" lang={en}>{ui.fm}</span>
       {
         station ? (
           <span class="seg digits">
@@ -52,11 +78,17 @@ const breakable = (text: string) => text.split('/').flatMap((part, i) => (i ? ['
           </span>
         )
       }
-      <span class="mhz">{ui.mhz}</span>
-      <span class="seg dot alpha">
-        <span class="g">~~~~~~~~~</span>
-        <span class="l">{keyCells(key)}</span>
-      </span>
+      <span class="mhz" lang={en}>{ui.mhz}</span>
+      {
+        arPath !== undefined ? (
+          <span class="seg dot alpha ar"><span class="g" /><svg class="l" viewBox={`0 0 ${LCD.cols} ${LCD.rows}`} preserveAspectRatio="none" focusable="false"><path fill="currentColor" d={arPath} /></svg></span>
+        ) : (
+          <span class="seg dot alpha">
+            <span class="g">~~~~~~~~~</span>
+            <span class="l">{keyCells(key)}</span>
+          </span>
+        )
+      }
     </div>
 
     <main id="content">
@@ -97,7 +129,9 @@ const breakable = (text: string) => text.split('/').flatMap((part, i) => (i ? ['
       <p>
         <a href={back}>{ui.readBack}</a>
         <span class="sep" aria-hidden="true">·</span>
-        <a href="/contact/">{ui.readContact}</a>
+        <a href={localPath('/contact/', lang)}>{ui.readContact}</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href={readPath(read.id, other)} hreflang={other} lang={other}>{ui.otherLang.label}</a>
       </p>
     </footer>
   </div>
@@ -132,6 +166,9 @@ const breakable = (text: string) => text.split('/').flatMap((part, i) => (i ? ['
   }
   .back::before {
     content: '← ' / '';
+  }
+  .back:dir(rtl)::before {
+    content: '→ ' / '';
   }
 
   /* The LCD, as on the radio (Radio.astro), tuned to the station the read belongs to. */
@@ -172,6 +209,26 @@ const breakable = (text: string) => text.split('/').flatMap((part, i) => (i ? ['
     font-size: 22px;
     letter-spacing: 0.04em;
     padding-block-end: 4px;
+  }
+  /* Arabic: the name in dots over a grid of ghost dots, 14 rows (twice the English letters), as on the radio. */
+  .seg.ar {
+    display: block;
+    width: 7.704em;
+    height: 2em;
+  }
+  .seg.ar .g {
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect x='.11' y='.11' width='.78' height='.78'/%3E%3C/svg%3E")
+      0 0 / calc(100% / 54) calc(100% / 14);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Crect x='.11' y='.11' width='.78' height='.78'/%3E%3C/svg%3E")
+      0 0 / calc(100% / 54) calc(100% / 14);
+  }
+  .seg.ar svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   h1 {

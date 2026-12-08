@@ -1,6 +1,6 @@
 // The site's two languages (Ahmed, 2026-12-07): English at /, Arabic at /ar/, right to left. Each station has a
 // page in both, at the same address after the language's prefix: /work/elancer/ and /ar/work/elancer/. The long
-// reads stay in English (src/content/reads/), linked from both.
+// reads too, since 2026-12-08: /manual/ and /ar/manual/ (src/lib/reads.ts).
 
 export const LANGS = ['en', 'ar'] as const;
 export type Lang = (typeof LANGS)[number];

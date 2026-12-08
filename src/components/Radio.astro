@@ -816,15 +816,26 @@ const grainArt = art(
   /* Dial window. It is also a touch surface: drag along a row to tune (src/scripts/tuner.ts), while a
      vertical swipe still scrolls the page. */
   .dialwin {
+    --face: #0d0c0b;
     position: relative;
     border-radius: 8px;
-    background: #0d0c0b;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+    background: var(--face);
     padding: 6px 12px;
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+  }
+  /* The window's inner shadow lies over the scale and the names (2026-12-08), so the names' patches of the dial's
+     colour (.stn) darken with the face under it and never show as boxes near its edges. */
+  .dialwin::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+    pointer-events: none;
   }
   .dialwin[data-drag] {
     cursor: ew-resize;
@@ -842,7 +853,14 @@ const grainArt = art(
   .needles {
     will-change: transform;
   }
+  /* The needle passes behind the station names, the ticks and marks stay over them (2026-12-08): each name stands on a
+     patch of the dial's own colour (.stn), so the needle never cuts through its letters (it turned «عني» into «علي»). */
+  .scale:not(.needles) {
+    z-index: 2;
+  }
   .rows {
+    position: relative;
+    z-index: 1;
     list-style: none;
     height: 100%;
     display: grid;
@@ -896,7 +914,9 @@ const grainArt = art(
     letter-spacing: 0.08em;
     color: var(--quiet);
     white-space: nowrap;
-    padding: 0 2px;
+    padding: 0 3px;
+    border-radius: 2px;
+    background: var(--face);
     text-decoration: none;
   }
   .row.on .stn {
@@ -908,6 +928,12 @@ const grainArt = art(
   .stn.lock,
   .row.on .stn.lock {
     color: var(--amber);
+  }
+  /* Arabic names sit lower in a taller line than the English capitals: a line nearly as tight as theirs, lifted, so
+     their tails clear the marks under them and their patch hides no more of the needle than the letters need. */
+  .stn:lang(ar) {
+    line-height: 1.3;
+    margin-top: -3px;
   }
 
   /* Name plate */

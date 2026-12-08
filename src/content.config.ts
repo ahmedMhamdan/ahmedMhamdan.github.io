@@ -84,6 +84,8 @@ const stations = defineCollection({
           .array(
             z.object({
               when: z.string().max(4).regex(/^[A-Z0-9 -]+$/),
+              /** Set by the Arabic version only: a `when` in words (HOME, NOW, NEXT) in Arabic, lit in dots. */
+              whenWords: z.string().optional(),
               title: z.string(),
               text: z.string(),
               image: image().optional(),
@@ -169,7 +171,8 @@ const stations = defineCollection({
 
 // Long reads outside the dial (Ahmed, 2026-12-07): the Elancer security case study and the radio's manual. Each is
 // its own page, opened in a new tab from where it is linked, so the radio keeps playing in the first one. The entry
-// id is its URL: src/content/reads/work/elancer/security.md is /work/elancer/security/.
+// id is its URL: src/content/reads/work/elancer/security.md is /work/elancer/security/. Each has an Arabic version
+// under /ar/ since 2026-12-08 (readsAr below).
 const reads = defineCollection({
   loader: glob({ base: './src/content/reads', pattern: '**/*.md' }),
   schema: z
@@ -187,6 +190,8 @@ const reads = defineCollection({
       facts: z.array(z.object({ label: z.string(), value: z.string(), href: z.string().optional() })).default([]),
       /** When the words were last checked against what they describe, shown at the end. */
       checked: z.string().optional(),
+      /** Set by the Arabic version only: the LCD's name in Arabic dots, for a read with no station (the manual). */
+      name: z.string().optional(),
       // Until Ahmed approves the words: marked on the page, and the deploy refuses it (as for stations).
       placeholder: z.boolean().default(false),
     })
@@ -216,7 +221,8 @@ const stationsAr = defineCollection({
     morse: text.optional(),
     facts: z.array(z.object({ label: text, value: text.optional() })).default([]),
     actions: z.array(z.object({ label: text })).default([]),
-    chapters: z.array(z.object({ title: text, text, alt: text.optional() })).default([]),
+    /** `when` only where the English chapter's is words (HOME, NOW, NEXT): the same in Arabic, in dots. A year stays. */
+    chapters: z.array(z.object({ when: text.optional(), title: text, text, alt: text.optional() })).default([]),
     projects: z
       .array(
         z.object({
@@ -234,4 +240,23 @@ const stationsAr = defineCollection({
   }),
 });
 
-export const collections = { stations, reads, stationsAr };
+// The long reads in Arabic (Ahmed, 2026-12-08): each read's words, and its own body, in a file at the same place under
+// src/content/ar/reads/ (src/content/ar/reads/manual.md for manual). The station, the key and the links of the facts stay
+// in the English file, and src/lib/reads.ts lays one over the other. Facts go in the English file's order; a value may
+// be left out where it reads the same in both.
+const readsAr = defineCollection({
+  loader: glob({ base: './src/content/ar/reads', pattern: '**/*.md' }),
+  schema: z.object({
+    /** The LCD's name in dots, for a read with no station (the manual); a station's read shows the station's name. */
+    name: text.optional(),
+    title: text,
+    kicker: text,
+    lede: text,
+    description: text,
+    facts: z.array(z.object({ label: text, value: text.optional() })).default([]),
+    checked: text.optional(),
+    placeholder: z.boolean().default(false),
+  }),
+});
+
+export const collections = { stations, reads, stationsAr, readsAr };

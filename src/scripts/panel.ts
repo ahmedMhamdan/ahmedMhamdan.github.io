@@ -42,6 +42,8 @@ interface MorsePanel {
   decoded: number;
   sent: number;
   key: number;
+  /** The words under the line while they are sealed (2026-12-08), or null once open. */
+  secret: HTMLElement | null;
 }
 
 export function createPanel(program: HTMLElement, s: RadioState) {
@@ -80,6 +82,8 @@ export function createPanel(program: HTMLElement, s: RadioState) {
   let end = false;
   let decodes: Decode[] = [];
   let morse: MorsePanel | null = null;
+  // The hidden station's secret opens once a visit: after that it stands open whenever the station comes back.
+  let opened = false;
   let opacity = 0;
   const ctx = canvas.getContext('2d');
   const noise = ctx?.createImageData(canvas.width, canvas.height);
@@ -105,6 +109,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     decodes = [];
     morse = null;
     if (animate) startMorse(id, now);
+    view.querySelectorAll<HTMLImageElement>('.pic img').forEach(pending);
     if (!animate) return view.removeAttribute('aria-busy');
     rows(view);
     view.querySelectorAll<HTMLImageElement>('.pic img').forEach(resolve);
@@ -121,6 +126,8 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     const st = s.stations.find((x) => x.id === id);
     const line = st?.morse ? view.querySelector<HTMLElement>('[data-morse]') : null;
     if (!st?.morse || !line) return;
+    const secret = opened ? null : view.querySelector<HTMLElement>('[data-secret]');
+    secret?.classList.add('sealed');
     morse = {
       id,
       tl: timeline(st.morse),
@@ -129,8 +136,22 @@ export function createPanel(program: HTMLElement, s: RadioState) {
       decoded: -1,
       sent: -1,
       key: -2,
+      secret,
     };
     sendMorse(now);
+  }
+
+  /** The line has come through once: the secret's bars lift and its words decode out of static. */
+  function openSecret(now: number, animate: boolean) {
+    const el = morse?.secret;
+    if (!el || !morse) return;
+    morse.secret = null;
+    opened = true;
+    el.classList.remove('sealed');
+    if (!animate) return;
+    const words = [...el.querySelectorAll(':is(.lede, .txt p)')].filter((w) => !w.childElementCount);
+    decodes.push(...words.map((w) => ({ el: w, text: w.textContent ?? '', t0: now })));
+    if (decodes.length) view.setAttribute('aria-busy', 'true');
   }
 
   /** The hidden station's cells and marks at this moment of its line (only what changed). */
@@ -151,6 +172,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
       morse.marks[m.mark]?.classList.add('key');
       morse.key = m.mark;
     }
+    if (morse.secret && m.decoded >= morse.tl.text.length) openSecret(now, true);
   }
 
   function decode(now: number) {
@@ -207,6 +229,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     // motion it stands whole.
     if (morse && (s.locked?.id !== morse.id || !animate)) {
       if (!animate) {
+        openSecret(now, false);
         morse.cells.forEach((el) => el.classList.add('on'));
         morse.marks.forEach((el) => {
           el.classList.remove('key');
@@ -275,6 +298,16 @@ function rows(view: HTMLElement) {
     }
   };
   visit(view);
+}
+
+/** A picture still on its way (2026-12-08): its frame shows unlit LEDs, breathing (panel.css), until it loads. */
+function pending(img: HTMLImageElement) {
+  const frame = img.parentElement;
+  if (!frame || (img.complete && img.naturalWidth)) return;
+  frame.dataset.loading = '';
+  const off = () => delete frame.dataset.loading;
+  img.addEventListener('load', off, { once: true });
+  img.addEventListener('error', off, { once: true });
 }
 
 /**

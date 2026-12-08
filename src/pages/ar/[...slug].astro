@@ -1,23 +1,38 @@
 ---
 // Every other station in Arabic, at its English address after /ar/: /ar/work/elancer/, /ar/poetry/ (Ahmed,
-// 2026-12-07). The long reads stay in English, at their own addresses.
+// 2026-12-07). The long reads too, since 2026-12-08: /ar/manual/, /ar/work/elancer/security/.
 import '@fontsource-variable/cairo/wght.css';
 import RadioLayout from '../../layouts/RadioLayout.astro';
+import ReadLayout from '../../layouts/ReadLayout.astro';
+import { getReads } from '../../lib/reads';
 import { getStations, HOME_ID, pageTitle, plainLede } from '../../lib/stations';
 import { strings } from '../../lib/ui';
 
 export async function getStaticPaths() {
   const stations = await getStations('ar');
-  return stations.filter((s) => s.id !== HOME_ID).map((station) => ({ params: { slug: station.id }, props: { station, stations } }));
+  const reads = await getReads('ar');
+  return [
+    ...stations.filter((s) => s.id !== HOME_ID).map((station) => ({ params: { slug: station.id }, props: { station, stations } })),
+    ...reads.map((read) => ({
+      params: { slug: read.id },
+      props: { read, station: stations.find((s) => s.id === read.data.station), stations },
+    })),
+  ];
 }
 
-const { station, stations } = Astro.props;
+const { station, stations, read } = Astro.props;
 const ui = strings('ar');
 ---
 
-<RadioLayout
-  title={pageTitle(station, 'ar')}
-  description={station.data.lede ? plainLede(station.data.lede) : `${station.data.kicker ?? station.data.title} · ${ui.siteName}، ${ui.siteTagline}.`}
-  station={station}
-  stations={stations}
-/>
+{
+  read ? (
+    <ReadLayout read={read} station={station} />
+  ) : (
+    <RadioLayout
+      title={pageTitle(station!, 'ar')}
+      description={station!.data.lede ? plainLede(station!.data.lede) : `${station!.data.kicker ?? station!.data.title} · ${ui.siteName}، ${ui.siteTagline}.`}
+      station={station!}
+      stations={stations}
+    />
+  )
+}

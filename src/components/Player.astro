@@ -32,6 +32,13 @@ const rowLit = volumeLit(SOUND.volume, ROW_DOTS);
 const pct = String(Math.round(SOUND.volume * 100)).padStart(3, '!');
 // The song's position (Ahmed, 2026-12-03): a row of LEDs in a popover that opens from the song's name and time.
 const SEEK_DOTS = 31;
+// Previous and next keep the tape's direction in Arabic too, |◀ ▶| as on any player (2026-12-08): in a right-to-
+// left row next comes first. The song's position runs left to right for the same reason (dir="ltr" below).
+const steps = [
+  { attr: 'data-prev', label: ui.previousSong, d: 'M6 5h2.5v14H6zM19 5v14L9 12z' },
+  { attr: 'data-next', label: ui.nextSong, d: 'M15.5 5H18v14h-2.5zM5 5v14l10-7z' },
+];
+if (lang === 'ar') steps.reverse();
 ---
 
 <section class:list={['player', { many }]} aria-label={ui.listen} data-player hidden>
@@ -53,12 +60,11 @@ const SEEK_DOTS = 31;
   {
     many && (
       <div class="pnav">
-        <button class="ibtn pstep" type="button" data-prev aria-label={ui.previousSong}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h2.5v14H6zM19 5v14L9 12z" /></svg>
-        </button>
-        <button class="ibtn pstep" type="button" data-next aria-label={ui.nextSong}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 5H18v14h-2.5zM5 5v14l10-7z" /></svg>
-        </button>
+        {steps.map((s) => (
+          <button class="ibtn pstep" type="button" {...{ [s.attr]: '' }} aria-label={s.label}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={s.d} /></svg>
+          </button>
+        ))}
         <button class="ibtn" type="button" data-list-button aria-label={ui.playlist} popovertarget="playlist">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16v2.2H4zM4 11h16v2.2H4zM4 16h10v2.2H4z" /></svg>
         </button>
@@ -66,7 +72,7 @@ const SEEK_DOTS = 31;
     )
   }
   <button class="mini" type="button" data-fx aria-pressed="false"><i aria-hidden="true"></i>{ui.dialFx}</button>
-  <div class="pseek" id="seek" popover data-seek>
+  <div class="pseek" id="seek" popover dir="ltr" data-seek>
     <p class="sname" data-seek-name>{first.name}</p>
     <div class="srow">
       <span class="seg stime" aria-hidden="true"><span class="g">88:88</span><span class="l" data-seek-now>{timeCells(0)}</span></span>
@@ -98,8 +104,9 @@ const SEEK_DOTS = 31;
               aria-current={i === 0 ? 'true' : undefined}
             >
               <i aria-hidden="true" style={`--c:${t.color.lit}`} />
-              <span class="pt">{t.title}</span>
-              {t.artist && <span class="pa">{t.artist}</span>}
+              {/* bdi: an English title keeps its order in the Arabic list (its full stop, "104.6 Sky FM"). */}
+              <span class="pt"><bdi>{t.title}</bdi></span>
+              {t.artist && <span class="pa"><bdi>{t.artist}</bdi></span>}
             </button>
           </li>
         ))

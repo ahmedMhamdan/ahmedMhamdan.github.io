@@ -9,7 +9,7 @@ description: How Ahmed Hamdan's radio portfolio works inside, with no framework.
 facts:
   - { label: Built with, value: 'Astro 7, TypeScript' }
   - { label: In the browser, value: 'Canvas 2D, Web Audio, Pointer Events' }
-  - { label: Script, value: 'About 28 KB gzipped, no framework' }
+  - { label: Script, value: 'About 31 KB gzipped, no framework' }
   - { label: Source, value: 'github.com/ahmedMhamdan/ahmedMhamdan.github.io', href: 'https://github.com/ahmedMhamdan/ahmedMhamdan.github.io' }
 checked: Checked against the site's code on 7 December 2026.
 ---
@@ -57,7 +57,7 @@ The music plays through the radio, built with Web Audio:
 
 - One `requestAnimationFrame` loop drives everything. Each part says whether it still needs frames; when none does, the loop sleeps, and it sleeps in a hidden tab too while the music plays on.
 - The parts that move while tuning (the LCD, the needle, the knobs' grips, the antenna) have their own layers, so the browser never redraws the radio's case under them.
-- No framework: the whole script is about 28 KB gzipped.
+- No framework: the whole script is about 31 KB gzipped.
 
 **In the code.** [main.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/main.ts), [state.ts](https://github.com/ahmedMhamdan/ahmedMhamdan.github.io/blob/main/src/scripts/state.ts).
 

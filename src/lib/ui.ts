@@ -17,10 +17,11 @@ const en = {
     'A radio display tuned to {freq} MHz, {station}, above the name Ahmed Hamdan and the words cybersecurity graduate and full-stack developer.',
   // A long read's card without a station (src/og/card.ts).
   readCardAlt: 'A radio display reading {key}, above the name Ahmed Hamdan and the words cybersecurity graduate and full-stack developer.',
-  // The manual (src/content/reads/manual.md, in English): linked from the footer and the console note.
+  // The manual (src/content/reads/manual.md; in Arabic since 2026-12-08): linked from the footer and the console note.
   manualPath: '/manual/',
   howItWorks: 'How it works',
-  // What a screen reader hears after the manual's link and the other long reads' (they open in a new tab).
+  // What a screen reader hears after a link to a file of the site (a paper, from an action): on an Arabic page it is
+  // in English, and says so. The long reads have their Arabic pages (2026-12-08) and say only newTab.
   readNote: 'opens in a new tab',
   // The same page in the other language, at the end of the footer's hint (Program.astro).
   otherLang: { lang: 'ar', label: 'العربية' },
@@ -130,7 +131,7 @@ const ar: Strings = {
     'أحمد حمدان، خريج أمن سيبراني ومطوّر فول ستاك. ببني تطبيقات ويب بـ Laravel و React، والأمان بفكّر فيه من أول سطر.',
   cardAlt: 'شاشة راديو مضبوطة على {freq} MHz، {station}، فوق اسم أحمد حمدان وعبارة خريج أمن سيبراني ومطوّر فول ستاك.',
   readCardAlt: 'شاشة راديو تعرض {key}، فوق اسم أحمد حمدان وعبارة خريج أمن سيبراني ومطوّر فول ستاك.',
-  manualPath: '/manual/',
+  manualPath: '/ar/manual/',
   howItWorks: 'كيف بيشتغل',
   readNote: 'بالإنجليزي، وبيفتح بتاب جديد',
   otherLang: { lang: 'en', label: 'English' },
@@ -144,7 +145,7 @@ const ar: Strings = {
     'كل إشي هون مبني بإيدي: Astro و TypeScript و Canvas 2D و Web Audio، من غير ولا framework.',
     'الكود: https://github.com/ahmedMhamdan/ahmedMhamdan.github.io',
   ],
-  backPanelManual: 'كيف بيشتغل (بالإنجليزي): {url}',
+  backPanelManual: 'كيف بيشتغل: {url}',
   backPanelHire: 'بدك مطوّر؟ حط الراديو على {freq}: {url}',
   radio: 'الراديو',
   stations: 'المحطات',
@@ -173,11 +174,12 @@ const ar: Strings = {
   placeholder: 'لسا بشتغل عليه',
   contactHeading: 'ردّ عليّ على نفس الموجة',
   newTab: 'بيفتح بتاب جديد',
-  goodbye: 'شكرًا إنك سمعت. إن شاء الله بنشوفك مرة تانية.',
-  goodbyeWall: ['شكرا إنك سمعت', 'بنشوفك مرة تانية'],
+  // How Arab radio hosts sign off (Ahmed, 2026-12-08).
+  goodbye: 'كنت مع أحمد حمدان. إلى اللقاء.',
+  goodbyeWall: ['كنت مع أحمد حمدان', 'إلى اللقاء'],
   endKicker: 'آخر القرص',
-  endHeading: 'شكرًا إنك سمعت',
-  endText: 'إن شاء الله بنشوفك مرة تانية.',
+  endHeading: 'كنت مع أحمد حمدان',
+  endText: 'إلى اللقاء.',
   endKey: 'مع السلامة',
   endOfDial: 'آخر القرص',
   powerKicker: 'الراديو طافي',
@@ -206,5 +208,5 @@ const ar: Strings = {
 export const UI: Record<Lang, Strings> = { en, ar };
 export const strings = (lang: Lang): Strings => UI[lang];
 
-/** English: for what exists only in English (the long reads). */
+/** English: for what exists only in English. */
 export const ui: Strings = en;

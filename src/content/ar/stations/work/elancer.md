@@ -17,7 +17,7 @@ facts:
 actions:
   - { label: جرّب الديمو }
   - { label: الكود }
-  # The case study is in English (a long read): its link says so (hreflang, and to screen readers).
+  # The case study (a long read) has its Arabic page: the link opens /ar/work/elancer/security/ (2026-12-08).
   - { label: دراسة الحالة }
 ---
 
