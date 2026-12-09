@@ -148,6 +148,79 @@
   cursor: default;
 }
 
+/* The next station, at the end of a phone's panel (NextStation.astro, 2026-12-09): a row ending in the radio's
+   seek button, so a visitor who has read to the end tunes on from there. Phones only: on a desktop or a tablet
+   the radio stays in view beside the panel. */
+.view .nextst {
+  display: none;
+}
+@media (max-width: 699px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .view .nextst {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'k a'
+      'n a';
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 2px;
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    text-decoration: none;
+    color: var(--text);
+  }
+  .view .nextst .nk {
+    grid-area: k;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--quiet);
+  }
+  .view .nextst .nk:lang(ar) {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .view .nextst .nn {
+    grid-area: n;
+    font-weight: 700;
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+  }
+  .view .nextst .nn:lang(ar) {
+    letter-spacing: 0;
+  }
+  .view .nextst .nf {
+    margin-inline-start: 6px;
+    font-weight: 500;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    color: var(--label);
+  }
+  .view .nextst .na {
+    grid-area: a;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--rubber);
+    box-shadow:
+      0 3px 0 #0a0908,
+      0 4px 8px rgba(0, 0, 0, 0.5);
+    display: grid;
+    place-items: center;
+  }
+  .view .nextst .na svg {
+    width: 15px;
+    height: 15px;
+    fill: var(--label);
+  }
+  .view .nextst:active .na {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #0a0908;
+  }
+}
+
 /* image frames */
 /* The portrait is 30% of the panel, from 240px to 300px (as tall as a 436px panel's content box). */
 .view .about {

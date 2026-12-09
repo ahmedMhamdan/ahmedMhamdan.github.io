@@ -796,49 +796,80 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
 
   // ---- the power sign (Ahmed, 2026-12-03): while the radio waits for its power button, a big LED ⏻ and the
   // words TURN ON stand where the panel was, breathing, and send a faint ring at their brightest. On a phone
-  // the sign alone, in the strip. ----
+  // they stand in the strip (2026-12-09), the one part of the program always on screen under the radio. ----
   let breaths = -1;
-  let sign: { key: string; R: number; cx: number; cy: number; words: DotText | null; wy: number } | null = null;
+  interface SignBox {
+    key: string;
+    R: number;
+    /** The ring and its bar are drawn (a narrow strip has room for the words alone). */
+    ring: boolean;
+    cx: number;
+    cy: number;
+    words: DotText | null;
+    wx: number;
+    wy: number;
+  }
+  let sign: SignBox | null = null;
   /** Where the sign goes and how big: centred in the panel's area above a line of text (desktop, tablet), or
    * in the strip (phones); TURN ON under it at 2× or 1× where it fits. Computed once per size. */
-  function signBox() {
+  function signBox(): SignBox {
     const key = `${W}|${STG}|${TOP}|${SPEC}|${panelRow}|${footRow}`;
     if (sign?.key === key) return sign;
-    const wide = footRow > panelRow + 8;
-    const top = wide ? panelRow : TOP;
-    const bottom = wide ? footRow - 7 : STG - SPEC - 1; // room under it for the line of text
+    if (footRow <= panelRow + 8) return (sign = stripSign(key));
+    const top = panelRow;
+    const bottom = footRow - 7; // room under it for the line of text
     const avail = bottom - top;
     const R = Math.max(3, Math.min(13, Math.round(avail * 0.27)));
     const k = avail >= 2 * R + 1 + 3 * 2 + 14 ? 2 : avail >= 2 * R + 1 + 3 + 7 ? 1 : 0;
     const words = !k ? null : arabic ? arWords(ui.powerWall, k === 2 ? 14 : avail - (2 * R + 1 + 3)) : dotText(ui.powerWall, k);
     const total = 2 * R + 1 + (words ? 3 * k + words.h : 0);
     const cy = top + Math.floor((avail - total) / 2) + R;
-    return (sign = { key, R, cx: (W - 1) / 2, cy, words, wy: cy + R + 1 + 3 * k });
+    return (sign = { key, R, ring: true, cx: (W - 1) / 2, cy, words, wx: words ? Math.floor((W - words.w) / 2) : 0, wy: cy + R + 1 + 3 * k });
+  }
+  /** A phone's strip: the sign and TURN ON side by side where both fit (the sign at the start of the line), else
+   * TURN ON alone, else the sign alone. The music's rows are free: nothing plays before the power button. */
+  function stripSign(key: string): SignBox {
+    const avail = STG - TOP;
+    const words = arabic ? arWords(ui.powerWall, avail - 2) : dotText(ui.powerWall, 1);
+    const R = words ? Math.max(3, Math.floor((words.h - 1) / 2)) : 3;
+    const ink = words ? words.w - (arabic ? 0 : 1) : 0; // the LED font's text ends in a blank column
+    const pair = 2 * R + 1 + 3 + ink;
+    // The bar reaches one row above the ring.
+    const cy = TOP + Math.floor((avail - (2 * R + 2)) / 2) + R + 1;
+    const wy = words ? cy - Math.floor(words.h / 2) : 0;
+    if (words && pair + 4 <= W) {
+      const x0 = Math.floor((W - pair) / 2);
+      const rtlNow = document.dir === 'rtl';
+      return { key, R, ring: true, cx: rtlNow ? x0 + pair - 1 - R : x0 + R, cy, words, wx: rtlNow ? x0 : x0 + 2 * R + 4, wy };
+    }
+    if (words && ink <= W) return { key, R, ring: false, cx: (W - 1) / 2, cy, words, wx: Math.floor((W - ink) / 2), wy };
+    return { key, R, ring: true, cx: (W - 1) / 2, cy, words: null, wx: 0, wy: 0 };
   }
   function powerSign(t: number, still: boolean, now: number, bright = false) {
-    const { R, cx, cy, words, wy } = signBox();
+    const { R, ring, cx, cy, words, wx, wy } = signBox();
     const phase = (t / BREATH_S) % 1;
     const v = still || bright ? 1 : 0.6 + 0.4 * (0.5 - 0.5 * Math.cos(phase * Math.PI * 2));
-    const th = R >= 8 ? 1.1 : 0.6; // the ring's half-thickness
-    const gap = 0.62; // radians either side of straight up
-    for (let y = Math.floor(cy - R - 2); y <= Math.ceil(cy + R + 2); y++)
-      for (let x = Math.floor(cx - R - 2); x <= Math.ceil(cx + R + 2); x++) {
-        const dx = x - cx;
-        const dy = y - cy;
-        if (Math.abs(Math.hypot(dx, dy) - R) < th && Math.abs(Math.atan2(dx, -dy)) > gap) put(red, x, y, v);
-      }
-    // The bar: from above the ring's top down to just short of the centre, through the gap.
-    const bw = R >= 8 ? 2 : 1;
-    for (let y = Math.round(cy - R - 1); y <= Math.round(cy - R * 0.2); y++)
-      for (let b = 0; b < bw; b++) put(red, Math.round(cx - (bw - 1) / 2) + b, y, v);
-    if (words) {
-      const x0 = Math.floor((W - words.w) / 2);
-      for (let y = 0; y < words.h; y++) for (let x = 0; x < words.w; x++) if (words.m[y * words.w + x]) put(red, x0 + x, wy + y, v * 0.9);
+    if (ring) {
+      const th = R >= 8 ? 1.1 : 0.6; // the ring's half-thickness
+      const gap = 0.62; // radians either side of straight up
+      for (let y = Math.floor(cy - R - 2); y <= Math.ceil(cy + R + 2); y++)
+        for (let x = Math.floor(cx - R - 2); x <= Math.ceil(cx + R + 2); x++) {
+          const dx = x - cx;
+          const dy = y - cy;
+          if (Math.abs(Math.hypot(dx, dy) - R) < th && Math.abs(Math.atan2(dx, -dy)) > gap) put(red, x, y, v);
+        }
+      // The bar: from above the ring's top down to just short of the centre, through the gap.
+      const bw = R >= 8 ? 2 : 1;
+      for (let y = Math.round(cy - R - 1); y <= Math.round(cy - R * 0.2); y++)
+        for (let b = 0; b < bw; b++) put(red, Math.round(cx - (bw - 1) / 2) + b, y, v);
     }
+    if (words)
+      for (let y = 0; y < words.h; y++) for (let x = 0; x < words.w; x++) if (words.m[y * words.w + x]) put(red, wx + x, wy + y, v * 0.9);
     const n = Math.floor(t / BREATH_S + 0.5);
     if (!still && !bright && n !== breaths) {
       breaths = n;
-      if (t > 0.5) ripple(side(cx), cy, now, 0.35, R * 3.2);
+      // cx is where it stands on screen, in either direction (no side()).
+      if (t > 0.5) ripple(cx, cy, now, 0.35, R * 3.2);
     }
   }
 
@@ -855,7 +886,7 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
       if (!flashed) {
         flashed = true;
         const { cx, cy } = signBox();
-        ripple(side(cx), cy, now, 1, Math.max(W, H) * 0.8);
+        ripple(cx, cy, now, 1, Math.max(W, H) * 0.8);
         for (let y = TOP; y < STG - SPEC; y++) for (let x = 0; x < W; x++) put(amber, x, y, 0.25);
       }
       return;

@@ -105,7 +105,7 @@ function start() {
   const sound = player ? createAudio(need(player, 'audio'), s) : null;
   const renders: ((dt: number, now: number) => boolean)[] = [
     ...(sound ? [sound.render] : []),
-    createDial(radio, s),
+    createDial(radio, s, wake),
     createReadouts(radio, program, s),
     createPanel(program, s),
     createDock(radio, program, s),

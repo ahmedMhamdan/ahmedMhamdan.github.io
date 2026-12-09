@@ -2,7 +2,7 @@
 // Inputs: knob drag (one turn = 2 MHz), dragging along the dial window (the needle follows the pointer;
 // a tap on the track tunes to the nearest station on that line), wheel on the dial window and knob,
 // keys 1–5 and ← →, the knob as a slider, every station link (band keys, marks, preset keys, seek,
-// panel actions), and the browser's back and forward buttons. Numbers: docs/design/direction.md,
+// panel actions), a swipe across the phone's LED strip, and the browser's back and forward buttons. Numbers: docs/design/direction.md,
 // "Tuning model". The end of the dial (the arrow past the last station) tunes and locks like a station.
 // The hidden station (Ahmed, 2026-12-07) is not printed: seek, the band keys and a tap on the track pass it by,
 // while turning the knob, dragging along the dial, the wheel and the arrow keys on the knob find it (AFC too).
@@ -28,6 +28,7 @@ import { need, type RadioState } from './state';
 
 const DRAG_START_PX = 6; // a press must move this far sideways before it tunes (taps and swipes stay taps and swipes)
 const LOCK_BUZZ_MS = 8; // a tick under the finger when a drag reaches a station (phones that can vibrate)
+const SWIPE_PX = 48; // a swipe across the phone's LED strip seeks once it is this long (and mostly sideways)
 
 export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void) {
   const { stations } = s;
@@ -136,6 +137,32 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
       // On the last line, the end of the dial is one more place to tune to (its arrow).
       if (line === LINES.length - 1) best = best === undefined ? END : afcTarget(best, freq);
       if (best !== undefined) tuneTo(best);
+    },
+    true,
+  );
+
+  // Phones (2026-12-09): a swipe across the LED strip under the radio seeks, the dial's way round in either language:
+  // to the left for the next station, which stands to the right on the dial. Up and down still scroll the page
+  // (touch-action, Program.astro). Registered before main.ts's power button, so the press that turns the radio on
+  // (s.waiting) is never also a seek.
+  let swipe: { id: number; x: number; y: number } | null = null;
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      const onStrip = (e.target as Element | null)?.closest?.('[data-strip]');
+      swipe = onStrip && e.isPrimary && e.button === 0 && !s.waiting && !s.booting ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    },
+    true,
+  );
+  addEventListener('pointercancel', () => (swipe = null), true);
+  addEventListener(
+    'pointerup',
+    (e) => {
+      if (!swipe || e.pointerId !== swipe.id) return;
+      const dx = e.clientX - swipe.x;
+      const dy = e.clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > 1.5 * Math.abs(dy)) seek(dx < 0 ? 1 : -1);
     },
     true,
   );

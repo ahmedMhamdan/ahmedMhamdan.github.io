@@ -184,14 +184,20 @@ export const freqText = (freq: number) => freq.toFixed(1);
  */
 export function spokenName(s: Station, lang: Lang = 'en') {
   if (lang === 'ar') return `${bandLabel(s.data.band, lang)}، ${stationLabel(s)}`;
-  const brands: Record<string, string> = { github: 'GitHub', linkedin: 'LinkedIn' };
-  const soft = (text: string) =>
-    text
-      .toLowerCase()
-      .split(' ')
-      .map((w) => brands[w] ?? (/^[ivx]+$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
-      .join(' ');
   return `${soft(bandLabel(s.data.band))}, ${soft(s.data.key)}`;
+}
+
+/** The station's printed name (stationLabel) for assistive text: "Photos", "Poetry & Writing"; Arabic as printed. */
+export const spokenLabel = (s: Station, lang: Lang = 'en') => (lang === 'ar' ? stationLabel(s) : soft(stationLabel(s)));
+
+/** Capitals to words a screen reader says: "ELANCER" → "Elancer", "POEM III" → "Poem III", "GITHUB" → "GitHub". */
+function soft(text: string) {
+  const brands: Record<string, string> = { github: 'GitHub', linkedin: 'LinkedIn' };
+  return text
+    .toLowerCase()
+    .split(' ')
+    .map((w) => brands[w] ?? (/^[ivx]+$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ');
 }
 
 /** Document title of a station's page. A station titled with the site's name (ABOUT) goes by its key. */

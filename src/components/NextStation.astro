@@ -1,0 +1,31 @@
+---
+// The end of a station's panel on a phone (2026-12-09): the next station on the dial, so a visitor who has read to
+// the end goes on without scrolling back up to the dial. A plain link to its page; the tuner tunes to it instead
+// (src/scripts/tuner.ts), and dock.ts brings the new panel into view. Shown in the phone layouts only (panel.css).
+// Seek passes the hidden station by, as the seek buttons do; from CONTACT it goes round to ABOUT.
+import { langOf } from '../lib/i18n';
+import { freqText, neighbours, spokenLabel, stationLabel, stationPath, type Station } from '../lib/stations';
+import { strings } from '../lib/ui';
+
+interface Props {
+  station: Station;
+  stations: Station[];
+}
+
+const { station, stations } = Astro.props;
+const lang = langOf(Astro.url);
+const ui = strings(lang);
+const { next } = neighbours(stations, station.id);
+const freq = freqText(next.data.freq);
+// Its name reads as the link does, in the same order (WCAG 2.5.3, label in name), with the capitals as words.
+const name = `${ui.nextStation}: ${spokenLabel(next, lang)}${lang === 'ar' ? '،' : ','} ${freq} ${ui.mhz}`;
+---
+
+<a class="nextst" href={stationPath(next.id, lang)} data-next-station aria-label={name}>
+  {/* The space keeps the two words apart for screen readers: the build joins the spans otherwise. */}
+  <span class="nk">{ui.nextStation}</span>{' '}
+  <span class="nn">{stationLabel(next)} <span class="nf" dir="ltr">{freq} {ui.mhz}</span></span>
+  <span class="na" aria-hidden="true">
+    <svg viewBox="0 0 24 24" focusable="false"><path d="M16 4h3v16h-3zM3 4v16l12-8z"></path></svg>
+  </span>
+</a>

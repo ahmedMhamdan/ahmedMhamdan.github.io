@@ -1201,12 +1201,15 @@ const grainArt = art(
       padding-top: 60px;
       transform: none;
     }
+    /* At the case's right corner, past the keys, leaning out (2026-12-09): mirrored, so the spring's lean
+       (readouts.ts) points away from the keys. */
     .antenna {
       top: 12px;
       bottom: auto;
-      right: 46px;
+      right: 14px;
       width: 6px;
       height: 54px;
+      scale: -1 1;
     }
     .antenna::before {
       top: 24px;
@@ -1220,30 +1223,45 @@ const grainArt = art(
     .handle {
       display: none;
     }
-    /* The language keys at the start of the row, the preset keys centred in the rest (narrower on the
-       narrowest phones). */
+    /* The keys stand on the case's straight top edge, clear of its 22px corners (2026-12-09): the language
+       keys at the start, then a gap, then the preset keys sharing the rest of the row (at most 56px each,
+       centred beyond that). */
     .lkeys {
-      inset-inline-start: 0;
+      inset-inline-start: 22px;
       top: 36px;
       bottom: auto;
     }
     .keys {
-      inset-inline: 76px 0;
+      inset-inline: 106px 22px;
       top: 36px;
       bottom: auto;
     }
     .pk,
     .lk {
       position: relative;
-      width: 48px;
       height: 26px;
       border-radius: 6px 6px 0 0;
       place-items: start center;
       padding-top: 5px;
     }
+    .pk {
+      flex: 1 1 0;
+      max-width: 56px;
+    }
     .lk {
       width: 34px;
       padding-top: 6px;
+    }
+    /* ع: Arabic letters sit lower in their line than Latin ones; set on a tight line, it stays whole when pressed. */
+    .lk:lang(ar) {
+      padding-top: 1px;
+      font-size: 15px;
+      line-height: 15px;
+    }
+    /* A pressed key sinks less than on the desktop, so its lit label stays whole above the case. */
+    .pk.on,
+    .lk.on {
+      transform: translateY(4px);
     }
     /* A taller target, reaching up from the key. */
     .pk::before,

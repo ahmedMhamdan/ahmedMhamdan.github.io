@@ -3,7 +3,7 @@
 // - Once half the dial has scrolled under the top edge, its LCD docks at the top with the seek buttons
 //   (readouts.ts keeps its cells in step with the radio's); a press on it goes back up to the dial.
 // - A seek from the dock brings the new station's panel into view under it (the page's scroll-padding,
-//   RadioLayout.astro, keeps it clear of the dock).
+//   RadioLayout.astro, keeps it clear of the dock), and so does the next station at the end of a panel.
 // - Between stations the panel keeps its height, so the page never shrinks under a finger on the dial.
 // Layout is read only by observers and event handlers, never in a frame.
 import { need, type RadioState } from './state';
@@ -42,6 +42,13 @@ export function createDock(radio: HTMLElement, program: HTMLElement, s: RadioSta
   side.addEventListener('change', showDock);
   short.addEventListener('change', showDock);
   showDock();
+
+  // The next station from the end of a panel (NextStation.astro, 2026-12-09): the tuner takes the link, and the page
+  // goes back up to the panel's top at once, so the new station comes in where it is read from.
+  panel.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !phone.matches) return;
+    if ((e.target as Element).closest('[data-next-station]')) panel.scrollIntoView({ block: 'start', behavior: s.reduceMotion ? 'auto' : 'smooth' });
+  });
 
   let follow = false;
   dock?.addEventListener('click', (e) => {
