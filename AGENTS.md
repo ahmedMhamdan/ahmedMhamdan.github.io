@@ -55,10 +55,10 @@ src/
   data/tracks.ts           the playlist in playing order (title, artist, file, colours); songs Ahmed approved only (docs/CONTENT.md, Music); a git-ignored tracks.local.ts may list local files for development
   scripts/main.ts          client entry: state, one rAF loop that sleeps when idle and while the tab is hidden, and the power-on (the radio opens switched off and tunes in to the page's station; the first page of a visit waits for its power button, then the full power-up with a segment test)
   scripts/state.ts         the one shared state object (tuner writes, everything else reads)
-  scripts/tuner.ts         inputs (knob, dial drag, wheel, keys, links, back/forward), easing, AFC, lock
-  scripts/dial.ts          moves the SVG scale: needle, lit row, marks, preset keys, seek links
+  scripts/tuner.ts         inputs (knob, dial drag, wheel, keys, links, back/forward, a swipe across the phone's LED strip), easing, AFC, lock
+  scripts/dial.ts          moves the SVG scale: needle, lit row, marks, preset keys, seek links; on a phone, the needle's one-time hint that the dial moves
   scripts/readouts.ts      LCD (and the docked LCD, and VOLUME while it moves), lamps, meter, knob slider, antenna, stage head, speaker cone
-  scripts/dock.ts          phones: the LCD docked at the top once the dial scrolls away, seek follow, the panel's height held between stations
+  scripts/dock.ts          phones: the LCD docked at the top once the dial scrolls away, seek follow (and the next station's), the panel's height held between stations
   scripts/panel.ts         panel swap from <template>, decode, pixel resolve, static, idle, URL/title/announcement
   scripts/wall.ts          LED wall: band animations, billboards, the stations' scenes (PHOTOS' camera, CAPRI's face in a chat, JARVIS's growing graph, the hidden station's Morse lamp and tape), noise, ripples, music spectrum, the goodbye at the end of the dial; one canvas pixel per dot, scaled and masked by CSS; its LED colour follows the song
   scripts/ledfont.ts       the wall's 5×7 dot-matrix font (1×, or 2×/3× smoothed with Scale2x/Scale3x)
@@ -71,6 +71,7 @@ src/
   scripts/carry.ts         the language keys' switch keeps the moment: a note in sessionStorage so the other page opens on, tuned, with the song playing on
   og/card.ts               each station's link-preview card (1200×630 PNG), drawn at build time with sharp; og/woff.ts turns the self-hosted WOFF into TTF for it
   build/arabic.ts          build time: Arabic words in LED dots (Noto Kufi through sharp's Pango, nuqtas set apart); tests in arabic.test.ts
+  build/app.ts             build time: the home-screen app: a web app manifest per language and its icons (the favicon drawn with sharp)
   layouts/Base.astro       html shell, fonts, meta
   layouts/RadioLayout.astro      every station page: radio left, program right; complete without JS
   layouts/ReadLayout.astro       a long read, laid out like a page of the radio's manual; no script
@@ -78,12 +79,14 @@ src/
   components/Program.astro LED wall (dot grid, canvas, mask), stage head, panel, footer hint and player
   components/Player.astro  music player markup and the song list (a popover), rendered only when tracks.ts lists a song
   components/Panel*.astro  panel layouts: about, story, gallery, case, list, covers, projects, contact, signal (the hidden station) (+ PanelHead, Lede, Pic, Actions)
+  components/NextStation.astro   the end of a station's panel on a phone: a link to the next station on the dial
   pages/index.astro        home (ME · ABOUT), with the schema.org WebSite and Person data
   pages/[...slug].astro    every other station, and the long reads
   pages/ar/                the Arabic pages: index.astro (/ar/) and [...slug].astro (the stations and the long reads)
   pages/404.astro          "NO SIGNAL" (not indexed)
   pages/og/[name].png.ts   the cards, at /og/<id>.png (og:image)
   pages/sitemap.xml.ts, pages/robots.txt.ts   the sitemap (every printed station and the long reads) and robots.txt
+  pages/manifest.webmanifest.ts, pages/ar/manifest.webmanifest.ts, pages/icons/[name].png.ts, pages/apple-touch-icon.png.ts   the home-screen app's manifests and icons (src/build/app.ts)
   styles/global.css        design tokens, @font-face for DSEG, segment readout classes
   styles/panel.css         panel layout styles (global, scoped under .view; container queries)
 public/fonts/              DSEG7 Classic Bold woff2 + SIL OFL licence (keep the licence file), RadioDot.woff2 (the LCD's dot-matrix letters)
