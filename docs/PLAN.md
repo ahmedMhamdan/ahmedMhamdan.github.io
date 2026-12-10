@@ -540,6 +540,7 @@ If current code contradicts the plan or a material decision is missing, stop and
 - **2026-12-10:** Ahmed: soften the rough edges between the radio, the LED strip and the panel, "and thats all", then commit, push and deploy (`docs/DECISIONS.md`, 2026-12-10, "Soft edges ...").
   - Built: the wall's unlit dots fade in beside the radio (mirrored in Arabic) and, on a phone, in under the head unit and out above the panel; the stripes fade out before the wall (`Program.astro`, `Radio.astro`).
   - Checks: `npm run check` clean; `npm test` 81/81; `npm run build` 29 pages. In the browser at 1536×730, 390×844 and 844×390, in English and Arabic: the fades in place, lit dots whole over them, no console errors. `phone-better-e2e` 71/71.
+  - Pushed at Ahmed's request (code `b270a4f`, docs `6b1f75d`; CI passed) and deployed (run 48634731809). Live check passed: the pages answer 200 in both languages, a missing page 404; the stylesheet is the local build's, with the fades; the fades in place at 1536×730, 390×844 and 844×390 in both languages, no console errors; `phone-better-e2e` 71/71.
 
 ### Closure Checklist
 
