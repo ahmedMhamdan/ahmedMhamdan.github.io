@@ -541,6 +541,7 @@ If current code contradicts the plan or a material decision is missing, stop and
   - Built: the wall's unlit dots fade in beside the radio (mirrored in Arabic) and, on a phone, in under the head unit and out above the panel; the stripes fade out before the wall (`Program.astro`, `Radio.astro`).
   - Checks: `npm run check` clean; `npm test` 81/81; `npm run build` 29 pages. In the browser at 1536×730, 390×844 and 844×390, in English and Arabic: the fades in place, lit dots whole over them, no console errors. `phone-better-e2e` 71/71.
   - Pushed at Ahmed's request (code `b270a4f`, docs `6b1f75d`; CI passed) and deployed (run 48634731809). Live check passed: the pages answer 200 in both languages, a missing page 404; the stylesheet is the local build's, with the fades; the fades in place at 1536×730, 390×844 and 844×390 in both languages, no console errors; `phone-better-e2e` 71/71.
+  - Then Ahmed: "now the box make its edges soft but still visible and commit everything and push and deploy". Built: the panel's soft edge (a fainter hairline, a soft inner rim, a little dark outside), on desktop, tablet and phone and in the phone's power and end states. Checks: `npm run check` clean; `npm test` 81/81; `npm run build` 29 pages; in the browser at 1536×730, 390×844 and 844×390 in both languages, the edge soft and visible, no console errors. His two LinkedIn pictures (`linkedin-portfolio-89fm.png`, `linkedin-radio-cover.png`) committed at the repo root, each in its own push; they are not part of the site.
 
 ### Closure Checklist
 

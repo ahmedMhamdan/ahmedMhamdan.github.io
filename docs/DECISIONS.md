@@ -8,6 +8,7 @@ Newest first. Each entry: context, decision, rationale, consequences. Do not reo
 - **Decision:** the wall's unlit dots fade in from the ground at the edge beside the radio (96px; mirrored in Arabic), and a phone's strip fades in under the head unit (40px) and out above the panel's edge; lit dots are drawn over the fade, so words and the music's bars stay whole. The stripes fade out over the radio column's last 72px instead of stopping on the wall's edge. Nothing else changes: no glow, the panel as it was.
 - **Rationale:** the fades are static CSS layers (`.wall::after` under the canvas, `.stripes::after` under the radio), so they cost nothing per frame.
 - **Consequences:** `npm run check`, `npm test` 81/81 and the build pass; `phone-better-e2e` 71/71.
+- **Then the panel** (Ahmed: "now the box make its edges soft but still visible"): its crisp 1px `--rule` line became a soft edge, on every screen and in every state that draws the plate: the hairline at 60%, a 12px rim of `--rule` inside it, and a little `--ground` outside (12px, spread 2px, 70%) so the dots dim into it (`--edge` in `Program.astro`). The rim stays inside the panel's padding, clear of the text.
 
 ## 2026-12-09: The phone's keys stand on the case, TURN ON is in the strip, and the phone gets a next station, a swipe, a hint and a home-screen icon
 
