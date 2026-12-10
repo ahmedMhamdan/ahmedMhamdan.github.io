@@ -386,6 +386,24 @@ const grainArt = art(
     overflow: hidden;
     pointer-events: none;
   }
+  /* Soft edges (Ahmed, 2026-12-10): the stripes fade out before the LED wall instead of stopping on its edge.
+     Over their layers, under the radio. An upright phone has no wall beside the radio (below). */
+  .stripes::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 72px;
+    background: linear-gradient(to left, var(--ground), transparent);
+  }
+  .stripes:dir(rtl)::after {
+    background: linear-gradient(to right, var(--ground), transparent);
+  }
+  @media (max-width: 699px) {
+    .stripes::after {
+      display: none;
+    }
+  }
   .stripes svg,
   .stripes .art,
   .stripes .grain {

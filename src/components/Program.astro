@@ -127,6 +127,20 @@ const others = stations.filter((s) => s.id !== station.id);
     position: absolute;
     inset: 0;
     overflow: hidden;
+    isolation: isolate;
+  }
+  /* Soft edges (Ahmed, 2026-12-10: "make rough edges fine"): the unlit dots fade in from the ground where the
+     wall meets the radio, so the grid does not start on a hard line. Between the unlit dots and the canvas,
+     so lit dots stay whole up to the edge. Phones fade the strip's top and bottom instead (below). */
+  .wall::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to right, var(--ground), transparent 96px);
+  }
+  .wall:dir(rtl)::after {
+    background: linear-gradient(to left, var(--ground), transparent 96px);
   }
   .wall::before {
     content: '';
@@ -140,6 +154,7 @@ const others = stations.filter((s) => s.id !== station.id);
   }
   .wall canvas {
     position: absolute;
+    z-index: 1;
     top: 0;
     left: 0;
     image-rendering: pixelated;
@@ -417,6 +432,17 @@ const others = stations.filter((s) => s.id !== station.id);
     .wall {
       inset: 0 0 auto;
       height: 144px;
+    }
+    /* The strip's unlit dots fade in under the head unit and out again above the panel's edge (the last 16px,
+       under the panel), so neither edge is a hard line beside the panel's corners. */
+    .wall::after,
+    .wall:dir(rtl)::after {
+      background: linear-gradient(
+        var(--ground),
+        transparent 40px,
+        transparent calc(100% - 52px),
+        var(--ground) calc(100% - 16px)
+      );
     }
     /* Over the strip, above the panel's edge: a swipe across it seeks (tuner.ts). Up and down still scroll the
        page, and two fingers still zoom. */
