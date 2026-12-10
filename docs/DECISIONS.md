@@ -2,6 +2,13 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-10: Soft edges between the radio, the LED wall and the panel
+
+- **Context:** Ahmed: "there is a rough edge between the box and the strip and between those and the radio". The phone's strip started on a hard line under the head unit, its unlit dots ran up to the panel's corners, and on a desktop the wall's grid began on a straight line beside the radio, where the stripes stopped dead. Shown fades, then a light-leak and a whole-site glow, he set those aside: "make the site like before just make rough edges fine and thats all".
+- **Decision:** the wall's unlit dots fade in from the ground at the edge beside the radio (96px; mirrored in Arabic), and a phone's strip fades in under the head unit (40px) and out above the panel's edge; lit dots are drawn over the fade, so words and the music's bars stay whole. The stripes fade out over the radio column's last 72px instead of stopping on the wall's edge. Nothing else changes: no glow, the panel as it was.
+- **Rationale:** the fades are static CSS layers (`.wall::after` under the canvas, `.stripes::after` under the radio), so they cost nothing per frame.
+- **Consequences:** `npm run check`, `npm test` 81/81 and the build pass; `phone-better-e2e` 71/71.
+
 ## 2026-12-09: The phone's keys stand on the case, TURN ON is in the strip, and the phone gets a next station, a swipe, a hint and a home-screen icon
 
 - **Context:** Ahmed on the phone version: "the radio buttons above need fix and what ideas to make the phone one better". Over the case, the language keys stood on its rounded left corner, the five preset keys (48px each) ran onto the right one, the antenna stood over key 5, and a pressed key sank far enough that its lit digit went into the case. Shown the fixed row and five ideas, he asked for all of them: "ok do the 5 fixes".
