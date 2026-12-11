@@ -2,6 +2,10 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-11: Poetry links to Ko-fi
+
+Ahmed supplied his Ko-fi page for the coffee link in both languages. The hiring link still tunes to Contact.
+
 ## 2026-12-10: Soft edges between the radio, the LED wall and the panel
 
 - **Context:** Ahmed: "there is a rough edge between the box and the strip and between those and the radio". The phone's strip started on a hard line under the head unit, its unlit dots ran up to the panel's corners, and on a desktop the wall's grid began on a straight line beside the radio, where the stripes stopped dead. Shown fades, then a light-leak and a whole-site glow, he set those aside: "make the site like before just make rough edges fine and thats all".
