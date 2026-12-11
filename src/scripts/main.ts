@@ -20,6 +20,7 @@
 // same radio had only changed its language.
 import { LO, type PageDots, type StationInfo } from '../lib/dial';
 import { createAudio } from './audio';
+import { setLanguage } from './lang';
 import { carried, onSwitch } from './carry';
 import { createDial } from './dial';
 import { createDock } from './dock';
@@ -60,8 +61,8 @@ interface RadioData {
 
 function start() {
   const data: RadioData = JSON.parse(need(document, '#radio-data').textContent ?? '');
-  const radio = need(document, '[data-radio]');
-  const program = need(document, '.program');
+  let radio = need(document, '[data-radio]');
+  let program = need(document, '.program');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const s = createState(data.stations, data.current, motion.matches);
   s.dots = data.dots;
@@ -100,22 +101,55 @@ function start() {
     schedule();
   };
 
-  const step = createTuner(radio, s, wake);
-  // The audio renders first: the cone and the wall read the music it measures.
+  const speaker = need(radio, '[data-speaker]');
   const sound = player ? createAudio(need(player, 'audio'), s) : null;
-  const renders: ((dt: number, now: number) => boolean)[] = [
-    ...(sound ? [sound.render] : []),
-    createDial(radio, s, wake),
-    createReadouts(radio, program, s),
-    createPanel(program, s),
-    createDock(radio, program, s),
-    createWall(program, s, wake),
-    ...(player && sound ? [createPlayer(player, radio, s, sound, wake, waiting)] : []),
-  ];
-
-  // Photos open large on a press (no frames of their own: the browser animates them).
-  createPhotos(program, s);
-  onSwitch();
+  const music = player && sound ? createPlayer(player, radio, s, sound, wake, waiting) : null;
+  let controls = new AbortController();
+  function bind() {
+    const signal = controls.signal;
+    createPhotos(program, s, signal);
+    return [
+      createTuner(radio, s, wake, signal),
+      ...(sound ? [sound.render] : []),
+      createDial(radio, s, wake),
+      createReadouts(radio, program, s),
+      createPanel(program, s),
+      createDock(radio, program, s, signal),
+      createWall(program, s, wake, signal),
+      ...(music ? [music.render] : []),
+    ];
+  }
+  let renders = bind();
+  onSwitch((page) => {
+    const next: RadioData = JSON.parse(need(page, '#radio-data').textContent ?? '');
+    const shell = need(page, '.page');
+    const nextRadio = need(shell, '[data-radio]');
+    const nextProgram = need(shell, '.program');
+    controls.abort();
+    controls = new AbortController();
+    if (player) need(nextProgram, '[data-player]').replaceWith(player);
+    need(nextRadio, '[data-speaker]').replaceWith(speaker);
+    need(document, '.page').replaceWith(shell);
+    for (const selector of ['.skip', '#radio-data', '[data-tuner-status]'])
+      need(document, selector).replaceWith(need(page, selector));
+    radio = nextRadio;
+    program = nextProgram;
+    root.lang = page.documentElement.lang;
+    root.dir = page.documentElement.dir;
+    setLanguage(root.lang === 'ar' ? 'ar' : 'en');
+    const metadata = 'title, meta[name="description"], meta[name="robots"], meta[property], meta[name^="twitter:"], link[rel="canonical"], link[rel="alternate"], link[rel="manifest"], script[type="application/ld+json"]';
+    document.head.querySelectorAll(metadata).forEach(el => el.remove());
+    document.head.append(...page.head.querySelectorAll(metadata));
+    Object.assign(s, createState(next.stations, next.current, motion.matches), { audio: s.audio, lit: s.lit, dots: next.dots });
+    delete root.dataset.await;
+    delete root.dataset.hello;
+    root.dataset.power = 'on';
+    renders = bind();
+    music?.localize();
+    frame(performance.now());
+    if (document.activeElement === document.body)
+      document.querySelector<HTMLElement>('[data-lang-switch]')?.focus({ preventScroll: true });
+  });
 
   function frame(now: number) {
     // The first frame is called directly, after the modules may have asked for one while they were made:
@@ -124,7 +158,7 @@ function start() {
     raf = 0;
     const dt = Math.min(50, Math.max(0, now - last));
     last = now;
-    let busy = step(dt, now);
+    let busy = false;
     for (const render of renders) busy = render(dt, now) || busy;
     if (busy) schedule();
   }

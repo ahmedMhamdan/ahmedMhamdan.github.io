@@ -100,7 +100,7 @@ interface Billboard {
   v: Float32Array | null;
 }
 
-export function createWall(program: HTMLElement, s: RadioState, wake: () => void) {
+export function createWall(program: HTMLElement, s: RadioState, wake: () => void, signal: AbortSignal) {
   const box = need(program, '.wall'); // the area the wall may light (CSS decides it)
   const canvas = need<HTMLCanvasElement>(box, 'canvas');
   const stagehead = need(program, '.stagehead');
@@ -168,10 +168,12 @@ export function createWall(program: HTMLElement, s: RadioState, wake: () => void
   const resize = new ResizeObserver(measure);
   resize.observe(box);
   resize.observe(stagehead);
-  new IntersectionObserver(([e]) => {
+  const visibility = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (visible) wake();
-  }).observe(box);
+  });
+  visibility.observe(box);
+  signal.addEventListener('abort', () => { visibility.disconnect(); resize.disconnect(); });
 
   function applySize({ w, h, stage, foot, head }: NonNullable<typeof pending>) {
     const nw = Math.floor(w / P);

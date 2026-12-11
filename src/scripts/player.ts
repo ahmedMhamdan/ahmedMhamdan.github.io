@@ -68,6 +68,8 @@ export function createPlayer(
 ) {
   const a = s.audio;
   const media = need<HTMLAudioElement>(player, 'audio');
+  // Keep the playing element connected even as the translated radio and player controls move.
+  document.body.append(media);
   const play = need<HTMLButtonElement>(player, '[data-play]');
   const icon = need<SVGPathElement>(play, 'path');
   const fx = need<HTMLButtonElement>(player, '[data-fx]');
@@ -530,7 +532,30 @@ export function createPlayer(
 
   player.hidden = false;
 
-  return function render(dt: number, now: number): boolean {
+  function localize() {
+    player.setAttribute('aria-label', ui.listen);
+    play.setAttribute('aria-label', a.playing && !stopping ? ui.pause : ui.play);
+    for (const el of sliders) el.setAttribute('aria-label', ui.volume);
+    need(player, '.pcap > span').textContent = ui.listen;
+    fx.lastChild!.textContent = ui.dialFx;
+    nowText.textContent = `${ui.track}: ${songs[index]?.dataset.name ?? ''}`;
+    for (const selector of ['[data-seek-button]', '[data-seek-dots]'])
+      player.querySelector(selector)?.setAttribute('aria-label', ui.position);
+    if (row) need(row, '.pvl').textContent = ui.volumeLabel;
+    need(list, '.phead').textContent = ui.playlist;
+    need(list, 'ol').setAttribute('aria-label', ui.playlist);
+    listButton?.setAttribute('aria-label', ui.playlist);
+    const prev = player.querySelector('[data-prev]');
+    const next = player.querySelector('[data-next]');
+    if (prev && next) {
+      prev.setAttribute('aria-label', ui.previousSong);
+      next.setAttribute('aria-label', ui.nextSong);
+      if (document.dir === 'rtl') prev.before(next);
+      else next.before(prev);
+    }
+  }
+
+  function render(dt: number, now: number): boolean {
     if (a.playing && !s.reduceMotion && now - stepAt >= SOUND.marqueeMs) {
       stepAt = now;
       marquee.textContent = marqueeCells(title, ++step);
@@ -553,5 +578,6 @@ export function createPlayer(
 
     // The audio keeps the loop running while the music plays.
     return p < 1 || beat !== want;
-  };
+  }
+  return { render, localize };
 }

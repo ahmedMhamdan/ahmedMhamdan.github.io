@@ -15,7 +15,7 @@ const PHONE = `(max-width: 699px), ${SIDE}`;
 const SHORT = '(max-width: 699px) and (max-height: 399px) and (pointer: fine)';
 const DOCK_H = 56; // 44px LCD and buttons + 6px above and below (Radio.astro)
 
-export function createDock(radio: HTMLElement, program: HTMLElement, s: RadioState) {
+export function createDock(radio: HTMLElement, program: HTMLElement, s: RadioState, signal: AbortSignal) {
   const panel = need(program, '.panel');
   const dialwin = need(radio, '.dialwin');
   const dock = document.querySelector<HTMLElement>('[data-dock]');
@@ -31,16 +31,17 @@ export function createDock(radio: HTMLElement, program: HTMLElement, s: RadioSta
     dock.hidden = !upright;
     dock.classList.toggle('on', upright && dialAway);
   };
-  new IntersectionObserver(
+  const visibility = new IntersectionObserver(
     ([e]) => {
       dialAway = e.intersectionRatio < 0.5 && e.boundingClientRect.top < DOCK_H;
       showDock();
     },
     { rootMargin: `-${DOCK_H}px 0px 0px 0px`, threshold: [0, 0.5, 1] },
-  ).observe(dialwin);
-  phone.addEventListener('change', showDock);
-  side.addEventListener('change', showDock);
-  short.addEventListener('change', showDock);
+  );
+  visibility.observe(dialwin);
+  phone.addEventListener('change', showDock, { signal });
+  side.addEventListener('change', showDock, { signal });
+  short.addEventListener('change', showDock, { signal });
   showDock();
 
   // The next station from the end of a panel (NextStation.astro, 2026-12-09): the tuner takes the link, and the page
@@ -63,7 +64,9 @@ export function createDock(radio: HTMLElement, program: HTMLElement, s: RadioSta
 
   // ---- the panel holds its height between stations (phones only: on a desktop it is a fixed row) ----
   let height = 0;
-  new ResizeObserver(([e]) => (height = e.borderBoxSize?.[0]?.blockSize ?? panel.offsetHeight)).observe(panel);
+  const size = new ResizeObserver(([e]) => (height = e.borderBoxSize?.[0]?.blockSize ?? panel.offsetHeight));
+  size.observe(panel);
+  signal.addEventListener('abort', () => { size.disconnect(); visibility.disconnect(); });
   let holding = false;
   let current = s.current;
 

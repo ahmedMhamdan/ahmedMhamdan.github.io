@@ -62,7 +62,7 @@ const OPEN: Keyframe = { transform: 'none', clipPath: 'inset(0px 0px round 0px)'
 
 const onScreen = (r: DOMRect) => r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 
-export function createPhotos(program: HTMLElement, s: RadioState) {
+export function createPhotos(program: HTMLElement, s: RadioState, signal: AbortSignal) {
   let photos: Photo[] = [];
   let at = 0;
   let box: ReturnType<typeof build> | null = null;
@@ -114,6 +114,7 @@ export function createPhotos(program: HTMLElement, s: RadioState) {
     dialog.append(bg, fig, close, prev, next);
     dialog.setAttribute('aria-labelledby', text.id);
     document.body.append(dialog);
+    signal.addEventListener('abort', () => dialog.remove());
 
     close.addEventListener('click', shut);
     prev.addEventListener('click', () => go(-1));
@@ -148,7 +149,7 @@ export function createPhotos(program: HTMLElement, s: RadioState) {
       if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) go((dx < 0 ? 1 : -1) * (document.dir === 'rtl' ? -1 : 1));
       else if (Math.abs(dx) < TAP_PX && Math.abs(dy) < TAP_PX && e.target === bg) shut();
     });
-    addEventListener('resize', () => dialog.open && fit(photos[at]));
+    addEventListener('resize', () => dialog.open && fit(photos[at]), { signal });
     return { dialog, bg, img, cap, text, count, close, prev, next };
   }
 

@@ -3,5 +3,10 @@
 import type { Lang } from '../lib/i18n';
 import { UI } from '../lib/ui';
 
-export const lang: Lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
-export const ui = UI[lang];
+export let lang: Lang = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+export let ui = UI[lang];
+
+export function setLanguage(next: Lang) {
+  lang = next;
+  ui = UI[next];
+}

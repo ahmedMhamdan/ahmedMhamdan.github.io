@@ -21,7 +21,7 @@ const IDLE = 'idle';
 const END = 'end';
 const DECODE_MS = 600;
 // The decode's random characters, in the page's script: Arabic resolves out of Arabic letters.
-const GLYPHS = lang === 'ar' ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي' : 'abcdefghijklmnopqrstuvwxyz0123456789';
+
 const RESOLVE_STEPS = [40, 26, 16, 10, 6, 3]; // block sizes in px, 95 ms apart
 const RESOLVE_MS = 95;
 const MAX_ROW = 8; // rows after this one come in together
@@ -45,6 +45,7 @@ interface MorsePanel {
 }
 
 export function createPanel(program: HTMLElement, s: RadioState) {
+  const glyphs = lang === 'ar' ? 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي' : 'abcdefghijklmnopqrstuvwxyz0123456789';
   const view = need(program, '.view');
   const canvas = need<HTMLCanvasElement>(program, 'canvas.static');
   const status = need(document, '[data-tuner-status]');
@@ -159,7 +160,7 @@ export function createPanel(program: HTMLElement, s: RadioState) {
     decodes = decodes.filter((d) => {
       const k = Math.min(1, (now - d.t0) / DECODE_MS);
       const n = Math.floor(d.text.length * k);
-      d.el.textContent = d.text.slice(0, n) + d.text.slice(n).replace(/\S/g, () => GLYPHS[(Math.random() * GLYPHS.length) | 0]);
+      d.el.textContent = d.text.slice(0, n) + d.text.slice(n).replace(/\S/g, () => glyphs[(Math.random() * glyphs.length) | 0]);
       return k < 1;
     });
     if (!decodes.length) view.removeAttribute('aria-busy');

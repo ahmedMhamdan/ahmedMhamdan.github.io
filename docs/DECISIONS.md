@@ -2,6 +2,10 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-11: Switch language during playback
+
+The language keys load the translated station in place. The same audio element and Web Audio graph keep playing while the radio changes language and direction. Back and Forward also switch languages in place.
+
 ## 2026-12-11: Elancer homepage and Morse text
 
 The Elancer demo opens on its homepage. The hidden station fades its message in on arrival while the Morse transmission plays. Reduced motion displays the message immediately.

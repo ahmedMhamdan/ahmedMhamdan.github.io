@@ -30,7 +30,7 @@ const DRAG_START_PX = 6; // a press must move this far sideways before it tunes 
 const LOCK_BUZZ_MS = 8; // a tick under the finger when a drag reaches a station (phones that can vibrate)
 const SWIPE_PX = 48; // a swipe across the phone's LED strip seeks once it is this long (and mostly sideways)
 
-export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void) {
+export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void, signal: AbortSignal) {
   const { stations } = s;
   const byPath = new Map(stations.map((st) => [st.path, st]));
   const knob = need(radio, '[data-knob]');
@@ -138,7 +138,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
       if (line === LINES.length - 1) best = best === undefined ? END : afcTarget(best, freq);
       if (best !== undefined) tuneTo(best);
     },
-    true,
+    { capture: true, signal },
   );
 
   // Phones (2026-12-09): a swipe across the LED strip under the radio seeks, the dial's way round in either language:
@@ -152,9 +152,9 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
       const onStrip = (e.target as Element | null)?.closest?.('[data-strip]');
       swipe = onStrip && e.isPrimary && e.button === 0 && !s.waiting && !s.booting ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
     },
-    true,
+    { capture: true, signal },
   );
-  addEventListener('pointercancel', () => (swipe = null), true);
+  addEventListener('pointercancel', () => (swipe = null), { capture: true, signal });
   addEventListener(
     'pointerup',
     (e) => {
@@ -164,7 +164,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
       swipe = null;
       if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > 1.5 * Math.abs(dy)) seek(dx < 0 ? 1 : -1);
     },
-    true,
+    { capture: true, signal },
   );
 
   // Wheel on the dial window and the knob (non-passive only there, so the page still scrolls elsewhere).
@@ -201,7 +201,7 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
     else if (e.key === 'ArrowLeft') seek(-1);
     else return;
     e.preventDefault();
-  });
+  }, { signal });
 
   // Station links tune instead of loading a page. Modifier clicks, new tabs and external links behave normally.
   document.addEventListener('click', (e) => {
@@ -218,13 +218,13 @@ export function createTuner(radio: HTMLElement, s: RadioState, wake: () => void)
     if (!st) return;
     e.preventDefault();
     tuneTo(st.freq);
-  });
+  }, { signal });
 
   // Back and forward retune the dial; the page for that station is already in the address bar.
   addEventListener('popstate', () => {
     const st = byPath.get(normalizePath(location.pathname));
     if (st) tuneTo(st.freq);
-  });
+  }, { signal });
 
   /** One frame of tuning: ease, AFC, lock. Returns true while the dial still has somewhere to go. */
   return function step(dt: number, now: number): boolean {

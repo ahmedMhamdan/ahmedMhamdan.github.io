@@ -46,11 +46,42 @@ export const carried: Carry | null = (() => {
   }
 })();
 
-/** A plain press on a language key (not one that opens a new tab or window). */
-export function onSwitch() {
-  for (const key of document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]'))
-    key.addEventListener('click', (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+/** Switch only the translated controls and content. The media element and Web Audio graph stay live. */
+export function onSwitch(apply: (page: Document) => void) {
+  let pending: AbortController | undefined;
+  async function visit(url: URL, push: boolean) {
+    pending?.abort();
+    const request = pending = new AbortController();
+    const from = location.href;
+    try {
+      const res = await fetch(url, { signal: request.signal });
+      if (!res.ok) throw new Error('Station unavailable');
+      const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+      if (!page.querySelector('#radio-data')) throw new Error('Missing station');
+      const swap = () => {
+        if (request.signal.aborted || location.href !== from) return;
+        if (push) history.pushState(null, '', url);
+        apply(page);
+      };
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        await document.startViewTransition(swap).updateCallbackDone;
+      else swap();
+    } catch {
+      if (request.signal.aborted || (location.href !== from && location.href !== url.href)) return;
       leave();
-    });
+      if (location.href === url.href) location.reload();
+      else location.assign(url);
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const key = (e.target as Element)?.closest<HTMLAnchorElement>('a[data-lang-switch]');
+    if (!key || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    void visit(new URL(key.href), true);
+  });
+  addEventListener('popstate', () => {
+    pending?.abort();
+    const url = new URL(location.href);
+    if ((url.pathname.startsWith('/ar/') ? 'ar' : 'en') !== document.documentElement.lang) void visit(url, false);
+  });
 }
