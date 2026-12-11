@@ -25,7 +25,7 @@ facts:
   - { label: Languages, value: 'English, Arabic' }
   - { label: Status, value: Finished }
 actions:
-  - { label: Try the demo, href: 'https://elancer.onrender.com/login', primary: true }
+  - { label: Try the demo, href: 'https://elancer.onrender.com', primary: true }
   - { label: Source, href: 'https://github.com/ahmedMhamdan/Elancer' }
   # The security case study (a long read, src/content/reads/work/elancer/security.md), opened in a new tab.
   - { label: Case study, href: '/work/elancer/security/' }

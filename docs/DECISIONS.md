@@ -2,6 +2,10 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-11: Elancer homepage and Morse text
+
+The Elancer demo opens on its homepage. The hidden station fades its message in on arrival while the Morse transmission plays. Reduced motion displays the message immediately.
+
 ## 2026-12-11: Poetry links to Ko-fi
 
 Ahmed supplied his Ko-fi page for the coffee link in both languages. The hiring link still tunes to Contact.

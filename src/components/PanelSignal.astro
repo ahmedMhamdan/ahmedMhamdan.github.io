@@ -3,9 +3,6 @@
 // character's dots and dashes under it. src/scripts/panel.ts lights a cell once its letter has come through and
 // the mark sounding now, in step with the wall's lamp and the speaker's beeps (src/lib/morse.ts). Without the
 // script, and with reduced motion, the whole line stands lit. Screen readers hear the line as words.
-// Under it, the secret (Ahmed, 2026-12-08): the lede, the words of the body and the way to write. The script seals the
-// words (bars over them, as on a redacted page) until the line has come through once, then decodes them; without the
-// script and with reduced motion they stand open. Screen readers always have them: the bars only hide them from sight.
 import { render } from 'astro:content';
 import { morseCode } from '../lib/morse';
 import type { Station } from '../lib/stations';
@@ -56,7 +53,7 @@ const words = line.split(' ').map((w) => {
     }
   </span>
 </h1>
-<div class="secret" data-secret>
+<div class="secret">
   {data.lede && <Lede text={data.lede} />}
   {station.body?.trim() && <div class="txt"><Content /></div>}
   <Actions actions={data.actions} />

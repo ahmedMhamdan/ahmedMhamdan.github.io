@@ -703,9 +703,6 @@
 .view .signal .code i.key {
   background: var(--lit);
 }
-/* The secret under the line (Ahmed, 2026-12-08). Sealed, every line of its words is a bar, as on a redacted page;
-   the script opens it once the line has come through (src/scripts/panel.ts). The words stay in the page for screen
-   readers, only their colour goes; the way to write stands as it is (a dimmed button would still be pressed). */
 .view .secret {
   margin-top: 18px;
 }
@@ -714,16 +711,16 @@
   font-weight: 600;
   color: var(--lit);
 }
-.view .secret.sealed strong {
-  color: transparent;
-}
-.view .secret.sealed :is(.lede, .txt) {
-  color: transparent;
-  text-decoration: line-through;
-  text-decoration-color: var(--ghost);
-  text-decoration-thickness: 0.92em;
-  text-decoration-skip-ink: none;
-  user-select: none;
+@media (prefers-reduced-motion: no-preference) {
+  .view.in .secret {
+    animation: morse-text-in 280ms ease-out both;
+  }
+  @keyframes morse-text-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 /* idle: between stations. The words sit on a solid plate above the static (like a set's
