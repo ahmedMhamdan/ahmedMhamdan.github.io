@@ -420,6 +420,24 @@ if (lang === 'ar') steps.reverse();
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent);
   }
 
+  /* A tall radio can leave less than one player's width on a narrow desktop. Let the ticker give up
+     cells before any controls move off the edge. Keep the time and the full-sized buttons. */
+  @media (min-width: 960px) {
+    .player {
+      max-width: 100%;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+    }
+    .ptxt {
+      /* Reserve room for the full caption when the player sizes itself to the song display. */
+      contain-intrinsic-inline-size: 12rem;
+    }
+    @container (max-width: 624px) {
+      .player {
+        width: 100%;
+      }
+    }
+  }
+
   /* Tablet and phone: the compact player of the phone mock (docs/design/reference/phone-mock.html). On a
      tablet it fills the footer row under the hint; on a phone it is a bar fixed to the bottom. */
   @media (max-width: 959px), (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
@@ -466,6 +484,8 @@ if (lang === 'ar') steps.reverse();
     .pstep {
       display: none;
     }
+  }
+  @media (min-width: 700px) {
     .ptxt {
       container-type: inline-size;
       grid-template-columns: minmax(0, 1fr);

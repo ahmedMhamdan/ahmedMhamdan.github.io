@@ -79,6 +79,10 @@ const others = stations.filter((s) => s.id !== station.id);
           ></span
         >
       </p>
+      <a class="kofi" href="https://ko-fi.com/ahmedhamdan42767" target="_blank" rel="noopener noreferrer">
+        <img src="/kofi-symbol.svg" width="25" height="20" alt="" />
+        <span>{ui.supportOnKofi}<span class="sr-only"> ({ui.newTab})</span></span>
+      </a>
       {tracks.length > 0 && <Player tracks={tracks} />}
     </footer>
   </div>
@@ -170,10 +174,11 @@ const others = stations.filter((s) => s.id !== station.id);
     position: relative;
     height: 100%;
     display: grid;
-    /* The panel comes first: it keeps about 436px, and the stage takes the rest of the height, from the
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
+    /* The panel comes first: it keeps about 416px with a single line of hints, and the stage takes the rest, from the
        phone's 144px strip up to 300px (300px from 816px tall; 214px on a 1536×730 laptop window). The
-       footer is the slim player's 52px plus its padding (2026-12-01: the room for the music's taller bars
-       came from the player, not the panel). */
+       footer fits the hint above the Ko-fi key and player. */
     grid-template-rows: clamp(144px, 100dvh - 516px, 300px) minmax(0, 1fr) minmax(80px, auto);
     padding: 0 48px;
   }
@@ -333,18 +338,18 @@ const others = stations.filter((s) => s.id !== station.id);
     opacity: 0;
     mix-blend-mode: screen;
   }
-  /* Hint and player side by side; the hint wraps first (as in the mock), and only when the column is
-     too narrow for the player beside a 14rem hint does the player wrap below. */
+  /* Keep the hint above the two controls. On narrow screens the player takes its own row. */
   .foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px 24px;
-    padding-block: 14px;
+    justify-content: center;
+    gap: 8px 12px;
+    padding-block: 8px 12px;
   }
   .hint {
-    flex: 1 1 14rem;
+    flex-basis: 100%;
+    text-align: center;
     min-width: 0;
     font-weight: 500;
     font-size: 15px;
@@ -353,6 +358,18 @@ const others = stations.filter((s) => s.id !== station.id);
   .hint b {
     color: var(--label);
     font-weight: 700;
+  }
+  @media (min-width: 960px) {
+    @container (min-width: 625px) {
+      .foot {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+      .hint {
+        grid-column: 1 / -1;
+        text-align: start;
+      }
+    }
   }
   /* The manual, in a new tab so the radio keeps playing: as quiet as the hint, underlined, with the arrow of
      every link out (panel.css). The other language's page is the same, without the arrow (it opens here). */
@@ -370,18 +387,51 @@ const others = stations.filter((s) => s.id !== station.id);
     color: var(--text);
     text-decoration-color: currentColor;
   }
-  .how::after {
+  .kofi {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding-inline: 12px;
+    border-radius: 6px;
+    background: var(--rubber);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 8%),
+      0 3px 0 #0a0908,
+      0 5px 10px rgb(0 0 0 / 40%);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .kofi:lang(ar) {
+    font-size: 15px;
+  }
+  .kofi:hover {
+    background: #302c29;
+    color: #fff;
+  }
+  .kofi:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #0a0908;
+  }
+  .how::after,
+  .kofi::after {
     content: '';
     display: inline-block;
     width: 9px;
     height: 9px;
-    margin-inline-start: 5px;
     vertical-align: 0.05em;
     background: currentColor;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6H7.6V3.4L1.5 9.5.5 8.5 6.6 2.4H3z'/%3E%3C/svg%3E")
       center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1h6v6H7.6V3.4L1.5 9.5.5 8.5 6.6 2.4H3z'/%3E%3C/svg%3E")
       center / contain no-repeat;
+  }
+  .how::after {
+    margin-inline-start: 5px;
   }
   /* The other language is a key on the radio; only a phone on its side, which hides the keys, shows it here. */
   .langalt {
@@ -397,7 +447,6 @@ const others = stations.filter((s) => s.id !== station.id);
      phones), so a wall frame never makes the browser redo it; it is a little more opaque instead. */
   @media (max-width: 959px) {
     .over {
-      grid-template-columns: minmax(0, 1fr);
       /* On short screens the stage gives up height first, so the panel keeps about 330px; it never gets
          shorter than the phone's wall strip. From 756px tall it is the desktop's 300px. */
       grid-template-rows: clamp(144px, 100dvh - 456px, 300px) minmax(0, 1fr) minmax(104px, auto);
@@ -561,11 +610,8 @@ const others = stations.filter((s) => s.id !== station.id);
       white-space: normal;
     }
     .foot {
-      justify-content: center;
-      padding: 18px 10px 8px;
-    }
-    .hint {
-      text-align: center;
+      row-gap: 16px;
+      padding: 18px 10px 16px;
     }
   }
   /* Phone on its side: the program is the right-hand column, beside the head unit. */

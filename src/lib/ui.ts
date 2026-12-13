@@ -20,6 +20,7 @@ const en = {
   // The manual (src/content/reads/manual.md; in Arabic since 2026-12-08): linked from the footer and the console note.
   manualPath: '/manual/',
   howItWorks: 'How it works',
+  supportOnKofi: 'Support me on Ko-fi',
   // What a screen reader hears after a link to a file of the site (a paper, from an action): on an Arabic page it is
   // in English, and says so. The long reads have their Arabic pages (2026-12-08) and say only newTab.
   readNote: 'opens in a new tab',
@@ -133,6 +134,7 @@ const ar: Strings = {
   readCardAlt: 'شاشة راديو تعرض {key}، فوق اسم أحمد حمدان وعبارة خريج أمن سيبراني ومطوّر فول ستاك.',
   manualPath: '/ar/manual/',
   howItWorks: 'كيف بيشتغل',
+  supportOnKofi: 'ادعمني على Ko-fi',
   readNote: 'بالإنجليزي، وبيفتح بتاب جديد',
   otherLang: { lang: 'en', label: 'English' },
   readBack: 'ارجع للقرص',

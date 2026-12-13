@@ -2,6 +2,10 @@
 
 Newest first. Each entry: context, decision, rationale, consequences. Do not reopen a decision without Ahmed.
 
+## 2026-12-13: Ko-fi beside the player
+
+Ahmed chose the matte key in the footer of every station (option A). It sits beside the music player where space allows and above it on smaller screens. It uses the supplied Ko-fi cup, a translated HTML label and a direct link in a new tab so the music can keep playing. The existing Poetry link stays in the introduction. No widget or third-party requests are needed to display the button.
+
 ## 2026-12-11: Switch language during playback
 
 The language keys load the translated station in place. The same audio element and Web Audio graph keep playing while the radio changes language and direction. Back and Forward also switch languages in place.
